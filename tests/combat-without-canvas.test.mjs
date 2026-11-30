@@ -1,0 +1,78 @@
+// Players run Mobile Deck with the canvas off, so Foundry's game.combat is null
+// while the GM runs a scene-linked combat. Run: node --test tests/*.test.mjs
+import { test, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { resolveActiveCombat } from "../src/foundry/active-combat.mjs";
+import { createFoundryCombatGateway } from "../src/foundry/combat-gateway.mjs";
+import { dnd5eActorActions } from "../src/foundry/systems/dnd5e/actor-actions.mjs";
+import { ACTOR_COMMANDS } from "../src/kernel/command-names.mjs";
+
+const rollInitiative = dnd5eActorActions.handlers[ACTOR_COMMANDS.ROLL_INITIATIVE];
+const originalGame = globalThis.game;
+afterEach(() => { globalThis.game = originalGame; });
+
+/** A scene-linked combat with one actor-only PC combatant. */
+function fakeCombat({ id = "combat1", active = true, started = true, combatants = [] } = {}) {
+  const rolled = [];
+  return {
+    id, active, started, round: started ? 1 : 0, turn: 0, scene: { id: "sceneA" },
+    combatants, turns: combatants, combatant: combatants[0] ?? null,
+    rolled,
+    async rollInitiative(ids) { rolled.push(...ids); return this; }
+  };
+}
+
+test("resolveActiveCombat keeps Foundry's game.combat when it has one", () => {
+  const viewed = fakeCombat({ id: "viewed" });
+  assert.equal(resolveActiveCombat({ combat: viewed, combats: [fakeCombat()] }), viewed);
+});
+
+test("resolveActiveCombat falls back to the active combat when game.combat is null", () => {
+  const inactive = fakeCombat({ id: "old", active: false });
+  const waiting = fakeCombat({ id: "waiting", started: false });
+  const running = fakeCombat({ id: "running" });
+  assert.equal(resolveActiveCombat({ combat: null, combats: [inactive, waiting, running] }), running);
+  assert.equal(resolveActiveCombat({ combat: null, combats: [inactive, waiting] }), waiting);
+  assert.equal(resolveActiveCombat({ combat: null, combats: [inactive] }), null);
+  assert.equal(resolveActiveCombat(undefined), null);
+});
+
+test("the Combat tab shows the running combat for a player with no canvas", () => {
+  const pc = { id: "c1", actorId: "hero", name: "Hero", initiative: null, isOwner: true, visible: true };
+  const combat = fakeCombat({ combatants: [pc] });
+  const game = { combat: null, combats: [combat], user: { isGM: false }, scenes: { current: undefined } };
+  const gateway = createFoundryCombatGateway({
+    getGame: () => game,
+    getCanvas: () => ({ ready: false, scene: null }),
+    systemIntegration: { initiativeDecimals: () => 0 }
+  });
+  const snapshot = gateway.snapshot();
+  assert.equal(snapshot?.id, "combat1");
+  assert.equal(snapshot.combatants.length, 1);
+  assert.equal(snapshot.combatants[0].canRollInitiative, true);
+});
+
+test("sheet initiative rolls through the active combat when game.combat is null", async () => {
+  const actor = { id: "hero", isToken: false, rollInitiative: () => { throw new TypeError("dnd5e reads null game.combat"); } };
+  const mine = { id: "c1", actorId: "hero", actor, initiative: null };
+  const rolledAlready = { id: "c2", actorId: "hero", actor, initiative: 14 };
+  const other = { id: "c3", actorId: "goblin", actor: {}, initiative: null };
+  const combat = fakeCombat({ combatants: [mine, rolledAlready, other] });
+  globalThis.game = { combat: null, combats: [combat] };
+  await rollInitiative(actor);
+  assert.deepEqual(combat.rolled, ["c1"]);
+});
+
+test("sheet initiative still uses dnd5e's own roll when game.combat is set", async () => {
+  let called = false;
+  const actor = { id: "hero", isToken: false, rollInitiative: () => { called = true; } };
+  globalThis.game = { combat: fakeCombat(), combats: [] };
+  await rollInitiative(actor);
+  assert.equal(called, true);
+});
+
+test("sheet initiative explains there is no combat instead of crashing", () => {
+  const actor = { id: "hero", isToken: false, rollInitiative: () => { throw new TypeError("should not be called"); } };
+  globalThis.game = { combat: null, combats: [] };
+  assert.throws(() => rollInitiative(actor), { name: "CommandError", code: "NO_COMBAT" });
+});

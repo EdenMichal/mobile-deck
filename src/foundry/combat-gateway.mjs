@@ -1,4 +1,5 @@
 import { selectSystemIntegration } from "./system-integration.mjs";
+import { resolveActiveCombat } from "./active-combat.mjs";
 import { localizeFoundry } from "./localization.mjs";
 import { cameraTargetForToken, tokenCenter, tokenPortraitRecord, toggleTokenTarget } from "./token-movement-gateway.mjs";
 
@@ -52,7 +53,7 @@ export function createFoundryCombatGateway({
     // Player-facing combat records are derived for the currently open Scene;
     // the current turn can still be reported when tokens belong to other Scenes.
     const game = getGame();
-    const combat = game?.combat ?? null;
+    const combat = resolveActiveCombat(game);
     if (!combat) return null;
     const instanceRevision = observeCombat(combat);
     const sceneId = combatSceneId(combat);
@@ -84,7 +85,7 @@ export function createFoundryCombatGateway({
     // GM controls describe native methods the current user can invoke now; the
     // action endpoint repeats these authority checks when the button is pressed.
     const game = getGame();
-    const combat = game?.combat ?? null;
+    const combat = resolveActiveCombat(game);
     const instanceRevision = combat ? observeCombat(combat) : null;
     const turnCount = Number(combat?.turns?.length ?? 0);
     const hasTurn = Boolean(combat?.started
@@ -144,7 +145,7 @@ export function createFoundryCombatGateway({
       const game = getGame();
       assertSession(game, expected, getConnectionGeneration);
       if (progressionActionBusy) throw new CombatError("COMMAND_BUSY", localizeFoundry("VEMOBILE.Interface.CombatGateway.EndingThisTurnIsAlreadyInProgress", "Ending this turn is already in progress."));
-      const combat = game.combat;
+      const combat = resolveActiveCombat(game);
       if (!combat || String(combat.id ?? "") !== String(expected.combatId ?? "")) {
         throw new CombatError("STALE_COMBAT", localizeFoundry("VEMOBILE.Interface.CombatGateway.TheActiveCombatHasChanged", "The active combat has changed."));
       }
@@ -252,7 +253,7 @@ export function createFoundryCombatGateway({
       assertSession(game, expected, getConnectionGeneration);
       const combatId = identifier(request.combatId, "combatId");
       const combatantId = identifier(request.combatantId, "combatantId");
-      const combat = game.combat;
+      const combat = resolveActiveCombat(game);
       if (!combat || String(combat.id ?? "") !== combatId) {
         throw new CombatError("STALE_COMBAT", localizeFoundry("VEMOBILE.Interface.CombatGateway.TheActiveCombatHasChanged", "The active combat has changed."));
       }
@@ -446,7 +447,7 @@ function resolveGmCombat(expected, getGame, getConnectionGeneration, isMobileAct
   if (!isMobileActive() || !expected.lifecycleToken || expected.lifecycleToken !== getLifecycleToken()) throw new CombatError("INACTIVE", localizeFoundry("VEMOBILE.Interface.CombatGateway.MobileCombatControlsAreNoLongerActive", "Mobile combat controls are no longer active."));
   if (!game.user.isGM) throw new CombatError("FORBIDDEN", localizeFoundry("VEMOBILE.Interface.CombatGateway.OnlyTheGMCanControlCombatProgression", "Only the GM can control combat progression."));
   const combatId = identifier(expected.combatId, "combatId");
-  const combat = game.combat;
+  const combat = resolveActiveCombat(game);
   if (!combat || String(combat.id ?? "") !== combatId || combat._deleted === true || combat.deleted === true) throw staleCombatAction();
   const collectionCombat = game.combats?.get?.(combatId);
   if (collectionCombat && collectionCombat !== combat) throw staleCombatAction();
@@ -541,7 +542,7 @@ function resolveCombatant(request, expected, game, canvas, getConnectionGenerati
   assertSession(game, expected, getConnectionGeneration);
   const combatId = identifier(request.combatId, "combatId");
   const combatantId = identifier(request.combatantId, "combatantId");
-  const combat = game.combat;
+  const combat = resolveActiveCombat(game);
   if (!combat || String(combat.id ?? "") !== combatId) throw new CombatError("STALE_COMBAT", localizeFoundry("VEMOBILE.Interface.CombatGateway.TheActiveCombatHasChanged", "The active combat has changed."));
   const combatant = combat.combatants?.get?.(combatantId)
     ?? Array.from(combat.turns ?? []).find((entry) => String(entry.id ?? "") === combatantId);

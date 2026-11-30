@@ -5,6 +5,7 @@ import { CommandError, canOwn, identifier } from "../../command-support.mjs";
 import { canCreateItems, createActorItem, readItemCreatorOptions } from "./item-create-actions.mjs"; // Player feedback (fork): item creation
 import { transferPartyCurrency, transferPartyItem } from "./party-stash.mjs";
 import { deleteActorItem } from "./item-delete-actions.mjs"; // Player feedback (fork): Delete in the item menu
+import { resolveActiveCombat } from "../../active-combat.mjs";
 
 const CURRENCY_DENOMINATIONS = Object.freeze(["pp", "gp", "ep", "sp", "cp"]);
 const PREPARING_SPELL_METHODS = new Set(["pact", "spell"]);
@@ -516,7 +517,20 @@ function rollInitiative(actor) {
   if (typeof actor.rollInitiative !== "function") {
     throw new CommandError("CAPABILITY_UNAVAILABLE", localizeFoundry("VEMOBILE.Character.CommandGateway.ThisActorCannotRollInitiative", "This actor cannot roll initiative."));
   }
-  return actor.rollInitiative();
+  const game = globalThis.game;
+  if (game?.combat) return actor.rollInitiative();
+  // With no canvas, game.combat is empty and dnd5e's Actor#rollInitiative
+  // crashes on it. Roll through the active combat for this actor instead.
+  const combat = resolveActiveCombat(game);
+  if (!combat || typeof combat.rollInitiative !== "function") {
+    throw new CommandError("NO_COMBAT", localizeFoundry("VEMOBILE.Interface.Presenter.NoActiveCombat", "No active combat"));
+  }
+  const ids = Array.from(combat.combatants ?? [])
+    .filter((combatant) => combatant?.actor === actor || (!actor.isToken && combatant?.actorId === actor.id))
+    .filter((combatant) => combatant.initiative === null || combatant.initiative === undefined)
+    .map((combatant) => combatant.id);
+  if (!ids.length) return null;
+  return combat.rollInitiative(ids);
 }
 
 // Apply one explicit HP or temporary-HP operation after validating current values.

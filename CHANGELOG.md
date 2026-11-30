@@ -1,5 +1,10 @@
 # Changelog
 
+## Mobile Deck 1.4.1
+
+- **Combat shows up on phones.** Players with the map off saw "No active combat" while the GM ran a fight linked to a scene, which is how Encounter Deck runs every fight. Foundry only shows a scene's combat to clients viewing that scene, and a phone with the map off views none. The Combat tab now falls back to the world's active combat.
+- **Initiative from the sheet.** The Initiative button crashed in the same situation, because dnd5e's roll expects Foundry to have a combat ready. It now rolls for the character's unrolled entries in the active combat. With no combat running, it says so.
+
 ## Mobile Deck 1.4.0
 
 - **Swipe through journals.** In an open journal, swipe left for the next page and right for the previous one. After the last page, a swipe opens the next journal in the same folder at its first page. Before the first page, it opens the previous journal at its last page. Swipes stay inside the folder and follow the order the list shows. If the next journal can't open, the reader says why. This works in the Library and in My Journals. In My Journals, swipes are ignored while you're writing. Tap outside the page and wait for Saved.

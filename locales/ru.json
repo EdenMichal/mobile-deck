@@ -1123,7 +1123,17 @@
           "Other": "Другие заклинания",
           "Pact": "Магия договора",
           "PactLevel": "Магия договора · Уровень {ordinal}",
-          "MethodLevel": "{method} · Уровень {ordinal}"
+          "MethodLevel": "{method} · Уровень {ordinal}",
+          "Verbal": "Вербальный",
+          "Somatic": "Соматический",
+          "Material": "Материальный",
+          "Concentration": "Концентрация",
+          "Ritual": "Ритуал",
+          "VerbalAbbreviation": "В",
+          "SomaticAbbreviation": "С",
+          "MaterialAbbreviation": "М",
+          "ConcentrationAbbreviation": "К",
+          "RitualAbbreviation": "Р"
         },
         "Features": {
           "Species": "Вид: {name}",

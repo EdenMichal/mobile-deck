@@ -7104,13 +7104,24 @@ details.ve-action-session-compact-result {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 3px 12px;
+  gap: 4px 6px;
   text-align: right;
   letter-spacing: normal;
   text-transform: none;
 }
 
-.ve-spellcasting-stats > span { white-space: nowrap; }
+/* Spell attack and save DC: larger, full-contrast text in small accent pills so they are easy to spot. */
+.ve-spellcasting-stats > span {
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--ve-character-accent) 55%, transparent);
+  border-radius: 6px;
+  color: var(--ve-text);
+  background: color-mix(in srgb, var(--ve-character-accent) 16%, transparent);
+  font-size: 0.8rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 
 .ve-spellcasting-summary {
   margin-left: auto;
@@ -7457,6 +7468,93 @@ details.ve-action-session-compact-result {
 .ve-sheet-item-copy small {
   color: var(--ve-subtle);
   font-size: 0.65rem;
+}
+
+/* Spell rows: subtitle text truncates, the V/S/M, concentration and ritual badges stay whole. */
+.ve-sheet-item-subtitle {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ve-sheet-item-subtitle > small {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.ve-spell-tags {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ve-spell-tag {
+  min-width: 13px;
+  height: 13px;
+  padding: 0 2px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--ve-subtle) 45%, transparent);
+  border-radius: 3px;
+  color: var(--ve-subtle);
+  font-size: 0.55rem;
+  font-weight: 850;
+  line-height: 1;
+  text-decoration: none;
+  cursor: default;
+}
+
+/* Concentration: the C sits in a diamond (a square turned 45 degrees), as on D&D Beyond. */
+.ve-spell-tag.is-concentration {
+  position: relative;
+  isolation: isolate;
+  min-width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 0;
+  color: var(--ve-character-accent);
+  font-size: 0.5rem;
+}
+
+.ve-spell-tag.is-concentration::before {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  z-index: -1;
+  border: 1px solid color-mix(in srgb, var(--ve-character-accent) 75%, transparent);
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--ve-character-accent) 18%, transparent);
+  transform: rotate(45deg);
+}
+
+/* Ritual: the R sits on a small closed book, with a thick spine on the left and a page edge at the bottom. */
+.ve-spell-tag.is-ritual {
+  position: relative;
+  min-width: 12px;
+  height: 14px;
+  padding: 0 1px 3px 2px;
+  border: 1px solid color-mix(in srgb, var(--ve-gold) 75%, transparent);
+  border-left-width: 3px;
+  border-radius: 1px 3px 3px 1px;
+  background: color-mix(in srgb, var(--ve-gold) 18%, transparent);
+  color: var(--ve-gold);
+  font-size: 0.5rem;
+}
+
+.ve-spell-tag.is-ritual::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 1px;
+  bottom: 1px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ve-gold) 55%, transparent);
+}
+
+.ve-spell-tag.is-concentration + .ve-spell-tag.is-ritual,
+.ve-spell-tag.is-component + .ve-spell-tag:not(.is-component) {
+  margin-left: 2px;
 }
 
 .ve-sheet-container > summary {

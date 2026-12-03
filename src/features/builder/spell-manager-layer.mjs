@@ -5,7 +5,7 @@
  * Built on the builder's shell and parts so it looks like the rest of the Character Builder.
  */
 import { icon, node } from "../../ui/dom.mjs";
-import { itemDetailModal } from "../characters/systems/dnd5e/presenter.mjs";
+import { itemDetailModal, spellSubtitleLine, spellTagBadges } from "../characters/systems/dnd5e/presenter.mjs";
 import { createShell, createScope } from "./builder-shell.mjs";
 import { emptyCard, rowArt, rowCopy, sheetCard, tierChip } from "./ve-parts.mjs";
 
@@ -17,7 +17,13 @@ export function mountSpellManager(host, manager, { t, onClose = () => {} }) {
   const { frame, work, setBody, showError } = shell;
   let notice = "";
 
-  const subtitleOf = spell => [levelLabel(t, spell.level), spell.schoolLabel, spell.components].filter(Boolean).join(" · ");
+  const subtitleOf = spell => [levelLabel(t, spell.level), spell.schoolLabel].filter(Boolean).join(" · ");
+  // The subtitle plus the sheet's V/S/M, concentration and ritual badges.
+  const subtitleLine = spell => {
+    const subtitle = node("small", { text: subtitleOf(spell) });
+    const badges = spellTagBadges(spell);
+    return badges ? spellSubtitleLine(subtitle, badges) : subtitle;
+  };
 
   // Mobile Deck's own item detail window for one spell; `action` adds a button at the bottom.
   let closeDetails = null;
@@ -75,7 +81,7 @@ export function mountSpellManager(host, manager, { t, onClose = () => {} }) {
             }) } }, scope);
         const open = node("button", { className: "ve-builder-spell-open ve-sheet-item-row", attrs: { type: "button" },
           on: { click: () => void openDetails(spell.uuid) }, children: [rowArt(spell.img, "fa-wand-sparkles"),
-            rowCopy(spell.name, node("small", { text: subtitleOf(spell) }),
+            rowCopy(spell.name, subtitleLine(spell),
               spell.level && record.spellbook && spell.prepared !== 1 && !spell.fixed ? node("span", { className: "ve-builder-spell-tags", children: [node("span", { className: "ve-builder-tag", text: t("Manage.InBook", "In spellbook") })] }) : null),
             spell.uuid ? icon("fa-chevron-right") : null] }, scope);
         return node("div", { className: `ve-builder-spell-row${spell.fixed ? " is-fixed" : ""}`, children: [open, remove] });
@@ -132,9 +138,7 @@ export function mountSpellManager(host, manager, { t, onClose = () => {} }) {
       const open = node("button", { className: "ve-builder-spell-open ve-sheet-item-row", attrs: { type: "button" },
         on: { click: () => void openDetails(option.uuid, added.has(option.uuid) ? null : { icon: "fa-plus", label: t("Manage.Add", "Add spell"), run: addOne }) }, children: [
           rowArt(option.img, "fa-wand-sparkles"),
-          rowCopy(option.name, node("small", { text: subtitleOf(option) }), node("span", { className: "ve-builder-spell-tags", children: [
-            option.ritual ? node("span", { className: "ve-builder-tag", text: t("Spells.Ritual", "Ritual") }) : null,
-            option.concentration ? node("span", { className: "ve-builder-tag", text: t("Spells.Concentration", "Concentration") }) : null,
+          rowCopy(option.name, subtitleLine(option), node("span", { className: "ve-builder-spell-tags", children: [
             option.book || option.source ? node("small", { text: option.book || option.source }) : null,
             tierChip(option.tier)
           ] })),

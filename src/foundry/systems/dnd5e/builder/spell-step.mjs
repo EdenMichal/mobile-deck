@@ -8,6 +8,7 @@ import { FIXED_CANTRIPS, maxSpellLevel, owedSpells, sanitizeSpellAnswer, spellLi
 import { spellsForList } from "./content-sources.mjs";
 import { isBuilderGrant } from "./feature-spells.mjs";
 import { rootTab } from "./trait-options.mjs";
+import { spellTagRecord } from "../spell-tags.mjs";
 
 const PREPARED = 1;
 
@@ -31,7 +32,8 @@ export function spellFacts(name, img, system = {}) {
   return {
     name, img, level: Number(system.level) || 0, school: system.school ?? "", schoolLabel: school?.label ?? system.school ?? "",
     components: [["vocal", "V"], ["somatic", "S"], ["material", "M"]].filter(([key]) => props.has(key)).map(([, abbr]) => abbr).join(", "),
-    ritual: props.has("ritual"), concentration: props.has("concentration"), book: system.source?.book ?? ""
+    ritual: props.has("ritual"), concentration: props.has("concentration"), book: system.source?.book ?? "",
+    spellTags: spellTagRecord({ system })
   };
 }
 

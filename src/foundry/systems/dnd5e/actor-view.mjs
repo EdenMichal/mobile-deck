@@ -6,6 +6,7 @@ import { normalizeBannerClassification } from "../../../kernel/header-banner.mjs
 import { collectiveActorData } from "./collective-actor-view.mjs";
 import { partyViewRecord } from "./party-stash.mjs";
 import { canDeleteItem, containedItemCount } from "./item-delete-actions.mjs";
+import { spellTagRecord } from "./spell-tags.mjs";
 import { masterySummary } from "./builder/weapon-mastery.mjs"; // Player feedback (fork): the Weapon masteries card // Player feedback (fork): Delete in the item menu
 
 const ABILITY_LABELS = Object.freeze({
@@ -884,6 +885,7 @@ function spellViewRecord(actor, item, user) {
     owned,
     preparationStatus: spellPreparationStatus(preparationState, methodDefinition ?? { prepares: PREPARING_SPELL_METHODS.has(methodKey) }),
     castingTime: spellCastingTime(item),
+    spellTags: spellTagRecord(item),
     spellcastingMethod: methodKey ? {
       key: methodKey,
       label: localized(methodDefinition?.label) || titleCase(methodKey),
@@ -1579,3 +1581,5 @@ function detailLabel(key) {
   const keys = {"Type":"Type","Damage":"Damage","Level":"Level","School":"School","Casting Time":"SpellCastTime","Range":"Range","Target":"Target","Duration":"Duration","Components":"Components","Quantity":"Quantity","Weight":"Weight","Price":"Price","Rarity":"Rarity","Equipped":"Equipped","Attuned":"Attuned","Activation":"ItemActivation","Recovery":"Recovery","Uses":"Uses","Attack":"Attack","Save":"SavingThrowShort"};
   return localizeFoundry(`DND5E.${keys[key]}`, key);
 }
+
+export { spellTagRecord };

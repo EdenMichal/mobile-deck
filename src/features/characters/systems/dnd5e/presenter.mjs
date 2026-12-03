@@ -4,7 +4,7 @@ import { createCharacterMenuController as createSharedCharacterMenuController } 
 import { localizedNumber, localizedText, localizedCount } from "../../../../ui/localized-text.mjs";
 import { ACTOR_COMMANDS } from "../../../../kernel/command-names.mjs";
 import { icon, node } from "../../../../ui/dom.mjs";
-import { countInventoryContents, favouriteItemMetadata, filterSpellsByAvailability, groupFavourites, groupFeatures, groupNpcFeatures, groupInventory, groupSpells, isSpellUnprepared, itemSubtitle } from "./collections.mjs";
+import { countInventoryContents, favouriteItemMetadata, filterSpellsByAvailability, groupFavourites, groupFeatures, groupNpcFeatures, groupInventory, groupSpells, isSpellUnprepared, itemSubtitle, spellTagEntries } from "./collections.mjs";
 import { sheetTabIcon } from "../../sheet-icons.mjs";
 import { resolveCharacterTheme } from "../../../../kernel/character-theme.mjs";
 import { bindLongPress } from "../../../../ui/long-press.mjs";
@@ -1222,7 +1222,7 @@ function favouriteSpellSlotIndicator(resource, localize) {
 function favouriteRow(item, actor, commands, openItem, expandedItemId, sourceMode, scope) {
   let detail;
   const metadata = favouriteItemMetadata(item, commands.localize);
-  const copy = node("span", { className: "ve-sheet-item-copy", children: [node("strong", { text: characterItemDisplayName(item) })] });
+  const copy = node("span", { className: "ve-sheet-item-copy", children: [node("strong", { text: characterItemDisplayName(item) }), spellTagBadges(item, commands.localize)] });
   const immediate = node("span", {
     className: "ve-favourite-immediate",
     attrs: metadata.values.length
@@ -2258,9 +2258,46 @@ function itemRow(item, actor, commands, openItem, expandedItemId, scope, depth =
 function itemMiddle(item, actor, commands, scope, subtitle = itemSubtitle(item) || localizedText(commands.localize, "VEMOBILE.Character.Labels.Noadditionaldetails", "No additional details")) {
   if (actor.type === "npc" && item.npcGroup && item.activation) subtitle = [subtitle, item.activation].filter(Boolean).join(" · ");
   const displayName = characterItemDisplayName(item);
-  const copy = node("span", { className: "ve-sheet-item-copy", children: [node("strong", { text: displayName }), node("small", { text: subtitle })] });
+  const copy = node("span", { className: "ve-sheet-item-copy", children: [node("strong", { text: displayName }), itemSubtitleLine(item, subtitle, commands.localize)] });
   const middle = node("span", { className: "ve-sheet-item-middle", children: [copy, withPrepareToggle(itemStatusCluster(item, commands.localize), item, commands, scope, characterRecordSourceUuid(actor))] }); // Character Builder (fork): tap the book to prepare
   return middle;
+}
+
+// Show the subtitle, followed on spell rows by V/S/M, concentration and ritual
+// badges that stay visible while the subtitle text truncates.
+function itemSubtitleLine(item, subtitle, localize = null) {
+  const badges = spellTagBadges(item, localize);
+  return badges ? spellSubtitleLine(node("small", { text: subtitle }), badges) : node("small", { text: subtitle });
+}
+
+/** Spell rows (sheet, Favourites, Character Builder): a subtitle that truncates beside badges that stay whole. */
+export function spellSubtitleLine(subtitle, badges) {
+  return node("span", { className: "ve-sheet-item-subtitle", children: [subtitle, badges] });
+}
+
+// Fall back to Foundry's own translations when a caller has no localize function.
+function foundryLocalize(key, fallback) {
+  try {
+    return globalThis.game?.i18n?.has?.(key) ? globalThis.game.i18n.localize(key) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** A spell's V/S/M, concentration (diamond) and ritual (book) badges, or null when it has none. */
+export function spellTagBadges(item, localize = null) {
+  const tags = spellTagEntries(item, localize ?? foundryLocalize);
+  if (!tags.length) return null;
+  return node("span", {
+    className: "ve-spell-tags",
+    attrs: { role: "list", "aria-label": tags.map((tag) => tag.label).join(", ") },
+    children: tags.map((tag) => node("abbr", {
+      className: `ve-spell-tag ${tag.className}`,
+      attrs: { role: "listitem", title: tag.label, "aria-label": tag.label },
+      dataset: { spellTag: tag.id },
+      text: tag.text
+    }))
+  });
 }
 
 // Build the compact status badges for equipped, attuned, and consumed states.

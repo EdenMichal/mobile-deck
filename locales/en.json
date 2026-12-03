@@ -1123,7 +1123,17 @@
           "Other": "Other Spells",
           "Pact": "Pact Magic",
           "PactLevel": "Pact Magic · Level {ordinal}",
-          "MethodLevel": "{method} · Level {ordinal}"
+          "MethodLevel": "{method} · Level {ordinal}",
+          "Verbal": "Verbal",
+          "Somatic": "Somatic",
+          "Material": "Material",
+          "Concentration": "Concentration",
+          "Ritual": "Ritual",
+          "VerbalAbbreviation": "V",
+          "SomaticAbbreviation": "S",
+          "MaterialAbbreviation": "M",
+          "ConcentrationAbbreviation": "C",
+          "RitualAbbreviation": "R"
         },
         "Features": {
           "Species": "Species: {name}",

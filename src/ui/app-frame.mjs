@@ -1673,7 +1673,6 @@ export function snapshotPresentationChangedForRoute(previous, current) {
       return previousActor !== currentActor || actorMenuSignature(previous.snapshot.actors) !== actorMenuSignature(current.snapshot.actors);
     }
     return previous.snapshot.selectedActor !== current.snapshot.selectedActor
-      || (current.characterTab === "actions" && actionsCombatKey(previous.snapshot.combat) !== actionsCombatKey(current.snapshot.combat))
       || (previous.snapshot.actors !== current.snapshot.actors
         && actorMenuSignature(previous.snapshot.actors) !== actorMenuSignature(current.snapshot.actors));
   }
@@ -1681,13 +1680,6 @@ export function snapshotPresentationChangedForRoute(previous, current) {
   if (current.route === "journals") return previous.snapshot.journals !== current.snapshot.journals;
   if (current.route === "scene") return scenePresentationKey(previous.snapshot) !== scenePresentationKey(current.snapshot);
   return false;
-}
-
-// The Actions tab's turn tracker follows the turn order and each owned combatant's spent resources.
-function actionsCombatKey(combat) {
-  if (!combat) return "";
-  return JSON.stringify([combat.id, combat.started, combat.round, combat.turn,
-    (combat.combatants ?? []).filter((combatant) => combatant.turnEconomy).map((combatant) => [combatant.id, combatant.actorId, combatant.tokenId, combatant.turnEconomy])]);
 }
 
 // Compare only actor chooser fields rather than serializing each actor's full character record.

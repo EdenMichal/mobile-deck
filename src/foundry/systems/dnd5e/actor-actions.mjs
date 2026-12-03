@@ -6,8 +6,6 @@ import { canCreateItems, createActorItem, readItemCreatorOptions } from "./item-
 import { transferPartyCurrency, transferPartyItem } from "./party-stash.mjs";
 import { deleteActorItem } from "./item-delete-actions.mjs"; // Player feedback (fork): Delete in the item menu
 import { resolveActiveCombat } from "../../active-combat.mjs";
-import { MODULE_ID } from "../../preferences.mjs";
-import { TURN_ECONOMY_FLAG, TURN_ECONOMY_KINDS, economyKindForActivation, nextTurnEconomy, ownTurnRound } from "../../../kernel/turn-economy.mjs";
 
 const CURRENCY_DENOMINATIONS = Object.freeze(["pp", "gp", "ep", "sp", "cp"]);
 const PREPARING_SPELL_METHODS = new Set(["pact", "spell"]);
@@ -43,7 +41,6 @@ const handlers = Object.freeze({
   [ACTOR_COMMANDS.ADJUST_HIT_DICE]: (actor, payload) => adjustHitDice(actor, payload),
   [ACTOR_COMMANDS.TAKE_REST]: (actor, payload) => takeRest(actor, payload),
   [ACTOR_COMMANDS.USE_ITEM]: (actor, payload) => useItem(actor, payload.itemId, payload.activityId),
-  [ACTOR_COMMANDS.SET_TURN_ECONOMY]: (actor, payload) => setTurnEconomy(actor, payload),
   [ACTOR_COMMANDS.CREATE_ITEM]: (actor, payload, context) => createActorItem(actor, payload, context), // Player feedback (fork)
   [ACTOR_COMMANDS.DELETE_ITEM]: (actor, payload, context) => deleteActorItem(actor, payload, context), // Player feedback (fork)
   [ACTOR_COMMANDS.TRANSFER_PARTY_ITEM]: (actor, payload, context) => transferPartyItem(actor, payload, context),
@@ -84,7 +81,6 @@ function capabilitiesForActor(actor, user) {
     shortRest: !collective && typeof actor.shortRest === "function",
     longRest: !collective && typeof actor.longRest === "function",
     useItem: usableItemIds(actor),
-    trackTurnEconomy: ["character", "npc"].includes(actor.type),
     // Party inventory moves need OWNER on the Group too; the view record reports that separately.
     transferParty: actor.type === "character" && typeof actor.update === "function"
   });
@@ -108,10 +104,6 @@ function resultFields(name, output) {
     response.currency = output.currency;
   }
   if (name === ACTOR_COMMANDS.SET_SPELL_SLOT_VALUE && output) Object.assign(response, output);
-  if (name === ACTOR_COMMANDS.SET_TURN_ECONOMY && output) {
-    response.kind = output.kind;
-    response.used = output.used;
-  }
   if (name === ACTOR_COMMANDS.SET_SPELL_PREPARED && output) {
     response.itemId = output.itemId;
     response.prepared = output.prepared;
@@ -370,7 +362,6 @@ function emptyActorCapabilities() {
     longRest: false,
     createItem: false,
     useItem: Object.freeze([]),
-    trackTurnEconomy: false,
     transferParty: false
   });
 }
@@ -445,7 +436,6 @@ function commandFingerprint(name, actorId, payload) {
   else if (name === ACTOR_COMMANDS.TRANSFER_PARTY_ITEM) option = payload.itemId;
   else if (name === ACTOR_COMMANDS.TRANSFER_PARTY_CURRENCY) option = "party-currency";
   else if (name === ACTOR_COMMANDS.ADD_EXPERIENCE) option = payload.amount;
-  else if (name === ACTOR_COMMANDS.SET_TURN_ECONOMY) option = payload.kind;
   else if (name === ACTOR_COMMANDS.ADJUST_HIT_DICE) option = `${payload.denomination}:${payload.direction}`;
   else if (name === ACTOR_COMMANDS.TAKE_REST) option = payload.type;
   else if (name === ACTOR_COMMANDS.SET_INSPIRATION) option = payload.active;
@@ -848,7 +838,7 @@ function takeRest(actor, payload) {
 }
 
 // Use the exact current embedded Item through D&D5e’s native action API.
-async function useItem(actor, requestedItemId, requestedActivityId) {
+function useItem(actor, requestedItemId, requestedActivityId) {
   const item = resolveItem(actor, requestedItemId);
   if (requestedActivityId !== undefined) {
     const activityId = identifier(requestedActivityId, "activityId");
@@ -857,68 +847,12 @@ async function useItem(actor, requestedItemId, requestedActivityId) {
     if (!activity || !activity.canUse || typeof activity.use !== "function") {
       throw new CommandError("TARGET_MISSING", localizeFoundry("VEMOBILE.Character.CommandGateway.ThatActivityIsNoLongerAvailableOnThisItem", "That activity is no longer available on this item."));
     }
-    const results = await activity.use();
-    if (results) await markSpentInCombat(actor, activity.activation?.type);
-    return results;
+    return activity.use();
   }
   if (typeof item.use !== "function") {
     throw new CommandError("CAPABILITY_UNAVAILABLE", localizeFoundry("VEMOBILE.Character.CommandGateway.ThisItemCannotBeUsedFromTheCharacterSheet", "This item cannot be used from the character sheet."));
   }
-  const results = await item.use();
-  // Without a chosen Activity, only an item with one Activity says which resource it spent.
-  const activities = collectionValues(item.system?.activities);
-  const activation = activities.length === 1 ? activities[0]?.activation?.type : activities.length ? null : item.system?.activation?.type;
-  if (results && activation) await markSpentInCombat(actor, activation);
-  return results;
-}
-
-// Find the Actor's own combatant in the active, started combat.
-function ownedCombatantInCombat(actor) {
-  const combat = resolveActiveCombat(globalThis.game);
-  if (!combat?.started) return null;
-  const combatant = Array.from(combat.combatants ?? [])
-    .find((entry) => (entry?.actor === actor || (!actor.isToken && entry?.actorId === actor.id)) && entry.isOwner);
-  return combatant ? { combat, combatant } : null;
-}
-
-// The round in which this combatant's current turn started, from the live turn order.
-function combatantTurnRound(combat, combatant) {
-  return ownTurnRound({ started: combat.started, round: combat.round, turn: combat.turn,
-    turnIds: Array.from(combat.turns ?? [], (entry) => String(entry?.id ?? "")) }, String(combatant.id ?? ""));
-}
-
-// Mark the Action, Bonus Action or Reaction an Activity just spent. The Activity
-// already ran, so a failed write is reported to the console and never undoes it.
-async function markSpentInCombat(actor, activationType) {
-  const kind = economyKindForActivation(activationType);
-  if (!kind || !["character", "npc"].includes(actor?.type)) return;
-  try {
-    const found = ownedCombatantInCombat(actor);
-    if (!found) return;
-    const round = combatantTurnRound(found.combat, found.combatant);
-    if (round === null) return;
-    const current = found.combatant.getFlag?.(MODULE_ID, TURN_ECONOMY_FLAG);
-    await found.combatant.setFlag(MODULE_ID, TURN_ECONOMY_FLAG, nextTurnEconomy(current, round, kind, true));
-  } catch (error) {
-    console.warn("Mobile Deck | Could not mark the turn resource as spent", error);
-  }
-}
-
-// Mark one of this turn's resources spent or ready from the Actions tab's turn tracker.
-async function setTurnEconomy(actor, payload) {
-  const kind = String(payload?.kind ?? "");
-  if (!TURN_ECONOMY_KINDS.includes(kind)) {
-    throw new CommandError("INVALID_INPUT", localizeFoundry("VEMOBILE.Character.CommandGateway.UnknownTurnResource", "That turn resource isn't known."));
-  }
-  const used = requiredBoolean(payload?.used, "used");
-  const found = ownedCombatantInCombat(actor);
-  const round = found ? combatantTurnRound(found.combat, found.combatant) : null;
-  if (!found || round === null || typeof found.combatant.setFlag !== "function") {
-    throw new CommandError("NO_COMBAT", localizeFoundry("VEMOBILE.Character.CommandGateway.NotInStartedCombat", "This character isn't in a combat that has started."));
-  }
-  const current = found.combatant.getFlag?.(MODULE_ID, TURN_ECONOMY_FLAG);
-  await found.combatant.setFlag(MODULE_ID, TURN_ECONOMY_FLAG, nextTurnEconomy(current, round, kind, used));
-  return { kind, used };
+  return item.use();
 }
 
 // Resolve a requested Item identifier against the Actor’s current embedded collection.

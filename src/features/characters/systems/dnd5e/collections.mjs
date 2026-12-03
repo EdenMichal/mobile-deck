@@ -307,6 +307,28 @@ export function itemSubtitle(item) {
   return parts.join(" · ");
 }
 
+// List a spell's component, concentration and ritual markers in sheet order
+// (V, S, M, then C and R) with a short label and an accessible full name.
+export function spellTagEntries(item, localize = null) {
+  // Sheet items carry a type; Character Builder spell options do not.
+  const tags = !item?.type || item.type === "spell" ? item?.spellTags : null;
+  if (!tags) return Object.freeze([]);
+  const materialLabel = collectionText(localize, "Spells.Material", "Material");
+  const definitions = [
+    ["verbal", "is-component", "Spells.VerbalAbbreviation", "V", "Spells.Verbal", "Verbal"],
+    ["somatic", "is-component", "Spells.SomaticAbbreviation", "S", "Spells.Somatic", "Somatic"],
+    ["material", "is-component", "Spells.MaterialAbbreviation", "M", "Spells.Material", "Material"],
+    ["concentration", "is-concentration", "Spells.ConcentrationAbbreviation", "C", "Spells.Concentration", "Concentration"],
+    ["ritual", "is-ritual", "Spells.RitualAbbreviation", "R", "Spells.Ritual", "Ritual"]
+  ];
+  return Object.freeze(definitions.filter(([id]) => tags[id]).map(([id, className, abbrKey, abbr, labelKey, label]) => Object.freeze({
+    id,
+    className,
+    text: collectionText(localize, abbrKey, abbr),
+    label: id === "material" && tags.materials ? `${materialLabel}: ${tags.materials}` : collectionText(localize, labelKey, label)
+  })));
+}
+
 // Count every nested entry below an inventory node for its container summary.
 export function countInventoryContents(node) {
   return (node.children ?? []).reduce((count, child) => count + 1 + countInventoryContents(child), 0);

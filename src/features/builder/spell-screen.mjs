@@ -5,7 +5,7 @@
  */
 import { icon, node } from "../../ui/dom.mjs";
 import { spellProgress, spellWarnings } from "../../foundry/systems/dnd5e/builder/spell-rules.mjs";
-import { itemDetailModal } from "../characters/systems/dnd5e/presenter.mjs";
+import { itemDetailModal, spellSubtitleLine, spellTagBadges } from "../characters/systems/dnd5e/presenter.mjs";
 import { emptyCard, rowArt, rowCopy, sheetCard, tierChip } from "./ve-parts.mjs";
 
 /** A small disposable scope for listeners that live shorter than the screen (rebuilt rows, one details window). */
@@ -78,10 +78,8 @@ export function spellScreen(model, ctx, scope) {
       on: { click: () => openDetails(option, picker) }, children: [
         rowArt(option.img, "fa-wand-sparkles"),
         rowCopy(option.name,
-          node("small", { text: [levelLabel(t, option.level), option.schoolLabel, option.components].filter(Boolean).join(" · ") }),
+          spellRowSubtitle(node("small", { text: [levelLabel(t, option.level), option.schoolLabel].filter(Boolean).join(" · ") }), option),
           node("span", { className: "ve-builder-spell-tags", children: [
-            option.ritual ? node("span", { className: "ve-builder-tag", text: t("Spells.Ritual", "Ritual") }) : null,
-            option.concentration ? node("span", { className: "ve-builder-tag", text: t("Spells.Concentration", "Concentration") }) : null,
             option.book || option.source ? node("small", { text: option.book || option.source }) : null,
             tierChip(option.tier)
           ] })),
@@ -272,4 +270,10 @@ export function spellScreen(model, ctx, scope) {
       return { data: answer, meta: { kind: "spells", warnings: spellWarnings(owed, answer) } };
     }
   };
+}
+
+// A spell row's subtitle with the same V/S/M, concentration and ritual badges as the character sheet.
+function spellRowSubtitle(subtitle, option) {
+  const badges = spellTagBadges(option);
+  return badges ? spellSubtitleLine(subtitle, badges) : subtitle;
 }

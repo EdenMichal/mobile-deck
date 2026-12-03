@@ -1,5 +1,10 @@
 # Changelog
 
+## Mobile Deck 1.5.0
+
+- **Spell badges.** Every D&D5e spell row shows the spell's components as V, S and M badges. Concentration is a C in a diamond and Ritual is an R on a small book, like on D&D Beyond. Screen readers read each badge's full name, and for M that includes the material. The badges show on the Spells tab, in Favourites, in the Level Up spell picker and in Manage spells. The builder lists used to spell out "V, S, M", "Ritual" and "Concentration" as text. They now use the same badges as the sheet.
+- **Spell attack and save DC stand out.** The spell attack bonus and save DC in the Spells tab headers are larger, in white, and sit in small outlined pills, so they're quicker to find.
+
 ## Mobile Deck 1.4.1
 
 - **Combat shows up on phones.** Players with the map off saw "No active combat" while the GM ran a fight linked to a scene, which is how Encounter Deck runs every fight. Foundry only shows a scene's combat to clients viewing that scene, and a phone with the map off views none. The Combat tab now falls back to the world's active combat.

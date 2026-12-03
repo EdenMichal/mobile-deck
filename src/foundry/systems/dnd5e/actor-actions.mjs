@@ -528,18 +528,28 @@ function rollInitiative(actor) {
     throw new CommandError("CAPABILITY_UNAVAILABLE", localizeFoundry("VEMOBILE.Character.CommandGateway.ThisActorCannotRollInitiative", "This actor cannot roll initiative."));
   }
   const game = globalThis.game;
-  if (game?.combat) return actor.rollInitiative();
-  // With no canvas, game.combat is empty and dnd5e's Actor#rollInitiative
-  // crashes on it. Roll through the active combat for this actor instead.
   const combat = resolveActiveCombat(game);
-  if (!combat || typeof combat.rollInitiative !== "function") {
+  if (!combat) {
     throw new CommandError("NO_COMBAT", localizeFoundry("VEMOBILE.Interface.Presenter.NoActiveCombat", "No active combat"));
   }
-  const ids = Array.from(combat.combatants ?? [])
-    .filter((combatant) => combatant?.actor === actor || (!actor.isToken && combatant?.actorId === actor.id))
-    .filter((combatant) => combatant.initiative === null || combatant.initiative === undefined)
-    .map((combatant) => combatant.id);
-  if (!ids.length) return null;
+  // Both rolls skip a character with no entry in the combat, or one that has
+  // rolled already, without a word. Say which it is instead.
+  const entries = Array.from(combat.combatants ?? [])
+    .filter((combatant) => combatant?.actor === actor || (!actor.isToken && combatant?.actorId === actor.id));
+  const name = String(actor.name ?? "");
+  if (!entries.length) {
+    throw new CommandError("NOT_IN_COMBAT", localizeFoundry("VEMOBILE.Character.CommandGateway.NotInThisCombat", "{name} isn't in this combat. Ask your GM to add them.", { name }));
+  }
+  const ids = entries.filter((combatant) => combatant.initiative === null || combatant.initiative === undefined).map((combatant) => combatant.id);
+  if (!ids.length) {
+    throw new CommandError("ALREADY_ROLLED", localizeFoundry("VEMOBILE.Character.CommandGateway.InitiativeAlreadyRolled", "{name} has already rolled initiative.", { name }));
+  }
+  if (game?.combat === combat) return actor.rollInitiative();
+  // With no canvas, game.combat is empty and dnd5e's Actor#rollInitiative
+  // crashes on it. Roll through the active combat for this actor instead.
+  if (typeof combat.rollInitiative !== "function") {
+    throw new CommandError("NO_COMBAT", localizeFoundry("VEMOBILE.Interface.Presenter.NoActiveCombat", "No active combat"));
+  }
   return combat.rollInitiative(ids);
 }
 

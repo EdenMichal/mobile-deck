@@ -1330,7 +1330,11 @@ function actionsPanel(actor, commands, expandedItemId, openItem, scope, combat) 
       : characterActionsList(actor, commands, sections, view, used, expandedItemId, openItem, drawScope, t, () => { remember(); draw(); })));
   };
   draw();
-  const card = collectionCard(t("Title", "Actions"), sheetTabIcon("actions"), [combatant ? turnTracker(actor, combat, combatant, commands, scope, t) : null, body].filter(Boolean));
+  // In a running combat without this character, say why there's no tracker.
+  const notInCombat = !combatant && combat?.started && actor.capabilities?.trackTurnEconomy
+    ? node("p", { className: "ve-turn-tracker-absent", text: t("NotInCombat", "{name} isn't in this combat, so there's no turn tracker. Ask your GM to add them.", { name: actor.name }) })
+    : null;
+  const card = collectionCard(t("Title", "Actions"), sheetTabIcon("actions"), [combatant ? turnTracker(actor, combat, combatant, commands, scope, t) : notInCombat, body].filter(Boolean));
   card.classList.add("ve-actions-card");
   return card;
 }

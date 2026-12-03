@@ -1086,7 +1086,9 @@
         "ExhaustionUnavailable": "Exhaustion levels are unavailable for this Actor.",
         "ExhaustionChanged": "Exhaustion changed. Try again using the current level.",
         "UnknownTurnResource": "That turn resource isn't known.",
-        "NotInStartedCombat": "This character isn't in a combat that has started."
+        "NotInStartedCombat": "This character isn't in a combat that has started.",
+        "NotInThisCombat": "{name} isn't in this combat. Ask your GM to add them.",
+        "InitiativeAlreadyRolled": "{name} has already rolled initiative."
       },
       "ActiveEffectContextGateway": {
         "DDESNativeActiveEffectProviderIs": "D&D5e's native Active Effect provider is unavailable.",
@@ -1313,7 +1315,8 @@
           "OpportunityText": "When a creature you can see leaves your reach, make one melee attack against it.",
           "Sprint": "Sprint",
           "SprintText": "Chase rules. Move up to 3 times your Speed. At the end of your turn, make a DC 15 Constitution save or gain 1 level of Exhaustion. Every Sprint runs into a hazard."
-        }
+        },
+        "NotInCombat": "{name} isn't in this combat, so there's no turn tracker. Ask your GM to add them."
       }
     },
     "Chat": {

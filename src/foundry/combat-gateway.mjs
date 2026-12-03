@@ -2,6 +2,8 @@ import { selectSystemIntegration } from "./system-integration.mjs";
 import { resolveActiveCombat } from "./active-combat.mjs";
 import { localizeFoundry } from "./localization.mjs";
 import { cameraTargetForToken, tokenCenter, tokenPortraitRecord, toggleTokenTarget } from "./token-movement-gateway.mjs";
+import { MODULE_ID } from "./preferences.mjs";
+import { TURN_ECONOMY_FLAG, ownTurnRound, readTurnEconomy } from "../kernel/turn-economy.mjs";
 
 /** Combat-specific error codes surfaced by the mobile combat command boundary. */
 export class CombatError extends Error {
@@ -60,9 +62,10 @@ export function createFoundryCombatGateway({
     const currentSceneId = String(getCanvas()?.scene?.id ?? game?.scenes?.current?.id ?? "");
     const turns = Array.from(combat.turns ?? []);
     const currentId = String(combat.combatant?.id ?? turns[Number(combat.turn)]?.id ?? "");
+    const order = { started: Boolean(combat.started), round: combat.round, turn: combat.turn, turnIds: turns.map((combatant) => String(combatant?.id ?? "")) };
     const combatants = turns
       .filter((combatant) => combatant?.visible !== false)
-      .map((combatant) => combatantRecord(combatant, currentId, game, currentSceneId, sceneId));
+      .map((combatant) => combatantRecord(combatant, currentId, game, currentSceneId, sceneId, order));
     const currentScene = sceneId
       ? sceneId === currentSceneId
       : combatants.some((combatant) => combatant.sceneId === currentSceneId);
@@ -385,7 +388,7 @@ async function pingCombatantToken(canvas, token, user) {
 }
 
 // Project a live Combatant into the serializable combat row, including current ownership and action availability.
-function combatantRecord(combatant, currentId, game, currentSceneId, linkedSceneId) {
+function combatantRecord(combatant, currentId, game, currentSceneId, linkedSceneId, order = null) {
   const token = combatant.token;
   const sceneId = combatantSceneId(combatant, linkedSceneId);
   const onCurrentScene = Boolean(sceneId && sceneId === currentSceneId);
@@ -409,8 +412,19 @@ function combatantRecord(combatant, currentId, game, currentSceneId, linkedScene
     owned,
     canRollInitiative: canRollInitiative(combatant),
     canFocus: Boolean(onCurrentScene && token && !token.hidden && token.object?.visible !== false),
-    canTarget: Boolean(onCurrentScene && token && !token.hidden && token.object?.visible !== false)
+    canTarget: Boolean(onCurrentScene && token && !token.hidden && token.object?.visible !== false),
+    // What this owned combatant has spent this turn, for the Actions tab's turn tracker.
+    ...(owned && order?.started ? { turnEconomy: turnEconomyRecord(combatant, order) } : {})
   });
+}
+
+// Read the combatant's spent Action, Bonus Action and Reaction for its current turn.
+function turnEconomyRecord(combatant, order) {
+  const round = ownTurnRound(order, String(combatant.id ?? ""));
+  let flag = null;
+  try { flag = combatant.getFlag?.(MODULE_ID, TURN_ECONOMY_FLAG) ?? combatant.flags?.[MODULE_ID]?.[TURN_ECONOMY_FLAG] ?? null; }
+  catch { flag = null; }
+  return Object.freeze({ round, used: readTurnEconomy(flag, round) });
 }
 
 // Check whether the current user and Combat state allow the native initiative action.

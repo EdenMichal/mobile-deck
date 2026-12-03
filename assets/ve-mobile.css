@@ -13791,7 +13791,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .ve-mastery-preview .ve-mastery-note { margin: 6px 0 0; color: var(--ve-character-accent); font-size: 0.7rem; font-weight: 800; }
 .ve-mastery-preview .ve-sheet-card-action.is-attention { color: var(--ve-character-accent); }
 
-/* Actions tab (D&D5e): seven sheet tabs and rows grouped by what they spend. */
+/* Actions tab (D&D5e): seven sheet tabs, the turn tracker, and rows grouped by what they spend. */
 .ve-mobile-app .ve-sheet-tabs[data-count="7"],
 .ve-mobile-app[data-form-factor="tablet"]:is([data-split-screen="true"], [data-sheet-companion="true"]) .ve-sheet-tabs[data-count="7"] {
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -13808,6 +13808,46 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .ve-action-shape.is-other,
 .ve-action-shape.is-chase { border: 2px dashed var(--ve-subtle); background: transparent; box-sizing: border-box; }
 
+.ve-turn-tracker-absent { margin: 0 0 12px; padding: 10px 12px; border: 1px dashed var(--ve-border); border-radius: 10px; color: var(--ve-subtle); font-size: 0.8rem; line-height: 1.35; }
+.ve-turn-tracker {
+  margin: 0 0 12px;
+  padding: 11px;
+  display: grid;
+  gap: 9px;
+  border: 1px solid var(--ve-border);
+  border-radius: 12px;
+  background: var(--ve-surface-up);
+}
+.ve-turn-tracker.is-own-turn { border-color: color-mix(in srgb, var(--ve-character-accent) 55%, var(--ve-border)); background: color-mix(in srgb, var(--ve-character-accent) 8%, var(--ve-surface-up)); }
+.ve-turn-tracker-heading { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 2px; }
+.ve-turn-tracker-heading strong { font-size: 0.9rem; }
+.ve-turn-tracker-heading span { color: var(--ve-subtle); font-size: 0.8rem; font-weight: 650; }
+.ve-turn-tracker-heading small { margin-left: auto; color: var(--ve-subtle); font-size: 0.68rem; }
+.ve-turn-tokens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.ve-mobile-app button.ve-turn-token {
+  min-width: 0;
+  min-height: 62px;
+  margin: 0;
+  padding: 7px 4px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  border: 1px solid var(--ve-border);
+  border-radius: 10px;
+  color: var(--ve-text);
+  background: var(--ve-surface);
+  font: inherit;
+}
+.ve-turn-token .ve-action-shape { width: 16px; height: 16px; }
+.ve-turn-token b { font-size: 0.74rem; line-height: 1.1; text-align: center; }
+.ve-turn-token small { color: var(--ve-subtle); font-size: 0.66rem; font-weight: 800; }
+.ve-turn-token.is-action:not(.is-spent) { border-color: color-mix(in srgb, var(--ve-character-accent) 50%, var(--ve-border)); }
+.ve-turn-token.is-bonus:not(.is-spent) { border-color: color-mix(in srgb, var(--ve-gold) 50%, var(--ve-border)); }
+.ve-turn-token.is-reaction:not(.is-spent) { border-color: color-mix(in srgb, var(--ve-blue) 50%, var(--ve-border)); }
+.ve-mobile-app button.ve-turn-token.is-spent { border-style: dashed; color: var(--ve-subtle); background: transparent; }
+.ve-turn-token.is-spent .ve-action-shape { background: transparent; border: 2px solid var(--ve-subtle); box-sizing: border-box; }
+.ve-turn-token.is-spent.is-bonus .ve-action-shape { border: 0; background: var(--ve-subtle); opacity: 0.45; }
 
 .ve-actions-views { margin: 0 0 10px; padding: 3px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; border: 1px solid var(--ve-border); border-radius: 11px; background: var(--ve-surface-up); }
 .ve-mobile-app .ve-actions-views button { min-height: 38px; margin: 0; border: 0; border-radius: 8px; color: var(--ve-subtle); background: transparent; font: inherit; font-size: 0.8rem; font-weight: 800; }
@@ -13821,11 +13861,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .ve-mobile-app .ve-actions-filters button.is-active b { color: rgb(255 255 255 / 0.8); }
 
 .ve-actions-section { margin: 0 0 12px; overflow: hidden; border: 1px solid var(--ve-border); border-radius: 12px; background: var(--ve-surface); }
-.ve-actions-section.is-bonus { border-color: color-mix(in srgb, var(--ve-gold) 30%, var(--ve-border)); }
-.ve-actions-section.is-reaction { border-color: color-mix(in srgb, var(--ve-blue) 30%, var(--ve-border)); }
-.ve-actions-section-heading { min-height: 44px; margin: 0; padding: 0 12px; display: flex; align-items: center; gap: 9px; }
-.ve-actions-section-heading h4 { margin: 0; flex: 1; font-size: 0.92rem; font-weight: 850; text-align: left; }
-.ve-actions-section-heading > span { color: var(--ve-subtle); font-size: 0.72rem; font-weight: 700; }
+.ve-actions-section.is-bonus:not(.is-spent) { border-color: color-mix(in srgb, var(--ve-gold) 30%, var(--ve-border)); }
+.ve-actions-section.is-reaction:not(.is-spent) { border-color: color-mix(in srgb, var(--ve-blue) 30%, var(--ve-border)); }
+.ve-actions-section-heading,
+.ve-mobile-app button.ve-actions-section-unfold { min-height: 44px; margin: 0; padding: 0 12px; display: flex; align-items: center; gap: 9px; }
+.ve-actions-section-heading h4,
+.ve-actions-section-unfold h4 { margin: 0; flex: 1; font-size: 0.92rem; font-weight: 850; text-align: left; }
+.ve-actions-section-heading > span,
+.ve-actions-section-unfold > span { color: var(--ve-subtle); font-size: 0.72rem; font-weight: 700; }
+.ve-mobile-app button.ve-actions-section-unfold { width: 100%; border: 0; border-radius: 0; color: var(--ve-subtle); background: transparent; font: inherit; }
+.ve-actions-section.is-folded { border-style: dashed; background: transparent; }
+.ve-actions-section.is-folded .ve-action-shape { opacity: 0.55; }
 .ve-actions-group-label { padding: 7px 12px 5px; border-top: 1px solid var(--ve-border); color: var(--ve-subtle); background: color-mix(in srgb, var(--ve-surface-up) 55%, var(--ve-surface)); font-size: 0.62rem; font-weight: 850; letter-spacing: 0.08em; text-transform: uppercase; }
 .ve-actions-section .ve-sheet-item-detail > summary { border-top: 1px solid color-mix(in srgb, var(--ve-border) 76%, transparent); }
 
@@ -13854,6 +13900,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .ve-basic-action-tag { padding: 2px 7px; border: 1px solid var(--ve-border); border-radius: 999px; color: var(--ve-subtle); font-size: 0.6rem; font-weight: 800; }
 .ve-basic-action-body { padding: 0 12px 12px; display: grid; gap: 10px; }
 .ve-basic-action-body p { margin: 0; color: var(--ve-text); font-size: 0.8rem; line-height: 1.45; }
+.ve-mobile-app button.ve-basic-action-take { min-height: 40px; margin: 0; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--ve-border); border-radius: 9px; color: var(--ve-text); background: var(--ve-surface-up); font: inherit; font-size: 0.78rem; font-weight: 800; }
+.ve-mobile-app button.ve-basic-action-take:disabled { opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) { .ve-basic-action > summary > i { transition: none; } }
 .ve-mobile-app[data-form-factor="phone"] .ve-actions-filters { gap: 5px; }
 .ve-mobile-app[data-form-factor="phone"] .ve-actions-filters button { padding: 0 9px; gap: 4px; }

@@ -1,5 +1,10 @@
 # Changelog
 
+## Mobile Deck 1.6.0
+
+- **Actions tab.** D&D5e sheets have a new Actions tab to the right of Overview, like the Actions list on D&D Beyond. It sorts a character's equipped weapons, potions, castable spells and features into Action, Bonus Action, Reaction and Other, then into Attacks, Spells, Features and Items. Each row has the item's icon, its range, and its to-hit or save DC and damage, or its uses. Tap the icon to use it. Filter chips show one kind at a time. The Basic actions sub-tab lists the actions everyone has, such as Dash, Dodge, Help and Opportunity Attack, with a short summary of each. It also has Sprint from the chase rules.
+- **Initiative says why.** The Initiative button did nothing when the character wasn't in the running combat, or had already rolled. It now says which.
+
 ## Mobile Deck 1.5.0
 
 - **Spell badges.** Every D&D5e spell row shows the spell's components as V, S and M badges. Concentration is a C in a diamond and Ritual is an R on a small book, like on D&D Beyond. Screen readers read each badge's full name, and for M that includes the material. The badges show on the Spells tab, in Favourites, in the Level Up spell picker and in Manage spells. The builder lists used to spell out "V, S, M", "Ritual" and "Concentration" as text. They now use the same badges as the sheet.

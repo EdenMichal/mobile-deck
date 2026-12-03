@@ -241,6 +241,14 @@
   .ve-mobile-app[data-ve-style-authority] .ve-sheet-tabs[data-count="4"] {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   }
+  /* D&D5e sheets with the Actions tab: all seven tabs on one row. */
+  .ve-mobile-app[data-ve-style-authority] .ve-sheet-tabs[data-count="7"] {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  }
+  .ve-mobile-app[data-ve-style-authority][data-form-factor="phone"] .ve-sheet-tabs[data-count="7"] button span {
+    font-size: 0.56rem !important;
+    white-space: nowrap !important;
+  }
 
   .ve-mobile-app[data-ve-style-authority] .ve-sheet-tabs button {
     box-sizing: border-box !important;

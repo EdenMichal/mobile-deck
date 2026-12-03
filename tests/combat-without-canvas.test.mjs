@@ -66,7 +66,7 @@ test("sheet initiative rolls through the active combat when game.combat is null"
 test("sheet initiative still uses dnd5e's own roll when game.combat is set", async () => {
   let called = false;
   const actor = { id: "hero", isToken: false, rollInitiative: () => { called = true; } };
-  globalThis.game = { combat: fakeCombat(), combats: [] };
+  globalThis.game = { combat: fakeCombat({ combatants: [{ id: "c1", actorId: "hero", initiative: null }] }), combats: [] };
   await rollInitiative(actor);
   assert.equal(called, true);
 });
@@ -75,4 +75,21 @@ test("sheet initiative explains there is no combat instead of crashing", () => {
   const actor = { id: "hero", isToken: false, rollInitiative: () => { throw new TypeError("should not be called"); } };
   globalThis.game = { combat: null, combats: [] };
   assert.throws(() => rollInitiative(actor), { name: "CommandError", code: "NO_COMBAT" });
+});
+
+test("sheet initiative says so when the character isn't in the combat", () => {
+  const actor = { id: "hero", name: "Kara", isToken: false, rollInitiative: () => { throw new TypeError("should not be called"); } };
+  const combat = fakeCombat({ combatants: [{ id: "c3", actorId: "goblin", actor: {}, initiative: null }] });
+  for (const game of [{ combat: null, combats: [combat] }, { combat, combats: [combat] }]) {
+    globalThis.game = game;
+    assert.throws(() => rollInitiative(actor), (error) => error.code === "NOT_IN_COMBAT" && error.message.includes("Kara"));
+  }
+  assert.deepEqual(combat.rolled, []);
+});
+
+test("sheet initiative says so when the character has already rolled", () => {
+  const actor = { id: "hero", name: "Kara", isToken: false, rollInitiative: () => { throw new TypeError("should not be called"); } };
+  const combat = fakeCombat({ combatants: [{ id: "c1", actorId: "hero", initiative: 14 }] });
+  globalThis.game = { combat: null, combats: [combat] };
+  assert.throws(() => rollInitiative(actor), { name: "CommandError", code: "ALREADY_ROLLED" });
 });

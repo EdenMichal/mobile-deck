@@ -711,7 +711,8 @@
         "Inventory": "Inventory",
         "Spells": "Spells",
         "Features": "Features",
-        "Biography": "Biography"
+        "Biography": "Biography",
+        "Actions": "Actions"
       },
       "ViewPortrait": "View {name} portrait",
       "PlaceOnScene": "Place on Scene",
@@ -1083,7 +1084,9 @@
         "SpellSlotValueMustBeNumeric": "Spell-slot value must be numeric.",
         "UseExhaustionControls": "Use the exhaustion level controls.",
         "ExhaustionUnavailable": "Exhaustion levels are unavailable for this Actor.",
-        "ExhaustionChanged": "Exhaustion changed. Try again using the current level."
+        "ExhaustionChanged": "Exhaustion changed. Try again using the current level.",
+        "NotInThisCombat": "{name} isn't in this combat. Ask your GM to add them.",
+        "InitiativeAlreadyRolled": "{name} has already rolled initiative."
       },
       "ActiveEffectContextGateway": {
         "DDESNativeActiveEffectProviderIs": "D&D5e's native Active Effect provider is unavailable.",
@@ -1240,6 +1243,64 @@
         "ItemUseFailed": "The item could not be used.",
         "RestFailed": "The rest could not be completed.",
         "MovementFailed": "The movement action could not be completed."
+      },
+      "Actions": {
+        "Title": "Actions",
+        "Views": "Action lists",
+        "YourActions": "Your actions",
+        "BasicActions": "Basic actions",
+        "Empty": "Nothing here yet. Equip a weapon, or add spells and features that take an action.",
+        "Filter": "Show actions by kind",
+        "All": "All",
+        "Group": {
+          "attacks": "Attacks",
+          "spells": "Spells",
+          "features": "Features",
+          "items": "Items"
+        },
+        "SpellLevel": "Level {level}",
+        "Cantrip": "Cantrip",
+        "ChaseTag": "Chase",
+        "Section": {
+          "action": "Action",
+          "bonus": "Bonus Action",
+          "bonusShort": "Bonus",
+          "reaction": "Reaction",
+          "other": "Other",
+          "chase": "Chase"
+        },
+        "Basic": {
+          "Attack": "Attack",
+          "AttackText": "Make one attack with a weapon or an Unarmed Strike. Extra Attack lets you make more.",
+          "Dash": "Dash",
+          "DashText": "Gain extra movement equal to your Speed for the rest of the turn.",
+          "Disengage": "Disengage",
+          "DisengageText": "Your movement doesn't provoke Opportunity Attacks for the rest of the turn.",
+          "Dodge": "Dodge",
+          "DodgeText": "Until your next turn, attacks against you have Disadvantage and you make Dexterity saves with Advantage. You lose this if you're Incapacitated or your Speed is 0.",
+          "Help": "Help",
+          "HelpText": "Give an ally Advantage on one ability check you could help with, or on their next attack against an enemy within 5 feet of you.",
+          "Hide": "Hide",
+          "HideText": "While Heavily Obscured or behind cover and out of sight, make a DC 15 Dexterity (Stealth) check. On a success you have the Invisible condition until you're found or make noise.",
+          "Influence": "Influence",
+          "InfluenceText": "Make a Charisma or Wisdom check to change how a creature feels about a request or about you.",
+          "Magic": "Magic",
+          "MagicText": "Cast a spell, use a magic item, or use a magical feature.",
+          "Ready": "Ready",
+          "ReadyText": "Pick a trigger and an action or spell. When the trigger happens before your next turn, take it as your Reaction.",
+          "Search": "Search",
+          "SearchText": "Make a Wisdom check (Insight, Medicine, Perception or Survival) to notice something.",
+          "Study": "Study",
+          "StudyText": "Make an Intelligence check (Arcana, History, Investigation, Nature or Religion) to recall or work something out.",
+          "Utilize": "Utilize",
+          "UtilizeText": "Use a nonmagical object, such as opening a door or pulling a lever.",
+          "Offhand": "Off-hand attack",
+          "OffhandText": "After you attack with a Light weapon, attack with a different Light weapon. Don't add your ability modifier to its damage unless it's negative.",
+          "Opportunity": "Opportunity Attack",
+          "OpportunityText": "When a creature you can see leaves your reach, make one melee attack against it.",
+          "Sprint": "Sprint",
+          "SprintText": "Chase rules. Move up to 3 times your Speed. At the end of your turn, make a DC 15 Constitution save or gain 1 level of Exhaustion. Every Sprint runs into a hazard."
+        }
       }
     },
     "Chat": {

@@ -398,6 +398,7 @@ function itemViewRecord(actor, item, user) {
     img: item.img ?? "",
     type: String(item.type ?? "item"),
     typeLabel: itemTypeLabel(item),
+    subtype: stringValue(system.type?.value), // Actions tab: potions are listed with the turn resource they spend
     quantity: number(system.quantity, 1),
     quantityApplicable: Object.hasOwn(system, "quantity"),
     equipped: typeof system.equipped === "boolean" ? system.equipped : null,

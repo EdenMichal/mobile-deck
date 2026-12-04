@@ -39,6 +39,7 @@ export const ACTOR_COMMANDS = Object.freeze({
   ADJUST_HIT_DICE: "actor.adjust-hit-dice",
   TAKE_REST: "actor.take-rest",
   USE_ITEM: "actor.use-item",
+  SET_TURN_ECONOMY: "actor.set-turn-economy", // Actions tab: mark this turn's Action, Bonus Action or Reaction spent or ready
   CREATE_ITEM: "actor.create-item", // Player feedback (fork): create an inventory item from the mobile sheet
   DELETE_ITEM: "actor.delete-item", // Player feedback (fork): delete an inventory item (a container with its contents)
   TRANSFER_PARTY_ITEM: "actor.transfer-party-item",

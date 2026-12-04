@@ -1,5 +1,9 @@
 # Changelog
 
+## Mobile Deck 1.7.0
+
+- **Turn tracker on the Actions tab.** In a combat that has started, the Actions tab shows Action, Bonus Action and Reaction tokens for the character's own combatant. Using an item from the sheet or the quickbar marks the resource its activity spends, and tapping a token marks it by hand. Each Basic action has a "Take it" button. A spent section folds to one line. Everything resets when the character's turn starts again. A character who isn't in the running combat gets a note saying so. Abilities used from Foundry's own sheet or a chat card don't mark the tracker yet.
+
 ## Mobile Deck 1.6.1
 
 - **Each character gets its own party inventory.** A player with characters in two parties saw the same party inventory on both. If the Groups don't list their members, Mobile Deck had nothing to tell them apart and took the first one. It now picks a Group that lists the character as a member, then the primary party, then a Group in the same Actors folder as the character, or a folder above it.

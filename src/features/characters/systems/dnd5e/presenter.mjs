@@ -30,7 +30,8 @@ import { masteryCard } from "../../../builder/mastery-layer.mjs"; // Player feed
 import { isBlankHtml } from "../../../../kernel/player-journal-rules.mjs";
 import { arrangeCharacterSheetShell, characterSheetLayout, sheetPageForLayout, SHEET_LAYOUT_STANDARD, SHEET_LAYOUT_WIDE, watchCharacterSheetLayout } from "../../sheet-layout.mjs";
 import { DND5E_RAIL_PAGES, dnd5eOverviewSections, dnd5eStatsRailSections } from "./sheet-sections.mjs";
-import { ACTION_FILTERS, BASIC_ACTIONS, actionRowMetadata, basicActionText, groupActions } from "./actions.mjs";
+import { ACTION_FILTERS, BASIC_ACTIONS, actionRowMetadata, actorCombatant, basicActionText, groupActions } from "./actions.mjs";
+import { TURN_ECONOMY_KINDS } from "../../../../kernel/turn-economy.mjs";
 
 const SHEET_TABS = Object.freeze([
   ["favourites", "favourites", "Favourites"],
@@ -46,7 +47,7 @@ const SHEET_PAGES = new Set([...SHEET_TABS.map(([key]) => key), "abilities", "ef
 const CURRENCY_DENOMINATIONS = Object.freeze(["pp", "gp", "ep", "sp", "cp"]);
 const DEATH_SAVE_PRESENTATION_BY_ACTOR = new Map();
 const SPEED_SELECTION_BY_ACTOR = new Map();
-// The Actions tab's sub-tab and filter, kept per Actor for this session.
+// The Actions tab's sub-tab, filter and shown spent sections, kept per Actor for this session.
 const ACTIONS_VIEW_BY_ACTOR = new Map();
 
 // Render D&D5e character pages from the current plain Actor record and injected commands.
@@ -162,7 +163,7 @@ export function renderCharacters({ state, commands, scope, overlayHost = null, r
       abilities: () => compactAbilitiesPanel(actor, commands, scope),
       traits: () => traitsPanel(actor, commands.localize),
       effects: owner => effectsPanel(actor, commands, state.characterOpenSections, owner, settings)
-    }) : renderSheetPanel(activePage, actor, commands, openItem, state.expandedCharacterItemId, state.characterOpenSections, scope, settings, shell.spellcastingSelection, layout)] });
+    }) : renderSheetPanel(activePage, actor, commands, openItem, state.expandedCharacterItemId, state.characterOpenSections, scope, settings, shell.spellcastingSelection, layout, state.snapshot?.combat ?? null)] });
   if (!shell.screen) {
     shell.originBack = actorOriginBack(state, commands, ownerScope);
     shell.scroller = node("div", { className: "ve-character-content-scroller", attrs: { tabindex: "0" } });
@@ -1127,8 +1128,8 @@ function headerInitiative(actor, commands, scope) {
 }
 
 // Dispatch one sheet tab to its panel renderer using shared row commands and state.
-function renderSheetPanel(tab, actor, commands, openItem, expandedItemId, openSectionIds, scope, settings, spellcastingSelection, layout = SHEET_LAYOUT_STANDARD) {
-  if (tab === "actions") return actionsPanel(actor, commands, expandedItemId, openItem, scope);
+function renderSheetPanel(tab, actor, commands, openItem, expandedItemId, openSectionIds, scope, settings, spellcastingSelection, layout = SHEET_LAYOUT_STANDARD, combat = null) {
+  if (tab === "actions") return actionsPanel(actor, commands, expandedItemId, openItem, scope, combat);
   if (tab === "effects") return effectsPanel(actor, commands, openSectionIds, scope, settings);
   if (tab === "abilities") return abilitiesFullPanel(actor, commands, scope);
   if (tab === "party") return partyPanel(actor, commands, scope);
@@ -1287,7 +1288,7 @@ function expandableItemRow(item, actor, commands, openItem, expandedItemId, scop
   return detail;
 }
 
-// Short label for one Actions section.
+// Short label for one Actions section, also used by the turn tracker's tokens.
 function actionSectionLabel(key, localize) {
   const labels = { action: "Action", bonus: "Bonus Action", bonusShort: "Bonus", reaction: "Reaction", other: "Other", chase: "Chase" };
   return localizedText(localize, `VEMOBILE.Character.Actions.Section.${key}`, labels[key] ?? key);
@@ -1298,17 +1299,19 @@ function actionShape(kind) {
   return node("span", { className: `ve-action-shape is-${kind}`, attrs: { "aria-hidden": "true" } });
 }
 
-// Render the Actions tab: the character's own actions grouped by what they spend,
-// or everyone's basic actions.
-function actionsPanel(actor, commands, expandedItemId, openItem, scope) {
+// Render the Actions tab: this turn's tracker in combat, then the character's own
+// actions grouped by what they spend, or everyone's basic actions.
+function actionsPanel(actor, commands, expandedItemId, openItem, scope, combat) {
   const sourceUuid = characterRecordSourceUuid(actor);
-  const view = { mode: "character", filter: "all", ...ACTIONS_VIEW_BY_ACTOR.get(sourceUuid) };
-  const remember = () => ACTIONS_VIEW_BY_ACTOR.set(sourceUuid, { ...view });
+  const view = { mode: "character", filter: "all", showSpent: [], ...ACTIONS_VIEW_BY_ACTOR.get(sourceUuid) };
+  const remember = () => ACTIONS_VIEW_BY_ACTOR.set(sourceUuid, { ...view, showSpent: [...view.showSpent] });
   const t = (key, fallback, data) => localizedText(commands.localize, `VEMOBILE.Character.Actions.${key}`, fallback, data);
+  const combatant = actorCombatant(combat, actor);
+  const used = combatant?.turnEconomy?.used ?? null;
   const sections = groupActions(actor);
   const body = node("div", { className: "ve-actions-body" });
   let drawScope = null;
-  // Rebuild the sub-tab contents after a view change.
+  // Rebuild the sub-tab contents after a view change, without rebuilding the tracker.
   const draw = () => {
     drawScope?.dispose();
     drawScope = scope.child("actions-list");
@@ -1323,17 +1326,52 @@ function actionsPanel(actor, commands, expandedItemId, openItem, scope) {
       }, drawScope))
     });
     body.replaceChildren(switcher, ...(view.mode === "basic"
-      ? basicActionsList(commands, t)
-      : characterActionsList(actor, commands, sections, view, expandedItemId, openItem, drawScope, t, () => { remember(); draw(); })));
+      ? basicActionsList(actor, commands, combatant, used, drawScope, t)
+      : characterActionsList(actor, commands, sections, view, used, expandedItemId, openItem, drawScope, t, () => { remember(); draw(); })));
   };
   draw();
-  const card = collectionCard(t("Title", "Actions"), sheetTabIcon("actions"), [body]);
+  // In a running combat without this character, say why there's no tracker.
+  const notInCombat = !combatant && combat?.started && actor.capabilities?.trackTurnEconomy
+    ? node("p", { className: "ve-turn-tracker-absent", text: t("NotInCombat", "{name} isn't in this combat, so there's no turn tracker. Ask your GM to add them.", { name: actor.name }) })
+    : null;
+  const card = collectionCard(t("Title", "Actions"), sheetTabIcon("actions"), [combatant ? turnTracker(actor, combat, combatant, commands, scope, t) : notInCombat, body].filter(Boolean));
   card.classList.add("ve-actions-card");
   return card;
 }
 
+// The Action, Bonus Action and Reaction tokens for this turn. Tapping one marks it spent or ready.
+function turnTracker(actor, combat, combatant, commands, scope, t) {
+  const used = combatant.turnEconomy?.used ?? {};
+  const enabled = Boolean(actor.capabilities?.trackTurnEconomy);
+  const ownTurn = combat.currentCombatantId === combatant.id;
+  const round = Math.max(1, Number(combat.round) || 1);
+  return node("section", {
+    className: `ve-turn-tracker${ownTurn ? " is-own-turn" : ""}`,
+    attrs: { "aria-label": t("ThisTurn", "This turn") },
+    children: [
+      node("div", { className: "ve-turn-tracker-heading", children: [
+        node("strong", { text: ownTurn ? t("YourTurn", "Your turn") : t("NotYourTurn", "Waiting for your turn") }),
+        node("span", { text: t("Round", "Round {round}", { round }) }),
+        node("small", { text: t("ResetsNote", "Resets when your turn starts") })
+      ] }),
+      node("div", { className: "ve-turn-tokens", children: TURN_ECONOMY_KINDS.map((kind) => {
+        const spent = used[kind] === true;
+        const label = actionSectionLabel(kind, commands.localize);
+        const state = spent ? t("Used", "Used") : t("Ready", "Ready");
+        return node("button", {
+          className: `ve-turn-token is-${kind}${spent ? " is-spent" : ""}`,
+          attrs: { type: "button", disabled: !enabled, "aria-pressed": String(spent), "aria-label": t("TokenLabel", "{label}: {state}. Tap to change.", { label, state }) },
+          on: { click: (event) => runActorCommand(event.currentTarget, ACTOR_COMMANDS.SET_TURN_ECONOMY, actor, { kind, used: !spent }, commands, "") },
+          children: [actionShape(kind), node("b", { text: label }), node("small", { text: state })]
+        }, scope);
+      }) })
+    ]
+  });
+}
+
 // The character's own actions: filter chips, then one section per kind with its rows.
-function characterActionsList(actor, commands, sections, view, expandedItemId, openItem, scope, t, redraw) {
+// A spent section folds to one line while every section is shown.
+function characterActionsList(actor, commands, sections, view, used, expandedItemId, openItem, scope, t, redraw) {
   const total = sections.reduce((sum, section) => sum + section.count, 0);
   if (!total) return [node("p", { className: "ve-sheet-empty", text: t("Empty", "Nothing here yet. Equip a weapon, or add spells and features that take an action.") })];
   const filters = node("div", {
@@ -1349,9 +1387,20 @@ function characterActionsList(actor, commands, sections, view, expandedItemId, o
   });
   const shown = sections.filter((section) => section.count && (view.filter === "all" || view.filter === section.key));
   return [filters, ...shown.map((section) => {
+    const spent = used?.[section.key] === true;
+    const folded = spent && view.filter === "all" && !view.showSpent.includes(section.key);
     const label = actionSectionLabel(section.key, commands.localize);
-    const heading = node("header", { className: "ve-actions-section-heading", children: [actionShape(section.key), node("h4", { text: label }), node("span", { text: String(section.count) })] });
-    return node("section", { className: `ve-actions-section is-${section.key}`, children: [heading, ...section.groups.flatMap((group) => [
+    const status = used && section.key !== "other" ? (spent ? t("UsedThisTurn", "Used this turn") : t("Ready", "Ready")) : String(section.count);
+    const heading = node("header", { className: "ve-actions-section-heading", children: [actionShape(section.key), node("h4", { text: label }), node("span", { text: status })] });
+    if (folded) {
+      return node("section", { className: `ve-actions-section is-${section.key} is-spent is-folded`, children: [node("button", {
+        className: "ve-actions-section-unfold",
+        attrs: { type: "button", "aria-expanded": "false", "aria-label": t("ShowSpent", "{label} used this turn. Show {count}.", { label, count: section.count }) },
+        on: { click: () => { view.showSpent.push(section.key); redraw(); } },
+        children: [actionShape(section.key), node("h4", { text: label }), node("span", { text: t("UsedHidden", "Used · {count} hidden", { count: section.count }) }), icon("fa-chevron-down")]
+      }, scope)] });
+    }
+    return node("section", { className: `ve-actions-section is-${section.key}${spent ? " is-spent" : ""}`, children: [heading, ...section.groups.flatMap((group) => [
       node("div", { className: "ve-actions-group-label", text: t(`Group.${group.key}`, { attacks: "Attacks", spells: "Spells", features: "Features", items: "Items" }[group.key]) }),
       ...group.items.map((item) => actionRow(item, actor, commands, openItem, expandedItemId, scope, t))
     ])] });
@@ -1390,8 +1439,9 @@ function actionRow(item, actor, commands, openItem, expandedItemId, scope, t) {
   });
 }
 
-// Everyone's basic actions and Sprint, grouped by what they spend.
-function basicActionsList(commands, t) {
+// Everyone's basic actions and Sprint, grouped by what they spend. In combat each can mark its resource spent.
+function basicActionsList(actor, commands, combatant, used, scope, t) {
+  const canMark = Boolean(combatant && actor.capabilities?.trackTurnEconomy);
   const groups = [["action", BASIC_ACTIONS.filter((entry) => entry.kind === "action" && !entry.chase)],
     ["bonus", BASIC_ACTIONS.filter((entry) => entry.kind === "bonus")],
     ["reaction", BASIC_ACTIONS.filter((entry) => entry.kind === "reaction")],
@@ -1400,9 +1450,20 @@ function basicActionsList(commands, t) {
     node("header", { className: "ve-actions-section-heading", children: [actionShape(key), node("h4", { text: actionSectionLabel(key, commands.localize) }), node("span", { text: String(entries.length) })] }),
     ...entries.map((entry) => {
       const text = basicActionText(entry, commands.localize);
+      const spent = used?.[entry.kind] === true;
       return node("details", { className: "ve-basic-action", dataset: { basicAction: entry.id }, children: [
         node("summary", { children: [node("strong", { text: text.name }), entry.chase ? node("small", { className: "ve-basic-action-tag", text: t("ChaseTag", "Chase") }) : null, icon("fa-chevron-right")].filter(Boolean) }),
-        node("div", { className: "ve-basic-action-body", children: [node("p", { text: text.text })] })
+        node("div", { className: "ve-basic-action-body", children: [
+          node("p", { text: text.text }),
+          canMark ? node("button", {
+            className: "ve-basic-action-take",
+            attrs: { type: "button", disabled: spent },
+            on: { click: (event) => runActorCommand(event.currentTarget, ACTOR_COMMANDS.SET_TURN_ECONOMY, actor, { kind: entry.kind, used: true }, commands, "") },
+            children: [actionShape(entry.kind), node("span", { text: spent
+              ? t("AlreadyUsed", "{label} already used", { label: actionSectionLabel(entry.kind, commands.localize) })
+              : t("MarkUsed", "Take it: mark {label} used", { label: actionSectionLabel(entry.kind, commands.localize) }) })]
+          }, scope) : null
+        ].filter(Boolean) })
       ] });
     })
   ] }));

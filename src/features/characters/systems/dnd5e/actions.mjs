@@ -1,4 +1,5 @@
 import { localizedText } from "../../../../ui/localized-text.mjs";
+import { economyKindForActivation } from "../../../../kernel/turn-economy.mjs";
 
 // The Actions tab: a character's weapons, spells, features and potions grouped by
 // the turn resource they spend, like D&D Beyond's Actions list.
@@ -6,8 +7,6 @@ import { localizedText } from "../../../../ui/localized-text.mjs";
 export const ACTION_SECTIONS = Object.freeze(["action", "bonus", "reaction", "other"]);
 export const ACTION_FILTERS = Object.freeze(["all", ...ACTION_SECTIONS]);
 const ACTION_GROUPS = Object.freeze(["attacks", "spells", "features", "items"]);
-// Activation types with a section of their own.
-const TURN_RESOURCES = new Set(["action", "bonus", "reaction"]);
 // Activation types that mean "not something you do on a turn".
 const NO_ACTIVATION = new Set(["", "none"]);
 // Origin items describe a character rather than something it does.
@@ -16,9 +15,8 @@ const ORIGIN_TYPES = new Set(["class", "subclass", "background", "race", "specie
 // Which section an activation type belongs to; null when the item isn't an action at all.
 export function actionSectionFor(activationType) {
   const key = String(activationType ?? "").trim();
-  const lower = key.toLowerCase();
-  if (NO_ACTIVATION.has(lower)) return null;
-  return TURN_RESOURCES.has(lower) ? lower : "other";
+  if (NO_ACTIVATION.has(key.toLowerCase())) return null;
+  return economyKindForActivation(key) ?? "other";
 }
 
 // Inventory items appear when they can be used now: equipped weapons and gear, and potions.
@@ -137,4 +135,12 @@ export function basicActionText(entry, localize = null) {
     name: localizedText(localize, `VEMOBILE.Character.Actions.Basic.${key}`, entry.name),
     text: localizedText(localize, `VEMOBILE.Character.Actions.Basic.${key}Text`, entry.text)
   });
+}
+
+// This character's combatant in the started combat, from the combat snapshot.
+export function actorCombatant(combat, actor) {
+  if (!combat?.started || !actor) return null;
+  const tokenId = String(actor.sourceUuid ?? "").match(/\.Token\.([^.]+)/u)?.[1] ?? "";
+  return (combat.combatants ?? []).find((combatant) => combatant.turnEconomy
+    && (tokenId ? combatant.tokenId === tokenId : combatant.actorId === actor.id)) ?? null;
 }

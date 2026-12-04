@@ -2,20 +2,44 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { BASIC_ACTIONS, actionRowMetadata, actionSectionFor, groupActions } from "../src/features/characters/systems/dnd5e/actions.mjs";
+import { economyKindForActivation, nextTurnEconomy, ownTurnRound, readTurnEconomy } from "../src/kernel/turn-economy.mjs";
+import { BASIC_ACTIONS, actionRowMetadata, actionSectionFor, actorCombatant, groupActions } from "../src/features/characters/systems/dnd5e/actions.mjs";
+import { snapshotPresentationChangedForRoute } from "../src/ui/app-frame.mjs";
 
 const activity = (id, activationType, extra = {}) => ({ id, activationType, details: [], damage: [], ...extra });
 const ids = (section) => section.groups.flatMap((group) => group.items.map((item) => item.id));
 const sectionOf = (sections, key) => sections.find((section) => section.key === key);
 
-test("activation types map onto the section they belong in", () => {
-  assert.equal(actionSectionFor("action"), "action");
-  assert.equal(actionSectionFor("Bonus"), "bonus");
-  assert.equal(actionSectionFor("reaction"), "reaction");
+test("activation types map onto the turn resource they spend", () => {
+  assert.equal(economyKindForActivation("action"), "action");
+  assert.equal(economyKindForActivation("bonus"), "bonus");
+  assert.equal(economyKindForActivation("reaction"), "reaction");
+  assert.equal(economyKindForActivation("minute"), null);
   assert.equal(actionSectionFor("minute"), "other");
   assert.equal(actionSectionFor("special"), "other");
   assert.equal(actionSectionFor("none"), null);
   assert.equal(actionSectionFor(""), null);
+});
+
+test("a combatant's turn round follows the turn order", () => {
+  const order = { started: true, round: 3, turn: 1, turnIds: ["a", "b", "c"] };
+  assert.equal(ownTurnRound(order, "a"), 3, "a went earlier this round");
+  assert.equal(ownTurnRound(order, "b"), 3, "b's turn is now");
+  assert.equal(ownTurnRound(order, "c"), 2, "c hasn't gone yet, so its turn began last round");
+  assert.equal(ownTurnRound({ ...order, started: false }, "a"), null);
+  assert.equal(ownTurnRound({ ...order, round: 0 }, "a"), null);
+  assert.equal(ownTurnRound(order, "missing"), null);
+});
+
+test("spent resources reset when the combatant's next turn starts", () => {
+  const flag = nextTurnEconomy(null, 2, "action", true);
+  assert.deepEqual(flag, { round: 2, used: { action: true, bonus: false, reaction: false } });
+  assert.deepEqual({ ...readTurnEconomy(flag, 2) }, { action: true, bonus: false, reaction: false });
+  assert.deepEqual({ ...readTurnEconomy(flag, 3) }, { action: false, bonus: false, reaction: false }, "a new turn reads as nothing spent");
+  const next = nextTurnEconomy(flag, 3, "reaction", true);
+  assert.deepEqual(next.used, { action: false, bonus: false, reaction: true }, "the old turn's Action doesn't carry over");
+  assert.deepEqual(nextTurnEconomy(next, 3, "reaction", false).used.reaction, false, "a token can be marked ready again");
+  assert.throws(() => nextTurnEconomy(flag, 2, "legendary", true));
 });
 
 test("rows are grouped by what they spend, from the character's usable items", () => {
@@ -73,6 +97,19 @@ test("a row shows to-hit or save DC, and damage split into dice and type", () =>
   assert.equal(plain.range, "Self");
 });
 
+test("the sheet finds its own combatant, matching the token for a token Actor", () => {
+  const combat = { started: true, combatants: [
+    { id: "c1", actorId: "hero", tokenId: "t1", turnEconomy: { used: {} } },
+    { id: "c2", actorId: "goblin", tokenId: "t2", turnEconomy: { used: {} } },
+    { id: "c3", actorId: "goblin", tokenId: "t3", turnEconomy: { used: {} } },
+    { id: "c4", actorId: "npc", tokenId: "t4" }
+  ] };
+  assert.equal(actorCombatant(combat, { id: "hero", sourceUuid: "Actor.hero" })?.id, "c1");
+  assert.equal(actorCombatant(combat, { id: "goblin", sourceUuid: "Scene.s.Token.t3.Actor.goblin" })?.id, "c3");
+  assert.equal(actorCombatant(combat, { id: "npc", sourceUuid: "Actor.npc" }), null, "a combatant the user doesn't own has no tracker");
+  assert.equal(actorCombatant({ ...combat, started: false }, { id: "hero" }), null);
+});
+
 test("basic actions include the 2024 actions, Opportunity Attack and Sprint", () => {
   const byId = Object.fromEntries(BASIC_ACTIONS.map((entry) => [entry.id, entry]));
   for (const id of ["attack", "dash", "disengage", "dodge", "help", "hide", "influence", "magic", "ready", "search", "study", "utilize"]) assert.equal(byId[id]?.kind, "action", id);
@@ -87,6 +124,23 @@ test("the Actions tab sits to the right of Overview", () => {
   const tabs = source.match(/const SHEET_TABS = Object\.freeze\(\[([\s\S]*?)\]\);/u)[1];
   const order = [...tabs.matchAll(/\["(\w+)"/gu)].map((match) => match[1]);
   assert.deepEqual(order, ["favourites", "overview", "actions", "inventory", "spells", "features", "biography"]);
+});
+
+test("the Actions tab redraws when the turn moves on, other tabs don't", () => {
+  const combat = (round, used) => ({ id: "c", started: true, round, turn: 0, combatants: [{ id: "x", actorId: "hero", tokenId: "t", turnEconomy: { round, used } }] });
+  const state = (characterTab, snapshotCombat) => ({ route: "characters", characterTab, snapshot: { selectedActor: { id: "hero" }, actors: [], combat: snapshotCombat } });
+  const actor = { id: "hero" };
+  const pair = (tab, before, after) => {
+    const previous = state(tab, before);
+    const current = state(tab, after);
+    current.snapshot.selectedActor = previous.snapshot.selectedActor = actor;
+    current.snapshot.actors = previous.snapshot.actors;
+    return snapshotPresentationChangedForRoute(previous, current);
+  };
+  const spent = combat(2, { action: true, bonus: false, reaction: false });
+  assert.equal(pair("actions", combat(2, { action: false, bonus: false, reaction: false }), spent), true);
+  assert.equal(pair("actions", spent, { ...spent }), false, "a fresh snapshot with the same turn state is no change");
+  assert.equal(pair("inventory", combat(2, {}), spent), false);
 });
 
 test("every Actions string is in all three locales, with matching English fallbacks", () => {
@@ -106,8 +160,8 @@ test("every Actions string is in all three locales, with matching English fallba
   for (const key of ["action", "bonus", "bonusShort", "reaction", "other", "chase"]) used.set(`VEMOBILE.Character.Actions.Section.${key}`, null);
   for (const key of ["attacks", "spells", "features", "items"]) used.set(`VEMOBILE.Character.Actions.Group.${key}`, null);
   used.set("VEMOBILE.Character.Tabs.Actions", "Actions");
-  used.set("VEMOBILE.Character.CommandGateway.NotInThisCombat", "{name} isn't in this combat. Ask your GM to add them.");
-  used.set("VEMOBILE.Character.CommandGateway.InitiativeAlreadyRolled", "{name} has already rolled initiative.");
+  used.set("VEMOBILE.Character.CommandGateway.UnknownTurnResource", null);
+  used.set("VEMOBILE.Character.CommandGateway.NotInStartedCombat", null);
   assert.ok(used.size > 40, `found ${used.size} keys`);
   for (const [locale, dictionary] of Object.entries(dictionaries)) {
     for (const key of used.keys()) assert.equal(typeof lookup(dictionary, key), "string", `${locale} is missing ${key}`);

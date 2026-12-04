@@ -1,8 +1,12 @@
 # Changelog
 
+## Mobile Deck 1.7.1
+
+- **The turn tracker counts every use.** Using an ability from Foundry's own character sheet, the hotbar, a macro or another module now marks its Action, Bonus Action or Reaction on the Actions tab, the same as using it from Mobile Deck. It works from a desktop client too: a player who uses their desktop sheet sees the token flip on their phone.
+
 ## Mobile Deck 1.7.0
 
-- **Turn tracker on the Actions tab.** In a combat that has started, the Actions tab shows Action, Bonus Action and Reaction tokens for the character's own combatant. Using an item from the sheet or the quickbar marks the resource its activity spends, and tapping a token marks it by hand. Each Basic action has a "Take it" button. A spent section folds to one line. Everything resets when the character's turn starts again. A character who isn't in the running combat gets a note saying so. Abilities used from Foundry's own sheet or a chat card don't mark the tracker yet.
+- **Turn tracker on the Actions tab.** In a combat that has started, the Actions tab shows Action, Bonus Action and Reaction tokens for the character's own combatant. Using an item from the sheet or the quickbar marks the resource its activity spends, and tapping a token marks it by hand. Each Basic action has a "Take it" button. A spent section folds to one line. Everything resets when the character's turn starts again. A character who isn't in the running combat gets a note saying so.
 
 ## Mobile Deck 1.6.1
 

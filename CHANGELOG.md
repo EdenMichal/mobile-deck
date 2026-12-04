@@ -1,5 +1,10 @@
 # Changelog
 
+## Mobile Deck 1.6.1
+
+- **Each character gets its own party inventory.** A player with characters in two parties saw the same party inventory on both. If the Groups don't list their members, Mobile Deck had nothing to tell them apart and took the first one. It now picks a Group that lists the character as a member, then the primary party, then a Group in the same Actors folder as the character, or a folder above it.
+- **Minus signs in roll results.** The roll result showed every modifier as a plus. With one level of exhaustion, an Insight roll of 10 read "+1 +2" and totalled 9. The total was right, but the -2 showed as +2. Subtracted numbers and dice now show a minus.
+
 ## Mobile Deck 1.6.0
 
 - **Actions tab.** D&D5e sheets have a new Actions tab to the right of Overview, like the Actions list on D&D Beyond. It sorts a character's equipped weapons, potions, castable spells and features into Action, Bonus Action, Reaction and Other, then into Attacks, Spells, Features and Items. Each row has the item's icon, its range, and its to-hit or save DC and damage, or its uses. Tap the icon to use it. Filter chips show one kind at a time. The Basic actions sub-tab lists the actions everyone has, such as Dash, Dodge, Help and Opportunity Attack, with a short summary of each. It also has Sprint from the chase rules.

@@ -2,6 +2,7 @@ import { createActorDirectoryRecord, createActorViewRecord } from "./actor-view.
 import { collectiveReferenceUuids } from "./collective-actor-view.mjs";
 import { dnd5eActorActions } from "./actor-actions.mjs";
 import { partyReferenceUuids, registerPartyRelay } from "./party-stash.mjs";
+import { registerTurnEconomyTracking } from "./turn-economy-tracking.mjs";
 import { dnd5eActionMessages } from "./action-messages.mjs";
 import { createArmorClassGateway } from "./armor-class-gateway.mjs";
 import { createFoundryActiveEffectContextGateway } from "./active-effect-context-gateway.mjs";
@@ -68,6 +69,8 @@ export const dnd5eIntegration = Object.freeze({
     tokenPlacement: createNativeTokenPlacementGateway,
     builder: createBuilderGateway, // Character Builder (fork)
     // Party inventory: every client registers the GM-side query; only the active GM is asked.
-    partyRelay: registerPartyRelay
+    partyRelay: registerPartyRelay,
+    // Actions tab turn tracker: every client marks the Activities it uses, desktop sheets included.
+    turnEconomy: registerTurnEconomyTracking
   })
 });

@@ -557,6 +557,7 @@ if (isGamePage) {
       .catch(error => console.warn("Mobile Deck | weapon masteries could not be loaded", error));
   });
   systemIntegration.services.partyRelay?.(); // Party inventory moves run on the active GM's client
+  systemIntegration.services.turnEconomy?.(); // Turn tracker: mark what this client's Activity uses spend
   // Player journals: the GM's client answers players and keeps their folders, even on desktop.
   const playerJournalGateway = createPlayerJournalGateway();
   playerJournalGateway.register();

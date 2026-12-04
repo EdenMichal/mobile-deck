@@ -7,7 +7,8 @@ import { transferPartyCurrency, transferPartyItem } from "./party-stash.mjs";
 import { deleteActorItem } from "./item-delete-actions.mjs"; // Player feedback (fork): Delete in the item menu
 import { resolveActiveCombat } from "../../active-combat.mjs";
 import { MODULE_ID } from "../../preferences.mjs";
-import { TURN_ECONOMY_FLAG, TURN_ECONOMY_KINDS, economyKindForActivation, nextTurnEconomy, ownTurnRound } from "../../../kernel/turn-economy.mjs";
+import { TURN_ECONOMY_FLAG, TURN_ECONOMY_KINDS, nextTurnEconomy } from "../../../kernel/turn-economy.mjs";
+import { combatantTurnRound, ownedCombatantInCombat } from "./turn-economy-tracking.mjs";
 
 const CURRENCY_DENOMINATIONS = Object.freeze(["pp", "gp", "ep", "sp", "cp"]);
 const PREPARING_SPELL_METHODS = new Set(["pact", "spell"]);
@@ -857,60 +858,13 @@ async function useItem(actor, requestedItemId, requestedActivityId) {
     if (!activity || !activity.canUse || typeof activity.use !== "function") {
       throw new CommandError("TARGET_MISSING", localizeFoundry("VEMOBILE.Character.CommandGateway.ThatActivityIsNoLongerAvailableOnThisItem", "That activity is no longer available on this item."));
     }
-    const results = await activity.use();
-    if (results) await markSpentInCombat(actor, activity.activation?.type);
-    return results;
+    // The turn tracker marks the resource from dnd5e.postUseActivity (turn-economy-tracking.mjs).
+    return activity.use();
   }
   if (typeof item.use !== "function") {
     throw new CommandError("CAPABILITY_UNAVAILABLE", localizeFoundry("VEMOBILE.Character.CommandGateway.ThisItemCannotBeUsedFromTheCharacterSheet", "This item cannot be used from the character sheet."));
   }
-  const results = await item.use();
-  const activation = usedActivationType(item, results);
-  if (results && activation) await markSpentInCombat(actor, activation);
-  return results;
-}
-
-// The activation type of the Activity that item.use() ran. With several Activities D&D5e
-// asks which one, and its chat card's flags name the choice.
-function usedActivationType(item, results) {
-  const activities = collectionValues(item.system?.activities);
-  if (!activities.length) return item.system?.activation?.type ?? null;
-  if (activities.length === 1) return activities[0]?.activation?.type ?? null;
-  const chosenId = results?.message?.flags?.dnd5e?.activity?.id ?? results?.message?.data?.flags?.dnd5e?.activity?.id;
-  const chosen = chosenId ? activities.find((activity) => String(activity?.id) === String(chosenId)) : null;
-  return chosen?.activation?.type ?? null;
-}
-
-// Find the Actor's own combatant in the active, started combat.
-function ownedCombatantInCombat(actor) {
-  const combat = resolveActiveCombat(globalThis.game);
-  if (!combat?.started) return null;
-  const combatant = Array.from(combat.combatants ?? [])
-    .find((entry) => (entry?.actor === actor || (!actor.isToken && entry?.actorId === actor.id)) && entry.isOwner);
-  return combatant ? { combat, combatant } : null;
-}
-
-// The round in which this combatant's current turn started, from the live turn order.
-function combatantTurnRound(combat, combatant) {
-  return ownTurnRound({ started: combat.started, round: combat.round, turn: combat.turn,
-    turnIds: Array.from(combat.turns ?? [], (entry) => String(entry?.id ?? "")) }, String(combatant.id ?? ""));
-}
-
-// Mark the Action, Bonus Action or Reaction an Activity just spent. The Activity
-// already ran, so a failed write is reported to the console and never undoes it.
-async function markSpentInCombat(actor, activationType) {
-  const kind = economyKindForActivation(activationType);
-  if (!kind || !["character", "npc"].includes(actor?.type)) return;
-  try {
-    const found = ownedCombatantInCombat(actor);
-    if (!found) return;
-    const round = combatantTurnRound(found.combat, found.combatant);
-    if (round === null) return;
-    const current = found.combatant.getFlag?.(MODULE_ID, TURN_ECONOMY_FLAG);
-    await found.combatant.setFlag(MODULE_ID, TURN_ECONOMY_FLAG, nextTurnEconomy(current, round, kind, true));
-  } catch (error) {
-    console.warn("Mobile Deck | Could not mark the turn resource as spent", error);
-  }
+  return item.use();
 }
 
 // Mark one of this turn's resources spent or ready from the Actions tab's turn tracker.

@@ -751,10 +751,12 @@ export function createAppFrame({ store, commands, policy, scope, mobileBackGatew
     // category/scroll position) intact while unrelated Foundry hooks publish.
     // Player feedback (fork): not when the character's items themselves changed (created, deleted, moved into a
     // container): an expanded row would otherwise freeze the list until it is collapsed.
+    // Nor when the Actions tab's turn tracker changed: using an expanded row's item marks its
+    // Action, Bonus Action or Reaction spent, and that has to show while the row stays open.
     if (sameScreen && state.status === "ready" && state.route === "characters"
       && !selectionChanged && !characterTabChanged && !rollResultChanged && !actionSessionChanged && !characterItemChanged && !hitPointEditorChanged && !restEditorChanged && !spellSlotEditorChanged && !xpEditorChanged && !partySheetChanged && !portraitImageChanged
       && ((expandedCharacterItemChanged && !snapshotChanged && !viewChanged) || (state.expandedCharacterItemId && !expandedCharacterItemChanged && !viewChanged))
-      && !characterItemSetChanged(renderedState, state)) {
+      && !characterItemSetChanged(renderedState, state) && !actionsTrackerChanged(renderedState, state)) {
       renderedState = screenState(state, layoutKey);
       return;
     }
@@ -1673,7 +1675,7 @@ export function snapshotPresentationChangedForRoute(previous, current) {
       return previousActor !== currentActor || actorMenuSignature(previous.snapshot.actors) !== actorMenuSignature(current.snapshot.actors);
     }
     return previous.snapshot.selectedActor !== current.snapshot.selectedActor
-      || (current.characterTab === "actions" && actionsCombatKey(previous.snapshot.combat) !== actionsCombatKey(current.snapshot.combat))
+      || actionsTrackerChanged(previous, current)
       || (previous.snapshot.actors !== current.snapshot.actors
         && actorMenuSignature(previous.snapshot.actors) !== actorMenuSignature(current.snapshot.actors));
   }
@@ -1681,6 +1683,12 @@ export function snapshotPresentationChangedForRoute(previous, current) {
   if (current.route === "journals") return previous.snapshot.journals !== current.snapshot.journals;
   if (current.route === "scene") return scenePresentationKey(previous.snapshot) !== scenePresentationKey(current.snapshot);
   return false;
+}
+
+/** True when the Character sheet shows the Actions tab and its turn tracker's data changed. */
+export function actionsTrackerChanged(previous, current) {
+  if (current?.route !== "characters" || current.characterTab !== "actions") return false;
+  return actionsCombatKey(previous?.snapshot?.combat) !== actionsCombatKey(current?.snapshot?.combat);
 }
 
 // The Actions tab's turn tracker follows the turn order and each owned combatant's spent resources.

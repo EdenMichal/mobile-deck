@@ -865,11 +865,20 @@ async function useItem(actor, requestedItemId, requestedActivityId) {
     throw new CommandError("CAPABILITY_UNAVAILABLE", localizeFoundry("VEMOBILE.Character.CommandGateway.ThisItemCannotBeUsedFromTheCharacterSheet", "This item cannot be used from the character sheet."));
   }
   const results = await item.use();
-  // Without a chosen Activity, only an item with one Activity says which resource it spent.
-  const activities = collectionValues(item.system?.activities);
-  const activation = activities.length === 1 ? activities[0]?.activation?.type : activities.length ? null : item.system?.activation?.type;
+  const activation = usedActivationType(item, results);
   if (results && activation) await markSpentInCombat(actor, activation);
   return results;
+}
+
+// The activation type of the Activity that item.use() ran. With several Activities D&D5e
+// asks which one, and its chat card's flags name the choice.
+function usedActivationType(item, results) {
+  const activities = collectionValues(item.system?.activities);
+  if (!activities.length) return item.system?.activation?.type ?? null;
+  if (activities.length === 1) return activities[0]?.activation?.type ?? null;
+  const chosenId = results?.message?.flags?.dnd5e?.activity?.id ?? results?.message?.data?.flags?.dnd5e?.activity?.id;
+  const chosen = chosenId ? activities.find((activity) => String(activity?.id) === String(chosenId)) : null;
+  return chosen?.activation?.type ?? null;
 }
 
 // Find the Actor's own combatant in the active, started combat.

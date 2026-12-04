@@ -13,7 +13,7 @@ function rollResultExpression(result, localize) {
   const children = [];
   for (const step of result.breakdown) {
     if (step.kind === "die") {
-      if (children.length) children.push(node("span", { className: "ve-roll-result-operator", text: "+" }));
+      if (children.length || step.negative) children.push(node("span", { className: "ve-roll-result-operator", text: step.negative ? "-" : "+" }));
       const faces = String(step.label ?? "").match(/d(\d+)$/iu)?.[1];
       children.push(node("span", {
         className: "ve-roll-result-die",

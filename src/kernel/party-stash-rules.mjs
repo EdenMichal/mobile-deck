@@ -13,21 +13,31 @@ export function isPartyItemType(type) {
   return PARTY_ITEM_TYPES.has(String(type ?? ""));
 }
 
-/** Pick "the party". Candidates are plain records `{ uuid, level, memberUuids }` in world
- * order, where level is the player's permission on that group: owner, observer, limited or none.
- * 1. The primary party, whatever the player's level (the sheet then explains what is missing).
- * 2. Otherwise a visible group this character belongs to, then the first visible group.
- * 3. Otherwise a Limited group (member first), so the sheet can ask the GM for Owner.
+/** Pick "the party". Candidates are plain records `{ uuid, level, memberUuids, folderId }` in
+ * world order, where level is the player's permission on that group: owner, observer, limited or none.
+ * One user may play several characters in different parties, so the choice follows the character:
+ * 1. A group that lists this character as a member (the primary party first, if it is one of them).
+ * 2. Otherwise the primary party, whatever the player's level (the sheet then explains what is missing).
+ * 3. Otherwise a group filed in the character's folder, or the nearest folder above it
+ *    (`folderIds` is the character's folder chain, nearest first).
+ * 4. Otherwise the first visible group, then a Limited one, so the sheet can ask the GM for Owner.
  * Hidden groups are never picked unless they are the primary party. */
-export function choosePartyGroup(candidates, { primaryUuid = "", characterUuid = "" } = {}) {
+export function choosePartyGroup(candidates, { primaryUuid = "", characterUuid = "", folderIds = [] } = {}) {
   const list = candidates ?? [];
-  if (primaryUuid) {
-    const primary = list.find(candidate => candidate?.uuid === primaryUuid);
-    if (primary) return primary;
+  const primary = primaryUuid ? list.find(candidate => candidate?.uuid === primaryUuid) ?? null : null;
+  const visible = list.filter(candidate => ["owner", "observer"].includes(candidate?.level));
+  const limited = list.filter(candidate => candidate?.level === "limited");
+  const reachable = [...visible, ...limited];
+
+  const members = characterUuid ? reachable.filter(candidate => (candidate.memberUuids ?? []).includes(characterUuid)) : [];
+  if (members.length) return members.find(candidate => candidate === primary) ?? members[0];
+  if (primary) return primary;
+
+  for (const folderId of (folderIds ?? []).filter(Boolean)) {
+    const filed = reachable.find(candidate => candidate.folderId === folderId);
+    if (filed) return filed;
   }
-  const memberFirst = entries => entries.find(candidate => characterUuid && (candidate.memberUuids ?? []).includes(characterUuid)) ?? entries[0] ?? null;
-  return memberFirst(list.filter(candidate => ["owner", "observer"].includes(candidate?.level)))
-    ?? memberFirst(list.filter(candidate => candidate?.level === "limited"));
+  return reachable[0] ?? null;
 }
 
 /** "owner" may move things, "observer" sees the stash read-only, "limited" and "none" see nothing. */

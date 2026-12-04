@@ -9,7 +9,7 @@ import {
 // ---- Which group is "the party" ----
 // Candidates carry the player's permission level on each group: owner, observer, limited or none.
 
-const group = (uuid, { level = "observer", members = [] } = {}) => ({ uuid, level, memberUuids: members });
+const group = (uuid, { level = "observer", members = [], folder = "" } = {}) => ({ uuid, level, memberUuids: members, folderId: folder });
 
 test("the primary party wins when the player can see it", () => {
   const groups = [group("Actor.a"), group("Actor.primary")];
@@ -44,6 +44,33 @@ test("with only Limited groups, one of them is the party (so the sheet can ask f
 test("no group, or only hidden groups and no primary party, means no party", () => {
   assert.equal(choosePartyGroup([], { primaryUuid: "", characterUuid: "Actor.pc" }), null);
   assert.equal(choosePartyGroup([group("Actor.x", { level: "none" })], { primaryUuid: "", characterUuid: "Actor.pc" }), null);
+});
+
+// One user, two characters in two parties (each Group filed with its party's characters, no members set).
+test("two characters of one user each get the group filed in their own folder", () => {
+  const groups = [group("Actor.g004", { level: "owner", folder: "party4" }), group("Actor.g003", { level: "owner", folder: "party3" })];
+  assert.equal(choosePartyGroup(groups, { characterUuid: "Actor.stark", folderIds: ["party3"] })?.uuid, "Actor.g003");
+  assert.equal(choosePartyGroup(groups, { characterUuid: "Actor.alister", folderIds: ["party4"] })?.uuid, "Actor.g004");
+});
+
+test("a group in a folder above the character's folder counts too", () => {
+  const groups = [group("Actor.other", { folder: "elsewhere" }), group("Actor.mine", { folder: "campaign" })];
+  assert.equal(choosePartyGroup(groups, { characterUuid: "Actor.pc", folderIds: ["party3", "campaign"] })?.uuid, "Actor.mine");
+});
+
+test("a group that lists the character as a member beats the primary party", () => {
+  const groups = [group("Actor.primary"), group("Actor.mine", { members: ["Actor.pc"] })];
+  assert.equal(choosePartyGroup(groups, { primaryUuid: "Actor.primary", characterUuid: "Actor.pc" })?.uuid, "Actor.mine");
+});
+
+test("membership beats folder", () => {
+  const groups = [group("Actor.filed", { folder: "party3" }), group("Actor.member", { members: ["Actor.pc"] })];
+  assert.equal(choosePartyGroup(groups, { characterUuid: "Actor.pc", folderIds: ["party3"] })?.uuid, "Actor.member");
+});
+
+test("a hidden group in the character's folder is not picked", () => {
+  const groups = [group("Actor.first"), group("Actor.hidden", { level: "none", folder: "party3" })];
+  assert.equal(choosePartyGroup(groups, { characterUuid: "Actor.pc", folderIds: ["party3"] })?.uuid, "Actor.first");
 });
 
 // ---- Permission ----

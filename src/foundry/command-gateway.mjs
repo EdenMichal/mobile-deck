@@ -1,6 +1,7 @@
 import { localizeFoundry } from "./localization.mjs";
 import { ACTOR_COMMANDS } from "../kernel/command-names.mjs";
 import { SCENE_RETURN_COMMANDS } from "../kernel/action-scene-return.mjs";
+import { rollBreakdown } from "../kernel/roll-breakdown.mjs";
 import { actorSourceUuid, resolveActorSource, speakerMatchesActor, validSourceUuid } from "./character-source.mjs";
 import { CommandError, canOwn, assertSession, identifier } from "./command-support.mjs";
 import { selectSystemIntegration, assertSystemIntegration } from "./system-integration.mjs";
@@ -347,44 +348,6 @@ function rollResultRecord(roll, message) {
     ...(formula ? { formula: formula.slice(0, 160) } : {}),
     ...(breakdown.length ? { breakdown: Object.freeze(breakdown) } : {})
   });
-}
-
-// Extract bounded dice and part details from the native Roll for presentation.
-function rollBreakdown(roll) {
-  let terms = [];
-  try {
-    terms = Array.from(roll?.terms ?? roll?._terms ?? roll?.dice ?? roll?._dice ?? []);
-  } catch {
-    terms = [];
-  }
-  const breakdown = [];
-  for (const term of terms) {
-    const formula = String(term?.formula ?? "").trim();
-    const faces = Number(term?.faces);
-    let results = [];
-    try {
-      results = Array.from(term?.results ?? term?._results ?? []);
-    } catch {
-      results = [];
-    }
-    if (faces > 0 && results.length) {
-      for (const result of results) {
-        if (result && typeof result === "object" && (result.active === false || result.discarded || result.rerolled)) continue;
-        const value = Number(result && typeof result === "object" ? result.result : result);
-        if (Number.isFinite(value)) breakdown.push({ kind: "die", label: `${Number(term?.number ?? term?._number) > 1 ? `${Number(term?.number ?? term?._number)}` : ""}d${faces}`, value });
-      }
-      continue;
-    }
-    if (faces > 0) {
-      const value = Number(term?.total ?? term?._total);
-      if (Number.isFinite(value)) breakdown.push({ kind: "die", label: `${Number(term?.number ?? term?._number) > 1 ? `${Number(term?.number ?? term?._number)}` : ""}d${faces}`, value });
-      continue;
-    }
-    if (!/^[+-]?\d+(?:\.\d+)?$/u.test(formula)) continue;
-    const value = Number(term?.total ?? formula);
-    if (Number.isFinite(value)) breakdown.push({ kind: "modifier", label: `${value >= 0 ? "+" : ""}${value}` });
-  }
-  return breakdown.slice(0, 12);
 }
 
 // Read current Foundry chat message documents as an ordered list.

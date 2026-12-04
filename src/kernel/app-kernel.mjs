@@ -267,7 +267,7 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
           const label = String(step?.label ?? "").trim().slice(0, 24);
           const value = Number(step?.value);
           return label && (kind === "modifier" || Number.isFinite(value))
-            ? Object.freeze({ kind, label, ...(kind === "die" ? { value } : {}) })
+            ? Object.freeze({ kind, label, ...(kind === "die" ? { value, ...(step.negative === true ? { negative: true } : {}) } : {}) })
             : null;
         }).filter(Boolean).slice(0, 12)
         : [];
@@ -299,7 +299,7 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
           const label = String(step?.label ?? "").trim().slice(0, 24);
           const value = Number(step?.value);
           return label && (kind === "modifier" || Number.isFinite(value))
-            ? Object.freeze({ kind, label, ...(kind === "die" ? { value } : {}) })
+            ? Object.freeze({ kind, label, ...(kind === "die" ? { value, ...(step.negative === true ? { negative: true } : {}) } : {}) })
             : null;
         }).filter(Boolean).slice(0, 12)
         : [];

@@ -35,8 +35,8 @@ export function findPartyGroup(character, user = globalThis.game?.user, game = g
   if (!character || !user) return null;
   const groups = actorsOf(game).filter(actor => actor?.type === "group");
   if (!groups.length) return null;
-  const candidates = groups.map(actor => ({ actor, uuid: actorSourceUuid(actor), level: accessOf(actor, user), memberUuids: collectiveReferenceUuids(actor) }));
-  const chosen = choosePartyGroup(candidates, { primaryUuid: primaryPartyUuid(game), characterUuid: actorSourceUuid(character) });
+  const candidates = groups.map(actor => ({ actor, uuid: actorSourceUuid(actor), level: accessOf(actor, user), memberUuids: collectiveReferenceUuids(actor), folderId: folderIdOf(actor) }));
+  const chosen = choosePartyGroup(candidates, { primaryUuid: primaryPartyUuid(game), characterUuid: actorSourceUuid(character), folderIds: folderChain(character) });
   return chosen?.actor ?? null;
 }
 
@@ -383,6 +383,27 @@ function primaryPartyUuid(game) {
     if (!actor) return "";
     return typeof actor === "string" ? `Actor.${actor}` : actorSourceUuid(actor);
   } catch { return ""; }
+}
+
+// The id of the folder an Actor is filed in, or "".
+function folderIdOf(actor) {
+  try {
+    const folder = actor?.folder;
+    return String((folder && typeof folder === "object" ? folder.id : folder) ?? "");
+  } catch { return ""; }
+}
+
+// The character's folder and every folder above it, nearest first.
+function folderChain(actor) {
+  const chain = [];
+  try {
+    let folder = actor?.folder;
+    while (folder && typeof folder === "object" && folder.id && !chain.includes(folder.id) && chain.length < 10) {
+      chain.push(String(folder.id));
+      folder = folder.folder;
+    }
+  } catch { /* Fall back to whatever was read. */ }
+  return chain;
 }
 
 function actorsOf(game) {

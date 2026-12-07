@@ -210,10 +210,12 @@ test("every Daggerheart string the gateway uses is in all three locales, and mat
   const source = fs.readdirSync(directory).map(file => fs.readFileSync(new URL(file, directory), "utf8")).join("\n");
   const used = new Map(Array.from(source.matchAll(/"VEMOBILE\.DAGGERHEART\.(\w+)",\s*"([^"]+)"/gu), match => [match[1], match[2]]));
   assert.deepEqual([...used.keys()].sort(), ["InvalidInput", "ItemMissing", "NativeEditorRequired", "NotEnoughStress", "RequiresV14", "Unavailable", "ValueChanged"]);
-  const english = readJson("../locales/en.json").VEMOBILE.DAGGERHEART;
+  // The character sheet's own strings sit under Sheet; tests/daggerheart-sheet.test.mjs covers those.
+  const gatewayStrings = (locale) => { const { Sheet: _sheet, ...strings } = readJson(`../locales/${locale}.json`).VEMOBILE.DAGGERHEART; return strings; };
+  const english = gatewayStrings("en");
   assert.deepEqual(english, Object.fromEntries(Object.keys(english).map(key => [key, used.get(key)])));
   for (const locale of ["en-AU", "ru"]) {
-    const strings = readJson(`../locales/${locale}.json`).VEMOBILE.DAGGERHEART;
+    const strings = gatewayStrings(locale);
     assert.deepEqual(Object.keys(strings), Object.keys(english), locale);
     assert.ok(Object.values(strings).every(value => typeof value === "string" && value.trim()), locale);
   }

@@ -19,6 +19,9 @@ export const ACTOR_COMMANDS = Object.freeze({
   EDIT_PF2E_SPELLS: "actor.edit-pf2e-spells",
   EDIT_PF2E_CRAFTING: "actor.edit-pf2e-crafting",
   EDIT_PF2E_SOCIETY: "actor.edit-pf2e-society",
+  SET_DAGGERHEART_RESOURCE: "actor.set-daggerheart-resource",
+  MOVE_DAGGERHEART_DOMAIN_CARD: "actor.move-daggerheart-domain-card",
+  SET_DAGGERHEART_ITEM_QUANTITY: "actor.set-daggerheart-item-quantity",
   ROLL_TOOL: "actor.roll-tool",
   ROLL_INITIATIVE: "actor.roll-initiative",
   ROLL_DEATH_SAVE: "actor.roll-death-save",
@@ -82,6 +85,12 @@ export const SHEET_GATED_COMMANDS = Object.freeze({
     [ACTOR_COMMANDS.EDIT_PF2E_SPELLS]: ANY_TAB,
     [ACTOR_COMMANDS.EDIT_PF2E_CRAFTING]: "crafting",
     [ACTOR_COMMANDS.EDIT_PF2E_SOCIETY]: "society"
+  }),
+  // Daggerheart also runs the shared edits above and DELETE_ITEM, which are gated in their own groups.
+  daggerheart: Object.freeze({
+    [ACTOR_COMMANDS.SET_DAGGERHEART_RESOURCE]: ANY_TAB,
+    [ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_DAGGERHEART_ITEM_QUANTITY]: ANY_TAB
   })
 });
 

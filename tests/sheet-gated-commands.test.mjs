@@ -14,6 +14,9 @@ const GATED_BEFORE = [
   "actor.create-item", "actor.delete-item", "actor.transfer-party-item", "actor.transfer-party-currency",
   "actor.update-biography-section", "actor.update-identity", "actor.set-exhaustion-level"
 ];
+// Daggerheart's own sheet edits, added with its integration.
+const GATED_DAGGERHEART = ["actor.set-daggerheart-resource", "actor.move-daggerheart-domain-card", "actor.set-daggerheart-item-quantity"];
+const GATED = [...GATED_BEFORE, ...GATED_DAGGERHEART];
 // The gated names that also needed one tab showing.
 const TABS_BEFORE = {
   "actor.update-biography-section": "biography",
@@ -25,9 +28,9 @@ const TABS_BEFORE = {
 test("the gated set is exactly the commands the kernel gated before", () => {
   const gated = Object.values(SHEET_GATED_COMMANDS).flatMap((group) => Object.keys(group));
   assert.equal(new Set(gated).size, gated.length, "no command sits in two groups");
-  assert.deepEqual([...gated].sort(), [...GATED_BEFORE].sort());
+  assert.deepEqual([...gated].sort(), [...GATED].sort());
   for (const name of Object.values(ACTOR_COMMANDS)) {
-    assert.equal(isSheetGatedCommand(name), GATED_BEFORE.includes(name), name);
+    assert.equal(isSheetGatedCommand(name), GATED.includes(name), name);
   }
 });
 
@@ -45,7 +48,8 @@ test("names that are not commands are never gated", () => {
 });
 
 test("the groups are frozen, name real commands and keep each system's commands together", () => {
-  assert.deepEqual(Object.keys(SHEET_GATED_COMMANDS), ["shared", "dnd5e", "pf2e"]);
+  assert.deepEqual(Object.keys(SHEET_GATED_COMMANDS), ["shared", "dnd5e", "pf2e", "daggerheart"]);
+  assert.deepEqual(Object.keys(SHEET_GATED_COMMANDS.daggerheart).sort(), [...GATED_DAGGERHEART].sort());
   assert.ok(Object.isFrozen(SHEET_GATED_COMMANDS) && Object.values(SHEET_GATED_COMMANDS).every(Object.isFrozen));
   const known = new Set(Object.values(ACTOR_COMMANDS));
   for (const group of Object.values(SHEET_GATED_COMMANDS)) {

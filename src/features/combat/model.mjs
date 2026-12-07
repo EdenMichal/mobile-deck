@@ -17,3 +17,14 @@ export function sceneCombat(combat, sceneId) {
   if (!combatants.length) return null;
   return Object.freeze({ ...combat, combatants: Object.freeze(combatants) });
 }
+
+// Read how a combat or GM-controls record wants to be shown. A system without
+// initiative or a turn order publishes the flags; an absent flag means Foundry's
+// own turn order, which is what every record said before the flags existed.
+export function combatPresentation(record) {
+  return Object.freeze({
+    usesInitiative: record?.usesInitiative !== false,
+    turnOrderControls: record?.turnControls !== "spotlight",
+    showsRound: record?.showsRound !== false
+  });
+}

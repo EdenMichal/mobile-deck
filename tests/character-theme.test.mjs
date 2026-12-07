@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { COLOR_SCHEME_CHOICES, THEME_ACCENTS, resolveCharacterTheme, resolveCharacterThemeProfile } from "../src/kernel/character-theme.mjs";
 import { SYSTEM_THEME_ACCENTS } from "../src/kernel/system-theme-accents.mjs";
 import { PF2E_CLASS_ACCENTS } from "../src/kernel/pf2e-class-appearance.mjs";
+import { DAGGERHEART_CLASS_ACCENTS } from "../src/kernel/daggerheart-class-appearance.mjs";
 
 // The merged accents as shipped before systems contributed their tables through a list.
 const MERGED_ACCENTS = {
@@ -46,14 +47,16 @@ const MERGED_ACCENTS = {
 };
 
 test("the merged accents are exactly the ones shipped before", () => {
-  // Serialized so a missing, extra, changed or reordered key fails.
-  assert.equal(JSON.stringify(THEME_ACCENTS), JSON.stringify(MERGED_ACCENTS));
+  // Daggerheart's prefixed keys came later; set aside, the rest is serialized so a missing, extra, changed or reordered key fails.
+  const before = Object.fromEntries(Object.entries(THEME_ACCENTS).filter(([key]) => !key.startsWith("daggerheart-")));
+  assert.equal(JSON.stringify(before), JSON.stringify(MERGED_ACCENTS));
+  assert.equal(Object.keys(THEME_ACCENTS).length, Object.keys(MERGED_ACCENTS).length + Object.keys(DAGGERHEART_CLASS_ACCENTS).length);
   assert.ok(Object.isFrozen(THEME_ACCENTS) && Object.values(THEME_ACCENTS).every(Object.isFrozen));
 });
 
 test("system accent tables are contributed through one frozen list", () => {
   assert.ok(Object.isFrozen(SYSTEM_THEME_ACCENTS));
-  assert.deepEqual(SYSTEM_THEME_ACCENTS, [PF2E_CLASS_ACCENTS]);
+  assert.deepEqual(SYSTEM_THEME_ACCENTS, [PF2E_CLASS_ACCENTS, DAGGERHEART_CLASS_ACCENTS]);
   for (const table of SYSTEM_THEME_ACCENTS) {
     for (const [key, accent] of Object.entries(table)) assert.equal(THEME_ACCENTS[key], accent, key);
   }

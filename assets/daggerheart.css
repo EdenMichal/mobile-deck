@@ -1,0 +1,294 @@
+/* Daggerheart character sheet. The sheet reuses the shared shell, compact header, cards,
+   collections, item rows and editors from ve-mobile.css; this file styles only what
+   Daggerheart adds (ve-dh-*) and the few shared parts it arranges differently.
+   Everything is scoped to .ve-daggerheart-character-screen or .ve-daggerheart-layer and
+   sits in the style-authority layer with !important, like pf2e.css. */
+
+@layer ve-mobile-style-authority {
+  .ve-mobile-app[data-ve-style-authority][data-form-factor] :is(.ve-daggerheart-character-screen, .ve-daggerheart-layer) {
+    --ve-dh-hp: #e0566e !important;
+    --ve-dh-stress: #a58cf0 !important;
+    --ve-dh-hope: #e0b64f !important;
+    --ve-dh-armor: #9fb6d8 !important;
+  }
+  .ve-mobile-app[data-ve-style-authority][data-form-factor][data-theme="light"] :is(.ve-daggerheart-character-screen, .ve-daggerheart-layer) {
+    --ve-dh-hp: #b3243f !important;
+    --ve-dh-stress: #6148b8 !important;
+    --ve-dh-hope: #80600d !important;
+    --ve-dh-armor: #48607a !important;
+  }
+
+  .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-character-screen.ve-daggerheart-character-screen {
+    /* ---- Header: marks instead of hit points, four Daggerheart vitals ---- */
+    & .ve-dh-header-marks .ve-character-header-hp-value > i { color: var(--ve-dh-hp) !important; }
+    & .ve-dh-header-marks .ve-character-header-temp-hp > div > i { color: var(--ve-dh-stress) !important; }
+    & .ve-dh-vital.is-evasion .ve-header-vital-value > i { color: var(--ve-character-accent) !important; }
+    & .ve-dh-vital.is-armor .ve-header-vital-value > i { color: var(--ve-dh-armor) !important; }
+    & .ve-dh-vital.is-hope .ve-header-vital-value > i { color: var(--ve-dh-hope) !important; }
+    & .ve-dh-vital.is-thresholds .ve-header-vital-value > i { color: var(--ve-dh-hp) !important; }
+    & .ve-dh-vital .ve-header-vital-value > strong { white-space: nowrap !important; font-variant-numeric: tabular-nums !important; }
+    & .ve-dh-class-line > span { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+
+    /* ---- Setup and level-up notice, death banner ---- */
+    & .ve-dh-notice {
+      margin: 0 0 12px !important;
+      padding: 10px 12px !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 8px 10px !important;
+      border: 1px solid color-mix(in srgb, var(--ve-dh-hope) 55%, var(--ve-border)) !important;
+      border-radius: 12px !important;
+      color: var(--ve-text) !important;
+      background: color-mix(in srgb, var(--ve-dh-hope) 10%, var(--ve-surface)) !important;
+    }
+    & .ve-dh-notice > i { color: var(--ve-dh-hope) !important; }
+    & .ve-dh-notice > p { flex: 1 1 180px !important; margin: 0 !important; font-size: 0.76rem !important; line-height: 1.35 !important; }
+    & .ve-dh-notice-action {
+      min-height: 44px !important;
+      margin: 0 !important;
+      padding: 8px 12px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 7px !important;
+      border: 1px solid var(--ve-border) !important;
+      border-radius: 9px !important;
+      color: var(--ve-text) !important;
+      background: var(--ve-surface-up) !important;
+      font-size: 0.74rem !important;
+      font-weight: 850 !important;
+    }
+    & .ve-dh-death-banner {
+      padding: 11px 13px !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 10px !important;
+      border: 1px solid color-mix(in srgb, var(--ve-dh-hp) 60%, var(--ve-border)) !important;
+      border-radius: 12px !important;
+      color: var(--ve-text) !important;
+      background: color-mix(in srgb, var(--ve-dh-hp) 16%, var(--ve-surface)) !important;
+    }
+    & .ve-dh-death-banner > i { color: var(--ve-dh-hp) !important; font-size: 1.2rem !important; }
+    & .ve-dh-death-banner > span { min-width: 0 !important; display: grid !important; gap: 1px !important; }
+    & .ve-dh-death-banner strong { font-size: 0.9rem !important; }
+    & .ve-dh-death-banner small { color: var(--ve-subtle) !important; font-size: 0.72rem !important; }
+    & .ve-dh-muted { margin: 0 !important; color: var(--ve-subtle) !important; font-size: 0.74rem !important; }
+
+    /* ---- Resource trackers: one 44px button per pip, a smaller mark inside it ---- */
+    & .ve-dh-resources { padding: 4px 12px 8px !important; display: grid !important; }
+    & .ve-dh-resource { --ve-dh-pip: var(--ve-character-accent); min-width: 0 !important; padding: 7px 0 3px !important; display: grid !important; border-top: 1px solid color-mix(in srgb, var(--ve-border) 76%, transparent) !important; }
+    & .ve-dh-resource:first-child { border-top: 0 !important; }
+    & .ve-dh-resource[data-resource="hitPoints"] { --ve-dh-pip: var(--ve-dh-hp); }
+    & .ve-dh-resource[data-resource="stress"] { --ve-dh-pip: var(--ve-dh-stress); }
+    & .ve-dh-resource[data-resource="hope"] { --ve-dh-pip: var(--ve-dh-hope); }
+    & .ve-dh-resource[data-resource="armor"] { --ve-dh-pip: var(--ve-dh-armor); }
+    & .ve-dh-resource > header { min-height: 22px !important; display: flex !important; align-items: center !important; gap: 8px !important; }
+    & .ve-dh-resource > header > i { width: 16px !important; color: var(--ve-dh-pip) !important; font-size: 0.8rem !important; text-align: center !important; }
+    & .ve-dh-resource > header > strong { min-width: 0 !important; flex: 1 1 auto !important; overflow: hidden !important; font-size: 0.78rem !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    & .ve-dh-resource-value { color: var(--ve-subtle) !important; font-size: 0.74rem !important; font-weight: 800 !important; font-variant-numeric: tabular-nums !important; }
+    & .ve-dh-resource.is-empty > p { padding: 2px 0 8px 24px !important; }
+    & .ve-dh-pips { margin: 0 -9px !important; display: flex !important; flex-wrap: wrap !important; }
+    & button.ve-dh-pip {
+      width: 44px !important;
+      min-width: 44px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: grid !important;
+      place-items: center !important;
+      border: 0 !important;
+      border-radius: 50% !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    & button.ve-dh-pip > i {
+      box-sizing: border-box !important;
+      width: 24px !important;
+      height: 24px !important;
+      display: block !important;
+      border: 2px solid var(--ve-dh-pip) !important;
+      border-radius: 50% !important;
+      background: transparent !important;
+      transition: transform 120ms ease, background-color 120ms ease !important;
+    }
+    & button.ve-dh-pip.is-on > i { background: var(--ve-dh-pip) !important; box-shadow: inset 0 0 0 2px var(--ve-surface) !important; }
+    /* Hope is a pool, drawn as diamonds. */
+    & .ve-dh-resource[data-mode="pool"] button.ve-dh-pip > i { width: 20px !important; height: 20px !important; border-radius: 4px !important; transform: rotate(45deg) !important; }
+    & button.ve-dh-pip:active:not(:disabled) > i { transform: scale(0.86) !important; }
+    & .ve-dh-resource[data-mode="pool"] button.ve-dh-pip:active:not(:disabled) > i { transform: rotate(45deg) scale(0.86) !important; }
+    & button.ve-dh-pip:disabled { opacity: 1 !important; cursor: default !important; }
+    & button.ve-dh-pip.is-pending > i { opacity: 0.5 !important; }
+    & button.ve-dh-pip:focus-visible { outline: 2px solid var(--ve-character-accent) !important; outline-offset: -5px !important; }
+
+    /* ---- Evasion, Proficiency and the damage threshold band ---- */
+    & .ve-dh-stats { padding: 10px 10px 0 !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+    & .ve-dh-stat {
+      min-width: 0 !important;
+      padding: 8px !important;
+      display: grid !important;
+      justify-items: center !important;
+      gap: 3px !important;
+      border: 1px solid color-mix(in srgb, var(--ve-character-accent) 32%, var(--ve-border)) !important;
+      border-radius: 10px !important;
+      background: var(--ve-surface-up) !important;
+    }
+    & :is(.ve-dh-stat, .ve-dh-trait) small { max-width: 100% !important; overflow: hidden !important; color: var(--ve-subtle) !important; font-size: 0.62rem !important; font-weight: 800 !important; letter-spacing: 0.05em !important; text-overflow: ellipsis !important; text-transform: uppercase !important; white-space: nowrap !important; }
+    & :is(.ve-dh-stat, .ve-dh-trait) strong { font-family: Georgia, "Times New Roman", serif !important; font-size: 1.3rem !important; font-weight: 500 !important; line-height: 1 !important; }
+    & .ve-dh-thresholds {
+      margin: 10px !important;
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) !important;
+      align-items: stretch !important;
+      overflow: hidden !important;
+      border: 1px solid var(--ve-border) !important;
+      border-radius: 10px !important;
+      background: var(--ve-surface-up) !important;
+    }
+    & .ve-dh-band { min-width: 0 !important; padding: 7px 4px !important; display: grid !important; justify-items: center !important; align-content: center !important; gap: 1px !important; }
+    & .ve-dh-band strong { max-width: 100% !important; overflow: hidden !important; font-size: 0.72rem !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    & .ve-dh-band small { color: var(--ve-subtle) !important; font-size: 0.6rem !important; }
+    & .ve-dh-band.is-major { background: color-mix(in srgb, var(--ve-dh-hope) 10%, transparent) !important; }
+    & .ve-dh-band.is-severe { background: color-mix(in srgb, var(--ve-dh-hp) 14%, transparent) !important; }
+    & .ve-dh-threshold { min-width: 38px !important; padding: 0 6px !important; display: grid !important; place-items: center !important; border-inline: 1px solid var(--ve-border) !important; background: var(--ve-surface) !important; font-family: Georgia, "Times New Roman", serif !important; font-size: 1.05rem !important; font-weight: 500 !important; }
+
+    /* ---- Traits: six roll buttons ---- */
+    & .ve-dh-traits { padding: 9px !important; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 7px !important; }
+    & button.ve-dh-trait {
+      position: relative !important;
+      min-width: 0 !important;
+      min-height: 58px !important;
+      margin: 0 !important;
+      padding: 7px 4px !important;
+      display: grid !important;
+      justify-items: center !important;
+      align-content: center !important;
+      gap: 3px !important;
+      border: 1px solid color-mix(in srgb, var(--ve-character-accent) 32%, var(--ve-border)) !important;
+      border-radius: 10px !important;
+      color: var(--ve-text) !important;
+      background: var(--ve-surface-up) !important;
+      box-shadow: inset 0 0 18px rgb(0 0 0 / 0.08) !important;
+    }
+    & button.ve-dh-trait:active:not(:disabled) { background: color-mix(in srgb, var(--ve-character-accent) 16%, var(--ve-surface-up)) !important; }
+    & button.ve-dh-trait:disabled { opacity: 1 !important; border-color: var(--ve-border) !important; box-shadow: none !important; cursor: default !important; }
+    & button.ve-dh-trait.is-pending { opacity: 0.6 !important; }
+    & button.ve-dh-trait:focus-visible { outline: 2px solid var(--ve-character-accent) !important; outline-offset: -3px !important; }
+    & .ve-dh-trait-mark { position: absolute !important; top: 6px !important; right: 7px !important; width: 8px !important; height: 8px !important; border-radius: 50% !important; background: var(--ve-dh-hope) !important; }
+
+    /* ---- Experiences and conditions ---- */
+    & .ve-dh-experiences { margin: 0 !important; padding: 0 !important; list-style: none !important; }
+    & .ve-dh-experiences > li { min-height: 44px !important; padding: 7px 13px !important; display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; gap: 10px !important; border-top: 1px solid color-mix(in srgb, var(--ve-border) 76%, transparent) !important; }
+    & .ve-dh-experiences > li:first-child { border-top: 0 !important; }
+    & .ve-dh-experiences > li > span { min-width: 0 !important; display: grid !important; gap: 1px !important; }
+    & .ve-dh-experiences strong { font-size: 0.8rem !important; overflow-wrap: anywhere !important; }
+    & .ve-dh-experiences small { color: var(--ve-subtle) !important; font-size: 0.68rem !important; overflow-wrap: anywhere !important; }
+    & .ve-dh-experiences b { font-family: Georgia, "Times New Roman", serif !important; font-size: 1.05rem !important; font-weight: 500 !important; }
+    & .ve-dh-conditions { padding: 10px 13px !important; }
+
+    /* ---- Actions: weapon cards and action buttons ---- */
+    & .ve-dh-use-note { padding: 0 4px !important; }
+    & .ve-dh-weapons { padding: 10px !important; display: grid !important; gap: 8px !important; }
+    & .ve-dh-weapon { min-width: 0 !important; padding: 10px !important; display: grid !important; gap: 9px !important; border: 1px solid color-mix(in srgb, var(--ve-character-accent) 28%, var(--ve-border)) !important; border-radius: 12px !important; background: var(--ve-surface-up) !important; }
+    & .ve-dh-weapon > header { display: grid !important; grid-template-columns: 36px minmax(0, 1fr) !important; align-items: center !important; gap: 10px !important; }
+    & .ve-dh-action-buttons { min-width: 0 !important; display: flex !important; flex-wrap: wrap !important; gap: 6px !important; }
+    & button.ve-dh-action-button {
+      max-width: 100% !important;
+      min-width: 44px !important;
+      min-height: 44px !important;
+      margin: 0 !important;
+      padding: 8px 12px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 7px !important;
+      border: 1px solid color-mix(in srgb, var(--ve-character-accent) 72%, var(--ve-border)) !important;
+      border-radius: 9px !important;
+      color: #fff !important;
+      background: var(--ve-character-accent) !important;
+      font-size: 0.74rem !important;
+      font-weight: 850 !important;
+    }
+    & button.ve-dh-action-button > span { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    & button.ve-dh-action-button:disabled { opacity: 1 !important; border-color: var(--ve-border) !important; color: var(--ve-subtle) !important; background: var(--ve-surface) !important; cursor: default !important; }
+    & button.ve-dh-action-button.is-pending { opacity: 0.6 !important; }
+    & .ve-dh-action-item { padding: 8px 10px !important; display: grid !important; grid-template-columns: 36px minmax(0, 1fr) !important; align-items: start !important; gap: 10px !important; border-top: 1px solid color-mix(in srgb, var(--ve-border) 76%, transparent) !important; }
+    & .ve-dh-action-item:first-child { border-top: 0 !important; }
+    & .ve-dh-action-item > div { min-width: 0 !important; display: grid !important; gap: 6px !important; }
+    & .ve-dh-action-item strong { font-size: 0.8rem !important; overflow-wrap: anywhere !important; }
+
+    /* ---- Rows: description text, trackers, equip toggle, quantity stepper ---- */
+    & .ve-dh-item > .ve-sheet-item-inline { padding-left: 13px !important; }
+    & .ve-dh-item > .ve-sheet-item-row { min-height: 54px !important; }
+    & .ve-dh-description p { margin: 0 0 0.6em !important; overflow-wrap: anywhere !important; white-space: pre-line !important; }
+    & .ve-dh-description p:last-child { margin-bottom: 0 !important; }
+    & .ve-dh-item .ve-sheet-item-inline-actions button { min-height: 44px !important; }
+    & .ve-dh-item .ve-sheet-item-inline-actions button.ve-dh-delete { color: var(--ve-dh-hp) !important; }
+    & .ve-dh-tracker { display: inline-flex !important; align-items: center !important; gap: 5px !important; color: var(--ve-subtle) !important; font-size: 0.66rem !important; }
+    & .ve-dh-tracker b { color: var(--ve-text) !important; font-size: 0.74rem !important; font-variant-numeric: tabular-nums !important; }
+    & .ve-dh-tracker:is(.is-dice, .is-die) b { min-width: 22px !important; padding: 2px 5px !important; border: 1px solid var(--ve-border) !important; border-radius: 6px !important; background: var(--ve-surface-up) !important; text-align: center !important; }
+    & .ve-dh-tracker b.is-used { opacity: 0.45 !important; text-decoration: line-through !important; }
+    & .ve-dh-card-readout { display: inline-flex !important; align-items: center !important; gap: 8px !important; }
+    & .ve-dh-recall-cost { padding: 3px 7px !important; display: inline-flex !important; align-items: center !important; gap: 4px !important; border: 1px solid var(--ve-border) !important; border-radius: 999px !important; color: var(--ve-subtle) !important; font-size: 0.68rem !important; }
+    & .ve-dh-recall-cost > i { color: var(--ve-dh-stress) !important; font-size: 0.62rem !important; }
+    & .ve-dh-recall-cost > b { color: var(--ve-text) !important; }
+    & button.ve-dh-equip {
+      min-width: 44px !important;
+      min-height: 44px !important;
+      margin: 0 !important;
+      padding: 4px 10px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      border: 1px solid var(--ve-border) !important;
+      border-radius: 999px !important;
+      color: var(--ve-subtle) !important;
+      background: var(--ve-surface-up) !important;
+      font-size: 0.68rem !important;
+      font-weight: 850 !important;
+    }
+    & button.ve-dh-equip.is-on { border-color: color-mix(in srgb, var(--ve-character-accent) 70%, var(--ve-border)) !important; color: var(--ve-text) !important; background: color-mix(in srgb, var(--ve-character-accent) 16%, var(--ve-surface-up)) !important; }
+    & button.ve-dh-equip.is-on > i { color: var(--ve-character-accent) !important; }
+    & button.ve-dh-equip:disabled { opacity: 0.6 !important; }
+    & .ve-dh-quantity { display: inline-flex !important; align-items: center !important; gap: 2px !important; }
+    & .ve-dh-quantity > button { width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; display: grid !important; place-items: center !important; border: 1px solid var(--ve-border) !important; border-radius: 10px !important; color: var(--ve-text) !important; background: var(--ve-surface-up) !important; }
+    & .ve-dh-quantity > button:disabled { opacity: 0.4 !important; }
+    & .ve-dh-quantity > b { min-width: 28px !important; font-size: 0.82rem !important; font-variant-numeric: tabular-nums !important; text-align: center !important; }
+    & :is(.ve-dh-equip, .ve-dh-quantity > button, .ve-dh-notice-action):focus-visible { outline: 2px solid var(--ve-character-accent) !important; outline-offset: 1px !important; }
+
+    /* ---- Gold: the shared currency strip with the world's own denominations ---- */
+    & .ve-dh-gold { grid-template-columns: repeat(4, minmax(0, 1fr)) auto !important; }
+    & .ve-dh-gold[data-count="1"] { grid-template-columns: minmax(0, 1fr) auto !important; }
+    & .ve-dh-gold[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)) auto !important; }
+    & .ve-dh-gold[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)) auto !important; }
+    & .ve-dh-gold > span { --ve-coin: var(--ve-dh-hope); padding: 4px 3px !important; flex-direction: column !important; gap: 0 !important; }
+    & .ve-dh-gold > span > small { max-width: 100% !important; overflow: hidden !important; font-size: 0.56rem !important; letter-spacing: 0.03em !important; text-overflow: ellipsis !important; text-transform: uppercase !important; white-space: nowrap !important; }
+    & .ve-dh-gold > span > strong { font-size: 0.8rem !important; }
+    & .ve-dh-gold > button.ve-currency-edit { min-width: 44px !important; min-height: 44px !important; }
+
+    /* ---- Biography ---- */
+    & .ve-dh-biography.is-loading { opacity: 0.85 !important; }
+    & .ve-dh-biography-facts { margin: 0 !important; padding: 11px 13px !important; display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; gap: 6px 14px !important; }
+    & .ve-dh-biography-facts dt { color: var(--ve-subtle) !important; font-size: 0.7rem !important; font-weight: 800 !important; }
+    & .ve-dh-biography-facts dd { margin: 0 !important; font-size: 0.8rem !important; overflow-wrap: anywhere !important; }
+    & .ve-dh-biography-prose { padding: 11px 13px !important; font-size: 0.8rem !important; line-height: 1.5 !important; overflow-wrap: anywhere !important; }
+    & .ve-dh-biography-prose > :first-child { margin-top: 0 !important; }
+    & .ve-dh-biography-prose > :last-child { margin-bottom: 0 !important; }
+    & .ve-dh-biography-prose img { max-width: 100% !important; height: auto !important; }
+    & .ve-dh-biography-section .ve-biography-edit { min-width: 44px !important; min-height: 44px !important; }
+  }
+
+  /* ---- Dialogs over the sheet (they mount beside the screen, not inside it) ---- */
+  .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-daggerheart-layer {
+    & .ve-dh-gold-row { --ve-coin: var(--ve-dh-hope) !important; }
+    & .ve-dh-recall-actions { grid-template-columns: minmax(0, 1fr) !important; }
+    & .ve-dh-recall-sheet h3 { overflow-wrap: anywhere !important; }
+    & .ve-dh-recall-blocked { color: var(--ve-dh-hp) !important; }
+    & .ve-dh-recall-sheet button.ve-modal-button:disabled { opacity: 0.5 !important; }
+  }
+
+  /* ---- Roll result: the duality outcome takes the colour of Hope, Fear or a critical ---- */
+  .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-roll-result-layer[data-roll-tone="hope"] .ve-roll-result-outcome { color: #e0b64f !important; }
+  .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-roll-result-layer[data-roll-tone="fear"] .ve-roll-result-outcome { color: #a58cf0 !important; }
+  .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-roll-result-layer[data-roll-tone="critical"] .ve-roll-result-outcome { color: #6fd0a0 !important; }
+}

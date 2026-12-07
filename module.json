@@ -59,7 +59,9 @@
     "assets/ve-player-journals.css",
     "assets/ve-tablet-frame.css",
     "assets/ve-tablet-sheet.css",
-    "assets/pf2e-tablet-sheet.css"
+    "assets/pf2e-tablet-sheet.css",
+    "assets/daggerheart.css",
+    "assets/daggerheart-tablet-sheet.css"
   ],
   "languages": [
     {

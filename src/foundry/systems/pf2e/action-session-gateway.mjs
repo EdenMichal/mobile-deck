@@ -35,7 +35,8 @@ export function createPf2eActionSessionGateway({ getGame = () => globalThis.game
     };
     // Serialize rerender requests so message updates cannot overlap or replace newer results.
     const schedule = () => { queue = queue.then(render).catch(error => console.warn("Mobile Deck | PF2e card rendering failed", error)); return queue; };
-    host.classList.add("chat-popout", "themed", "pf2e");
+    // ve-native-cards opts the host out of the dnd5e card styling; pf2e stays for assets/pf2e.css.
+    host.classList.add("chat-popout", "themed", "pf2e", "ve-native-cards");
     scope.own(() => host.replaceChildren());
     scope.hook("createChatMessage", message => {
       if (belongs(message)) { ids.add(message.id); void schedule(); }

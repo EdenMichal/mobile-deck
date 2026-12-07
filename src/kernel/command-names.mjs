@@ -45,3 +45,55 @@ export const ACTOR_COMMANDS = Object.freeze({
   TRANSFER_PARTY_ITEM: "actor.transfer-party-item",
   TRANSFER_PARTY_CURRENCY: "actor.transfer-party-currency"
 });
+
+// A gated command with no tab of its own runs from any tab of the sheet.
+const ANY_TAB = "";
+
+/** Commands that edit the sheet in view. The kernel runs one only while the
+ * Characters route shows the Actor it names, and a command mapped to a tab also
+ * needs that tab showing. A command left out skips that guard, so a system's
+ * sheet-editing commands belong in its group here. */
+export const SHEET_GATED_COMMANDS = Object.freeze({
+  shared: Object.freeze({
+    [ACTOR_COMMANDS.ADD_EXPERIENCE]: ANY_TAB,
+    [ACTOR_COMMANDS.UPDATE_CURRENCY]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_ITEM_EQUIPPED]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_ITEM_ATTUNED]: ANY_TAB,
+    [ACTOR_COMMANDS.OPEN_ITEM_SHEET]: ANY_TAB,
+    [ACTOR_COMMANDS.UPDATE_BIOGRAPHY_SECTION]: "biography"
+  }),
+  dnd5e: Object.freeze({
+    [ACTOR_COMMANDS.SET_SPELL_SLOT_VALUE]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_ITEM_FAVORITE]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_SPELL_PREPARED]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_EXHAUSTION_LEVEL]: ANY_TAB,
+    [ACTOR_COMMANDS.UPDATE_IDENTITY]: "biography",
+    [ACTOR_COMMANDS.CREATE_ITEM]: ANY_TAB,
+    [ACTOR_COMMANDS.DELETE_ITEM]: ANY_TAB,
+    [ACTOR_COMMANDS.TRANSFER_PARTY_ITEM]: ANY_TAB,
+    [ACTOR_COMMANDS.TRANSFER_PARTY_CURRENCY]: ANY_TAB
+  }),
+  pf2e: Object.freeze({
+    [ACTOR_COMMANDS.EDIT_PF2E_SPELL_PREPARATION]: ANY_TAB,
+    [ACTOR_COMMANDS.EDIT_PF2E_PLAY]: ANY_TAB,
+    [ACTOR_COMMANDS.EDIT_PF2E_INVENTORY]: ANY_TAB,
+    [ACTOR_COMMANDS.EDIT_PF2E_EFFECT]: ANY_TAB,
+    [ACTOR_COMMANDS.EDIT_PF2E_PERSISTENT_DAMAGE]: ANY_TAB,
+    [ACTOR_COMMANDS.EDIT_PF2E_SPELLS]: ANY_TAB,
+    [ACTOR_COMMANDS.EDIT_PF2E_CRAFTING]: "crafting",
+    [ACTOR_COMMANDS.EDIT_PF2E_SOCIETY]: "society"
+  })
+});
+
+// Command names are unique across systems, so the kernel checks one flat table.
+const SHEET_GATED_TABS = Object.freeze(Object.assign(Object.create(null), ...Object.values(SHEET_GATED_COMMANDS)));
+
+// Whether the command only runs while the Characters route shows its Actor.
+export function isSheetGatedCommand(name) {
+  return Object.hasOwn(SHEET_GATED_TABS, name);
+}
+
+// The tab a gated command also needs showing, or "" when any tab will do.
+export function sheetGatedCommandTab(name) {
+  return isSheetGatedCommand(name) ? SHEET_GATED_TABS[name] : "";
+}

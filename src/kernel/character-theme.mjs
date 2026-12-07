@@ -3,7 +3,7 @@
  * without reaching into Foundry or a live document.
  */
 import { normalizeCustomThemeColors } from "./custom-theme.mjs";
-import { PF2E_CLASS_ACCENTS } from "./pf2e-class-appearance.mjs";
+import { SYSTEM_THEME_ACCENTS } from "./system-theme-accents.mjs";
 
 export const COLOR_SCHEME_CHOICES = Object.freeze(["class", "red", "neutral", "bestiary", "custom"]);
 
@@ -15,8 +15,8 @@ const COLOR_SCHEME_THEME_KEYS = Object.freeze({
   custom: "custom"
 });
 
-const THEME_ACCENTS = Object.freeze({
-  ...PF2E_CLASS_ACCENTS,
+// The scheme choices and the class themes every system can use.
+const SHARED_THEME_ACCENTS = Object.freeze({
   neutral: Object.freeze({ deep: "#746348", bright: "#bea46f" }),
   red: Object.freeze({ deep: "#a60f2f", bright: "#cf2347" }),
   bestiary: Object.freeze({ deep: "#5b2025", bright: "#c57970" }),
@@ -35,6 +35,9 @@ const THEME_ACCENTS = Object.freeze({
   artificer: Object.freeze({ deep: "#8c632a", bright: "#c79a55" }),
   psion: Object.freeze({ deep: "#5e51a9", bright: "#8e80dc" })
 });
+
+// System tables are merged first so a shared key always keeps its shared colours.
+export const THEME_ACCENTS = Object.freeze(Object.assign({}, ...SYSTEM_THEME_ACCENTS, SHARED_THEME_ACCENTS));
 
 // Resolve the user's scheme override before falling back to the character's class theme.
 export function resolveCharacterTheme(classTheme = "neutral", colorScheme = "class") {

@@ -1,56 +1,61 @@
-/** Provisional trait roll. It opens the system's own roll dialog (the mobile roll sheet
- * replaces that dialog in a later phase) and then settles the roll the way the native
- * character sheet's #rollAttribute does (applications/sheets/actors/character.mjs). */
-import { TRAIT_KEYS, invalid, isCharacter, number, resourceState, unavailable } from "./system-data.mjs";
+/** A trait roll from Mobile Deck's own roll sheet. The system's dialog never opens: the choices
+ * arrive in the payload and the roll is built headless, as actor.rollTrait builds it
+ * (documents/actor.mjs:529-551) with `dialog.configure` off. */
+import { localizeFoundry } from "../../localization.mjs";
+import { applyOwnResources, assertHope, queuedResources, rollChoices } from "./roll-support.mjs";
+import { TRAIT_KEYS, gmConnected, invalid, isCharacter, label, unavailable } from "./system-data.mjs";
 
-/** ACTOR_COMMANDS.ROLL_ABILITY: `{ ability }`, one of the six trait keys. */
+const TRAIT_FALLBACKS = Object.freeze({ agility: "Agility", strength: "Strength", finesse: "Finesse", instinct: "Instinct", presence: "Presence", knowledge: "Knowledge" });
+
+/** ACTOR_COMMANDS.ROLL_ABILITY: `{ ability, advantage?, experiences?, reaction? }`.
+ * `ability` is one of the six trait keys; `advantage` is -1, 0 or 1 (default 0); `experiences`
+ * lists this actor's experience ids, one Hope each (default none); `reaction` rolls without
+ * generating Hope or Fear (default false). */
 export async function rollTrait(actor, payload, context) {
   const trait = payload?.ability;
   if (typeof trait !== "string" || !TRAIT_KEYS.includes(trait)) invalid();
-  if (!isCharacter(actor) || typeof actor.rollTrait !== "function") unavailable();
+  const reaction = payload?.reaction ?? false;
+  if (typeof reaction !== "boolean") invalid();
+  if (!isCharacter(actor) || typeof actor.diceRoll !== "function") unavailable();
+  const { advantage, experiences } = rollChoices(actor, payload);
+  assertHope(actor, experiences.length);
   context?.assertCurrent?.();
-  const result = await actor.rollTrait(trait);
-  // The player closed the dialog without rolling.
+  const ability = label(`DAGGERHEART.CONFIG.Traits.${trait}.name`, TRAIT_FALLBACKS[trait]);
+  const result = await actor.diceRoll({
+    // The system reads the event's modifier keys, so it must be an object.
+    event: {},
+    title: localizeFoundry("DAGGERHEART.UI.Chat.dualityRoll.abilityCheckTitle", "{ability} Roll", { ability }),
+    headerTitle: `${label("DAGGERHEART.GENERAL.dualityRoll", "Duality Roll")}: ${actor.name ?? ""}`,
+    effects: await rollEffects(actor),
+    roll: { trait, type: "trait", advantage: advantage ?? 0 },
+    experiences: [...experiences],
+    hasRoll: true,
+    actionType: reaction ? "reaction" : "action",
+    dialog: { configure: false }
+  });
+  // A system hook refused the roll.
   if (!result) return null;
-  await settleResources(actor, result);
+  await settleResources(actor, result.resourceUpdates, experiences.length);
   // The gateway reads the new message for the result overlay; `message` names it when the system returns one.
   return Object.freeze({ message: result.message ?? null });
 }
 
-// Spend the costs the player ticked in the dialog and apply what the roll itself queued (Hope, Stress, Fear).
-// A trait roll's only costs are the Hope spent on experiences, so the native sheet's plain negation is kept.
-async function settleResources(actor, result) {
-  const updates = result.resourceUpdates;
+// The actor's roll-bonus effects, as the native trait roll collects them. A roll without them is still a roll.
+async function rollEffects(actor) {
+  try { return await globalThis.game?.system?.api?.data?.actions?.actionsTypes?.base?.getEffects?.(actor) ?? []; }
+  catch { return []; }
+}
+
+// A headless roll queues what the dice generated (Hope, Stress, Fear, when the world automates
+// them) and nothing for the experiences, so their Hope is added here: one each.
+async function settleResources(actor, updates, experienceCount) {
   if (!updates || typeof updates.addResources !== "function") return;
-  const costs = Array.isArray(result.costs)
-    ? result.costs.filter(cost => cost?.enabled).map(cost => ({ ...cost, value: -cost.value, total: -cost.total }))
-    : [];
-  updates.addResources(costs);
-  const game = globalThis.game;
+  if (experienceCount) updates.addResources([{ key: "hope", value: -experienceCount, total: -experienceCount }]);
   // updateResources hands the write to a GM over the system socket, and the request is
   // dropped when no GM is connected. An owner may write these fields, so do that instead.
-  if ((game?.user?.isGM === true || game?.users?.activeGM) && typeof updates.updateResources === "function") {
+  if (gmConnected() && typeof updates.updateResources === "function") {
     await updates.updateResources();
     return;
   }
-  await applyOwnResources(actor, typeof updates.values === "function" ? Array.from(updates.values()) : []);
-}
-
-/** The owner's share of a resource update: the actor's own Hope, Stress, Hit Points and armor
- * marks, clamped. Fear is the GM's and item-bound costs need the system's cost fields, so both
- * wait for a GM; Stress past its maximum is not turned into a Hit Point here. */
-async function applyOwnResources(actor, resources) {
-  const update = {};
-  let armorChange = 0;
-  for (const resource of resources) {
-    if (!resource?.key || resource.itemId || resource.uuid) continue;
-    if (resource.key === "armor") { armorChange += Math.trunc(number(resource.value)); continue; }
-    if (!["hope", "stress", "hitPoints"].includes(resource.key)) continue;
-    const state = resourceState(actor, resource.key);
-    if (!state) continue;
-    const next = resource.clear ? 0 : state.value + Math.trunc(number(resource.value));
-    update[`system.resources.${resource.key}.value`] = Math.min(Math.max(next, 0), state.max);
-  }
-  if (Object.keys(update).length && typeof actor.update === "function") await actor.update(update);
-  if (armorChange && typeof actor.system?.updateArmorValue === "function") await actor.system.updateArmorValue({ value: armorChange });
+  await applyOwnResources(actor, queuedResources(updates));
 }

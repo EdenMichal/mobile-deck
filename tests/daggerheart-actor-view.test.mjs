@@ -147,7 +147,7 @@ test("weapons come equipped primary first, then equipped secondary, then the res
     id: "bow", name: "Longbow", img: "bow.webp", equipped: false, secondary: false,
     burden: "twoHanded", burdenLabel: "Two-Handed", trait: "agility", traitLabel: "Agility",
     range: "veryFar", rangeLabel: "Very Far", damage: "1d8 + 3", damageTypes: ["physical"], tier: 1,
-    actions: [{ id: "bowAtk", name: "Attack", type: "attack" }]
+    actions: [{ id: "bowAtk", name: "Attack", type: "attack", unavailable: false }]
   });
   assert.deepEqual(weapons[1].actions.map(action => action.id), ["dagAtk", "dagAct"], "the attack leads the weapon's own actions");
 });
@@ -200,7 +200,7 @@ test("features are grouped by origin, and a subclass feature waits for its tier"
   ]);
   assert.deepEqual(groups[0].items[0], {
     id: "f-hope", name: "Hold Them Off", img: "hope.webp", description: "<p>Spend 3 Hope.</p>", form: "action", identifier: "hope",
-    multiclass: false, actions: [{ id: "holdAct", name: "Hold Them Off", type: "effect" }], resource: null
+    multiclass: false, actions: [{ id: "holdAct", name: "Hold Them Off", type: "effect", unavailable: false }], resource: null
   });
   assert.deepEqual(groups[4].items[0].resource.dice, [{ index: "0", value: 4, used: false }, { index: "1", value: 2, used: true }]);
   actor.items.get("sub1").system.featureState = 2;

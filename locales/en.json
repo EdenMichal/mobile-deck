@@ -2998,6 +2998,18 @@
       "ValueChanged": "This value changed. Refresh and try again.",
       "ItemMissing": "This item is no longer available.",
       "NotEnoughStress": "Not enough unmarked Stress to recall this card.",
+      "ActionMissing": "This action is no longer available.",
+      "ActionNeedsScene": "This action needs the scene. Use it from the Foundry sheet.",
+      "NeedsGm": "This action needs a GM online.",
+      "TargetUnavailable": "That target is no longer available.",
+      "NotEnoughHope": "Not enough Hope for this roll.",
+      "NotEnoughResources": "You cannot pay this action's cost.",
+      "NoUsesLeft": "This action has no uses left.",
+      "ConfirmCost": "Confirm this action's cost before using it.",
+      "MessageMissing": "That action is no longer in the chat.",
+      "NoDamageToRoll": "There is nothing left to roll for this action.",
+      "GmAppliesDamage": "The GM applies this from the chat.",
+      "ResultWith": "{result} with {thing}",
       "Sheet": {
         "Tabs": {
           "Cards": "Cards"

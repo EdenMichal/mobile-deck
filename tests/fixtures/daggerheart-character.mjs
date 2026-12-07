@@ -33,7 +33,7 @@ function makeDocument(data, log) {
 
 const action = (id, name, type) => ({ id, name, type });
 const attack = (id, trait, range, damage) => ({
-  id, name: "Attack", type: "attack", range, roll: { trait },
+  id, name: "Attack", type: "attack", range, roll: { type: "attack", trait, advState: "neutral" }, target: { type: "any", amount: null },
   damage: { parts: { hitPoints: { applyTo: "hitPoints", type: new Set(damage.type), value: { multiplier: "prof", dice: damage.dice, bonus: damage.bonus } } } }
 });
 
@@ -153,8 +153,8 @@ export function fakeCharacter({ log = [], system = {}, items = ITEMS } = {}) {
     return [item.id, item];
   }));
   actor.allApplicableEffects = function* allApplicableEffects() { yield* actor.effects; };
-  // Tests replace this with the dialog outcome they need; by default the player cancels.
-  actor.rollTrait = async () => null;
+  // Tests replace this with the roll they need; by default a system hook refuses the roll.
+  actor.diceRoll = async () => null;
   return actor;
 }
 
@@ -184,8 +184,13 @@ function clone(value) {
   return value;
 }
 
-/** A minimal game: the Homebrew setting, one user and no localizer, so English fallbacks show. */
-export function fakeGame({ homebrew = fakeHomebrew(), isGM = false, activeGM = null, actors = [] } = {}) {
+/** The world's Automation setting, as far as rolls go (module/data/settings/Automation.mjs:133-159): all off by default. */
+export function fakeAutomation({ gm = false, players = false } = {}) {
+  return { roll: { roll: { gm, players }, damage: { gm: "never", players: "never" } } };
+}
+
+/** A minimal game: the Homebrew and Automation settings, one user and no localizer, so English fallbacks show. */
+export function fakeGame({ homebrew = fakeHomebrew(), isGM = false, activeGM = null, actors = [], automation = fakeAutomation() } = {}) {
   return {
     system: { id: "daggerheart" },
     release: { generation: 14 },
@@ -194,12 +199,12 @@ export function fakeGame({ homebrew = fakeHomebrew(), isGM = false, activeGM = n
     users: { activeGM },
     actors: new FakeCollection(actors.map(actor => [actor.id, actor])),
     messages: [],
-    settings: { get: (scope, key) => scope === "daggerheart" && key === "Homebrew" ? homebrew : undefined }
+    settings: { get: (scope, key) => scope !== "daggerheart" ? undefined : key === "Homebrew" ? homebrew : key === "Automation" ? automation : undefined }
   };
 }
 
 /** A duality roll with the getters of module/dice/dualityRoll.mjs:30-104. */
-export function fakeDualityRoll({ hope, fear, advantage = 0, modifier = 0, reaction = false } = {}) {
+export function fakeDualityRoll({ hope, fear, advantage = 0, modifier = 0, reaction = false, success } = {}) {
   const die = (faces, result) => ({ faces, number: 1, total: result, results: [{ result, active: true }], formula: `1d${faces}` });
   const dHope = die(12, hope);
   const dFear = die(12, fear);
@@ -208,7 +213,8 @@ export function fakeDualityRoll({ hope, fear, advantage = 0, modifier = 0, react
     total: hope + fear + advantage + modifier,
     formula: `1d12 + 1d12${advantage ? (advantage > 0 ? " + 1d6" : " - 1d6") : ""}${modifier ? ` + ${modifier}` : ""}`,
     terms: [dHope, { operator: "+" }, dFear],
-    options: { actionType: reaction ? "reaction" : "action" },
+    // `roll.success` is set once the roll was made against a difficulty or a target (dice/d20Roll.mjs:190-195).
+    options: { actionType: reaction ? "reaction" : "action", roll: typeof success === "boolean" ? { success } : {} },
     dHope, dFear,
     dAdvantage: advantage > 0 ? extra : null,
     dDisadvantage: advantage < 0 ? extra : null,

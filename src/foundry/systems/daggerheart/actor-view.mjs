@@ -2,9 +2,10 @@ import { readCustomHeaderImage } from "../../custom-header-image.mjs";
 import { daggerheartClassSlug, daggerheartClassThemeKey } from "../../../kernel/daggerheart-class-appearance.mjs";
 import { localizeFoundry } from "../../localization.mjs";
 import {
-  TRAIT_KEYS, collectionValues, currencyDenominations, currencyTitle, isCharacter, label, loadoutState, number,
+  TRAIT_KEYS, collectionValues, currencyDenominations, currencyTitle, formulaNumber, isCharacter, label, loadoutState, number,
   resourceState, text
 } from "./system-data.mjs";
+import { actionId, actionUnavailable } from "./action-facts.mjs";
 
 /**
  * The Daggerheart part of a selected character's record (`record.daggerheart`).
@@ -102,6 +103,9 @@ import {
  * @property {string} id
  * @property {string} name
  * @property {string} type        attack, damage, healing, effect, countdown, summon, macro, beastform or transform.
+ * @property {boolean} unavailable  The action needs the scene or a native dialog (summon, transform, beastform):
+ *                                  draw it disabled. Everything else about an action (its roll, cost, uses and
+ *                                  targets) is read fresh when the player taps it, through the item menu read.
  *
  * @typedef {object} DaggerheartWeapon
  * @property {string} id
@@ -447,7 +451,7 @@ function stackRecord(item) {
 // Action names are stored text, except the system's own defaults, which are label keys.
 function actionRecord(action) {
   const name = text(action?.name);
-  return { id: text(action?.id ?? action?._id), name: name ? localizeFoundry(name, name) : "", type: text(action?.type) };
+  return { id: actionId(action), name: name ? localizeFoundry(name, name) : "", type: text(action?.type), unavailable: actionUnavailable(action) };
 }
 
 function trackerRecord(resource, actor) {
@@ -464,28 +468,6 @@ function trackerRecord(resource, actor) {
     dieFaces: text(resource.dieFaces),
     dice: Object.entries(plainObject(resource.diceStates)).map(([index, die]) => ({ index, value: Math.max(1, Math.trunc(number(die?.value)) || 1), used: die?.used === true }))
   };
-}
-
-/** A tracker's maximum is a deterministic formula over the actor's roll data. Resolve a plain
- * number or one `@path` reference here; anything richer goes to Foundry's own parser when it
- * is loaded, and stays null (unknown) otherwise. */
-function formulaNumber(formula, actor) {
-  if (!formula) return null;
-  if (/^\d+$/u.test(formula)) return Number(formula);
-  try {
-    const system = actor?.system ?? {};
-    const reference = /^@([\w.]+)$/u.exec(formula);
-    if (reference) {
-      // The same names the system's roll data carries (documents/actor.mjs:597-606).
-      const data = { system, prof: system.proficiency ?? 1, get cast() { return system.spellcastModifier ?? 1; } };
-      const value = reference[1].split(".").reduce((current, key) => current?.[key], data);
-      return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : null;
-    }
-    const Roll = globalThis.Roll;
-    if (typeof Roll?.replaceFormulaData !== "function" || typeof Roll?.safeEval !== "function" || typeof actor?.getRollData !== "function") return null;
-    const value = Number(Roll.safeEval(Roll.replaceFormulaData(formula, actor.getRollData())));
-    return Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : null;
-  } catch { return null; }
 }
 
 // The Hit Points part of an attack; `parts` is keyed by resource and iterable at runtime.

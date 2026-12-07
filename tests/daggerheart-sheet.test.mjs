@@ -248,14 +248,15 @@ test("the actions tab shows equipped weapons as cards and every action in play",
 });
 
 test("action buttons are disabled while useItem is false, with one line that says why", async () => {
-  const { screen, calls } = sheet(wren(), { tab: "actions" });
+  const noUse = () => wren((record) => { record.capabilities.useItem = false; });
+  const { screen, calls } = sheet(noUse(), { tab: "actions" });
   const buttons = all(screen, ".ve-dh-action-button");
   assert.ok(buttons.length === 4 && buttons.every((button) => button.disabled));
   assert.equal(one(screen, ".ve-dh-use-note").textContent, "Use actions from the Foundry sheet for now.");
   await fire(buttons[0], "click");
   assert.deepEqual(calls, []);
   // The Features tab leaves the dead buttons out altogether.
-  assert.equal(all(sheet(wren(), { tab: "features" }).screen, ".ve-dh-action-button").length, 0);
+  assert.equal(all(sheet(noUse(), { tab: "features" }).screen, ".ve-dh-action-button").length, 0);
 });
 
 test("action buttons call USE_ITEM with the item and action once useItem is offered", async () => {

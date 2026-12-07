@@ -22,6 +22,8 @@ export const ACTOR_COMMANDS = Object.freeze({
   SET_DAGGERHEART_RESOURCE: "actor.set-daggerheart-resource",
   MOVE_DAGGERHEART_DOMAIN_CARD: "actor.move-daggerheart-domain-card",
   SET_DAGGERHEART_ITEM_QUANTITY: "actor.set-daggerheart-item-quantity",
+  ROLL_DAGGERHEART_DAMAGE: "actor.roll-daggerheart-damage",
+  APPLY_DAGGERHEART_DAMAGE: "actor.apply-daggerheart-damage",
   ROLL_TOOL: "actor.roll-tool",
   ROLL_INITIATIVE: "actor.roll-initiative",
   ROLL_DEATH_SAVE: "actor.roll-death-save",

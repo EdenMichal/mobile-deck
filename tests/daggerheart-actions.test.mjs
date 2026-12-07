@@ -1,8 +1,9 @@
-// Daggerheart command handlers: what each one writes, and every way it refuses.
+// Daggerheart command handlers: what each edit writes, and every way it refuses.
+// Rolls, item actions and damage are in tests/daggerheart-rolls.test.mjs.
 // Run: node --test tests/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FakeResourceUpdateMap, fakeCharacter, fakeDualityRoll, fakeGame, fakeHomebrew } from "./fixtures/daggerheart-character.mjs";
+import { fakeCharacter, fakeGame, fakeHomebrew } from "./fixtures/daggerheart-character.mjs";
 import { ACTOR_COMMANDS } from "../src/kernel/command-names.mjs";
 import { daggerheartActorActions as actions } from "../src/foundry/systems/daggerheart/actor-actions.mjs";
 
@@ -24,25 +25,26 @@ const refuses = (code, message) => error => {
   return true;
 };
 
-test("the handler table is exactly this phase's commands, with no item use", () => {
+test("the handler table is exactly the commands Daggerheart runs", () => {
   assert.deepEqual(Object.keys(handlers).sort(), [
-    ACTOR_COMMANDS.ROLL_ABILITY, ACTOR_COMMANDS.SET_DAGGERHEART_RESOURCE, ACTOR_COMMANDS.SET_ITEM_EQUIPPED,
+    ACTOR_COMMANDS.ROLL_ABILITY, ACTOR_COMMANDS.USE_ITEM, ACTOR_COMMANDS.ROLL_DAGGERHEART_DAMAGE, ACTOR_COMMANDS.APPLY_DAGGERHEART_DAMAGE,
+    ACTOR_COMMANDS.SET_DAGGERHEART_RESOURCE, ACTOR_COMMANDS.SET_ITEM_EQUIPPED,
     ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD, ACTOR_COMMANDS.SET_DAGGERHEART_ITEM_QUANTITY, ACTOR_COMMANDS.DELETE_ITEM,
     ACTOR_COMMANDS.OPEN_ITEM_SHEET, ACTOR_COMMANDS.UPDATE_CURRENCY, ACTOR_COMMANDS.UPDATE_BIOGRAPHY_SECTION
   ].sort());
   assert.ok(Object.isFrozen(handlers) && Object.isFrozen(actions));
-  assert.equal(Object.hasOwn(handlers, ACTOR_COMMANDS.USE_ITEM), false);
   const { actor } = setup();
-  assert.throws(() => actions.assertActorCommand(actor, ACTOR_COMMANDS.USE_ITEM), refuses("CAPABILITY_UNAVAILABLE", "This Daggerheart action is unavailable."));
+  assert.throws(() => actions.assertActorCommand(actor, ACTOR_COMMANDS.EDIT_HIT_POINTS), refuses("CAPABILITY_UNAVAILABLE", "This Daggerheart action is unavailable."));
+  assert.doesNotThrow(() => actions.assertActorCommand(actor, ACTOR_COMMANDS.USE_ITEM));
   assert.throws(() => actions.assertActorCommand(null, ACTOR_COMMANDS.ROLL_ABILITY), refuses("CAPABILITY_UNAVAILABLE"));
   assert.doesNotThrow(() => actions.assertActorCommand(actor, ACTOR_COMMANDS.ROLL_ABILITY));
 });
 
-test("capabilities say what the sheet may offer, and item use is off", () => {
+test("capabilities say what the sheet may offer an owner, and nothing to anyone else", () => {
   const { actor } = setup();
   assert.deepEqual(actions.capabilitiesForActor(actor, game.user), {
     owner: true, rollTrait: ["agility", "strength", "finesse", "instinct", "presence", "knowledge"],
-    useItem: false, editHitPoints: false, editExperience: false,
+    useItem: true, editHitPoints: false, editExperience: false,
     editResources: true, editArmorMarks: true, equipItem: true, moveDomainCard: true, editQuantity: true, deleteItem: true,
     openItemSheet: true, currency: true, editBiography: true, editExperiences: false, nativeEditor: true, rest: false
   });
@@ -291,62 +293,6 @@ test("a biography section is saved after checking the text the editor opened wit
   await assert.rejects(save({ section: "background", values: { background: "x", extra: "y" }, originalValues: { background: "<p>New.</p>" } }), refuses("INVALID_INPUT"));
   await assert.rejects(save({ section: "background", values: { background: 5 }, originalValues: { background: "<p>New.</p>" } }), refuses("INVALID_INPUT"));
   assert.deepEqual(log, []);
-});
-
-// What the system's diceRoll resolves with: the roll, the costs ticked in the dialog and the queued changes.
-function rolled(log, { costs = [], queued = [] } = {}) {
-  const resourceUpdates = new FakeResourceUpdateMap(log);
-  resourceUpdates.addResources(queued);
-  return { roll: fakeDualityRoll({ hope: 9, fear: 4 }), costs, resourceUpdates, message: { id: "msg9" } };
-}
-
-test("a trait roll calls the system's roll and settles through the GM when one is connected", async () => {
-  const { actor, log, run, context } = setup({ activeGM: { id: "gm1" } });
-  const traits = [];
-  actor.rollTrait = async trait => { traits.push(trait); return rolled(log, {
-    queued: [{ key: "hope", value: 1, total: 1 }],
-    costs: [{ key: "hope", value: 1, total: 1, enabled: true }, { key: "stress", value: 1, total: 1, enabled: false }]
-  }); };
-  const output = await run(ACTOR_COMMANDS.ROLL_ABILITY, { ability: "agility" });
-  assert.deepEqual(traits, ["agility"]);
-  assert.deepEqual(output, { message: { id: "msg9" } });
-  // The Hope gained and the Hope spent cancel out; the unticked Stress cost is dropped.
-  assert.deepEqual(log, [{ proxied: [{ key: "hope", value: 0, total: 0 }] }]);
-  assert.equal(context.checks, 1);
-});
-
-test("with no GM connected the owner writes the actor's own resources, clamped", async () => {
-  const { actor, log, run } = setup();
-  // A critical success: gain a Hope and clear a Stress, with one Hope spent on an experience in the dialog.
-  // Fear belongs to the GM and an item's own resource needs the system's cost fields, so both are left out.
-  actor.rollTrait = async () => rolled(log, {
-    queued: [{ key: "hope", value: 1, total: 1 }, { key: "stress", value: -1, total: -1 }, { key: "fear", value: 1, total: 1 },
-      { key: "armor", value: 1, total: 1 }, { key: "resource", itemId: "card2", value: -1, total: -1 }],
-    costs: [{ key: "hope", value: 2, total: 2, enabled: true }]
-  });
-  await run(ACTOR_COMMANDS.ROLL_ABILITY, { ability: "presence" });
-  assert.deepEqual(log, [
-    { id: "hero", changes: { "system.resources.hope.value": 2, "system.resources.stress.value": 0 } },
-    { id: "hero", armorChange: 1 }
-  ]);
-  log.length = 0;
-  actor.system.resources.hope.value = 5;
-  actor.rollTrait = async () => rolled(log, { queued: [{ key: "hope", value: 1, total: 1 }] });
-  await run(ACTOR_COMMANDS.ROLL_ABILITY, { ability: "presence" });
-  assert.deepEqual(log, [{ id: "hero", changes: { "system.resources.hope.value": 5 } }], "Hope stops at its maximum");
-});
-
-test("a cancelled roll dialog changes nothing, and a bad trait is refused before the system is called", async () => {
-  const { actor, log, run } = setup();
-  let calls = 0;
-  actor.rollTrait = async () => { calls += 1; return null; };
-  assert.equal(await run(ACTOR_COMMANDS.ROLL_ABILITY, { ability: "finesse" }), null);
-  for (const ability of ["dexterity", "", undefined, "constructor", 3]) {
-    await assert.rejects(run(ACTOR_COMMANDS.ROLL_ABILITY, { ability }), refuses("INVALID_INPUT"), String(ability));
-  }
-  delete actor.rollTrait;
-  await assert.rejects(run(ACTOR_COMMANDS.ROLL_ABILITY, { ability: "finesse" }), refuses("CAPABILITY_UNAVAILABLE"));
-  assert.deepEqual([calls, log], [1, []]);
 });
 
 test("the item menu reports what an item is and which edits apply", () => {

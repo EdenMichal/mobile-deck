@@ -7,10 +7,18 @@ export function canRevealDaggerheartMessage(message, game = globalThis.game) {
   return message?.visible !== false && message?.isContentVisible !== false && (!message?.blind || game?.user?.isGM === true);
 }
 
-// The roll and ability-use message types carry the source Item id (data/chat-message/actorRoll.mjs:44-49).
+// The roll and ability-use message types carry their source: the actor's uuid and the Item
+// and action ids (data/chat-message/actorRoll.mjs:44-49).
 export function daggerheartMessageReferencesItem(message, itemId) {
   const source = message?.system?.source;
   return Boolean(itemId) && String(source?.item ?? "") === String(itemId);
+}
+
+/** Whether a message is this actor's. The source actor decides when the message names one: an
+ * ability-use card is spoken by the user's assigned character, whoever acted (fields/actionField.mjs:296). */
+export function messageFromActor(message, actor) {
+  const source = String(message?.system?.source?.actor ?? "");
+  return source ? source === String(actor?.uuid ?? "") : speakerMatchesActor(message, actor);
 }
 
 // A duality roll, known by its shape: the system's roll classes are not importable here.
@@ -35,8 +43,14 @@ export function describeDaggerheartRoll(roll, _message) {
   else if (roll.dDisadvantage) dieLabels.push(label("DAGGERHEART.GENERAL.Disadvantage.full", "Disadvantage"));
   // A reaction roll generates no Hope or Fear, and the native card leaves the phrase off too.
   const reaction = roll.options?.actionType === "reaction";
+  // Known once the roll was made against a difficulty or a target (dice/d20Roll.mjs postEvaluate).
+  const success = roll.options?.roll?.success;
+  const result = typeof success !== "boolean" ? ""
+    : success ? label("DAGGERHEART.GENERAL.success", "Success") : label("DAGGERHEART.GENERAL.failure", "Failure");
+  const thing = tone === "hope" ? hope : fear;
   const outcome = critical ? label("DAGGERHEART.GENERAL.criticalSuccess", "Critical Success")
-    : reaction ? "" : withThing(tone === "hope" ? hope : fear);
+    : reaction ? result
+      : result ? localizeFoundry("VEMOBILE.DAGGERHEART.ResultWith", "{result} with {thing}", { result, thing }) : withThing(thing);
   return Object.freeze({ ...(outcome ? { outcome } : {}), tone, dieLabels: Object.freeze(dieLabels) });
 }
 
@@ -49,16 +63,19 @@ export const daggerheartActionMessages = Object.freeze({
   originatingMessageId: () => "",
   referencesItem: daggerheartMessageReferencesItem,
   rootMatches(message, actor, item) {
-    return speakerMatchesActor(message, actor) && daggerheartMessageReferencesItem(message, item.id);
+    return messageFromActor(message, actor) && daggerheartMessageReferencesItem(message, item.id);
   },
-  // Accept a message only when its speaker, item and author match this request.
-  acceptsAction(message, actor, item, _command, _payload, userId, initiatingUserId) {
-    if (!canRevealDaggerheartMessage(message) || !speakerMatchesActor(message, actor)) return false;
+  // Accept a message only when its actor, item, action and author match this request.
+  acceptsAction(message, actor, item, _command, payload, userId, initiatingUserId) {
+    if (!canRevealDaggerheartMessage(message) || !messageFromActor(message, actor)) return false;
     const author = String(message?.author?.id ?? message?.user?.id ?? message?.user ?? initiatingUserId ?? "");
     if (author !== String(userId)) return false;
-    return item ? daggerheartMessageReferencesItem(message, item.id) : Boolean(message?.rolls?.length);
+    if (!item) return Boolean(message?.rolls?.length);
+    const action = String(message?.system?.source?.action ?? "");
+    return daggerheartMessageReferencesItem(message, item.id) && (!payload?.actionId || !action || action === String(payload.actionId));
   },
-  // Item use arrives with the mobile roll sheet; nothing places a template from here yet.
+  // Using an action places nothing: an action's areas are placed from its chat card, and
+  // Mobile Deck switches that button off (it needs the canvas). So there is nothing to wait for.
   watchItemUsage() { return Object.freeze({ pending: false, finish() {}, dispose() {} }); },
   describeRoll: describeDaggerheartRoll
 });

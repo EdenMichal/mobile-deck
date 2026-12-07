@@ -115,4 +115,38 @@ export function resourceState(actor, key) {
   return Object.freeze({ value: Math.min(Math.max(0, Math.trunc(number(source.value))), max), max });
 }
 
+/** A tracker's maximum is a deterministic formula over the actor's roll data. Resolve a plain
+ * number or one `@path` reference here; anything richer goes to Foundry's own parser when it
+ * is loaded, and stays null (unknown) otherwise. */
+export function formulaNumber(formula, actor) {
+  if (!formula) return null;
+  if (/^\d+$/u.test(formula)) return Number(formula);
+  try {
+    const system = actor?.system ?? {};
+    const reference = /^@([\w.]+)$/u.exec(formula);
+    if (reference) {
+      // The same names the system's roll data carries (documents/actor.mjs:597-606).
+      const data = { system, prof: system.proficiency ?? 1, get cast() { return system.spellcastModifier ?? 1; } };
+      const value = reference[1].split(".").reduce((current, key) => current?.[key], data);
+      return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : null;
+    }
+    const Roll = globalThis.Roll;
+    if (typeof Roll?.replaceFormulaData !== "function" || typeof Roll?.safeEval !== "function" || typeof actor?.getRollData !== "function") return null;
+    const value = Number(Roll.safeEval(Roll.replaceFormulaData(formula, actor.getRollData())));
+    return Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : null;
+  } catch { return null; }
+}
+
 export const isCharacter = actor => actor?.type === "character";
+
+/** Writes to an actor's resources go to a GM over the system socket, and are dropped when none is connected. */
+export const gmConnected = (game = globalThis.game) => game?.user?.isGM === true || Boolean(game?.users?.activeGM);
+
+/** The world's "roll automatically" setting for this user's role (settings/Automation.mjs, roll.roll).
+ * The system inverts `dialog.configure` for action rolls while it is on (fields/action/rollField.mjs:144). */
+export function rollAutomation(game = globalThis.game) {
+  try {
+    const roll = game?.settings?.get?.(SYSTEM_ID, "Automation")?.roll?.roll;
+    return (game?.user?.isGM === true ? roll?.gm : roll?.players) === true;
+  } catch { return false; }
+}

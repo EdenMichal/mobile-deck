@@ -209,7 +209,10 @@ test("every Daggerheart string the gateway uses is in all three locales, and mat
   const directory = new URL("../src/foundry/systems/daggerheart/", import.meta.url);
   const source = fs.readdirSync(directory).map(file => fs.readFileSync(new URL(file, directory), "utf8")).join("\n");
   const used = new Map(Array.from(source.matchAll(/"VEMOBILE\.DAGGERHEART\.(\w+)",\s*"([^"]+)"/gu), match => [match[1], match[2]]));
-  assert.deepEqual([...used.keys()].sort(), ["InvalidInput", "ItemMissing", "NativeEditorRequired", "NotEnoughStress", "RequiresV14", "Unavailable", "ValueChanged"]);
+  assert.deepEqual([...used.keys()].sort(), [
+    "ActionMissing", "ActionNeedsScene", "ConfirmCost", "GmAppliesDamage", "InvalidInput", "ItemMissing", "MessageMissing", "NativeEditorRequired", "NeedsGm",
+    "NoDamageToRoll", "NoUsesLeft", "NotEnoughHope", "NotEnoughResources", "NotEnoughStress", "RequiresV14", "ResultWith", "TargetUnavailable", "Unavailable", "ValueChanged"
+  ]);
   // The character sheet's own strings sit under Sheet; tests/daggerheart-sheet.test.mjs covers those.
   const gatewayStrings = (locale) => { const { Sheet: _sheet, ...strings } = readJson(`../locales/${locale}.json`).VEMOBILE.DAGGERHEART; return strings; };
   const english = gatewayStrings("en");
@@ -247,7 +250,7 @@ function gatewayFor() {
 test("through the gateway a trait roll returns the described duality result", async () => {
   const actor = fakeCharacter();
   globalThis.game = fakeGame({ activeGM: { id: "gm1" }, actors: [actor] });
-  actor.rollTrait = async () => {
+  actor.diceRoll = async () => {
     const result = { roll: fakeDualityRoll({ hope: 9, fear: 4 }), costs: [], resourceUpdates: new FakeResourceUpdateMap([]), message: { id: "msg9" } };
     // The system posts the roll as a chat message spoken by the actor.
     game.messages.push({ id: "msg9", speaker: { actor: "hero" }, author: { id: "user1" }, rolls: [result.roll], visible: true });
@@ -259,13 +262,31 @@ test("through the gateway a trait roll returns the described duality result", as
   assert.deepEqual(response.rollResult.description, { outcome: "With Hope", tone: "hope", dieLabels: ["Hope", "Fear"] });
 });
 
-test("through the gateway an edit returns its fields, and item use is rejected cleanly", async () => {
+test("through the gateway an edit returns its fields, and a command Daggerheart has no handler for is rejected cleanly", async () => {
   const actor = fakeCharacter();
   globalThis.game = fakeGame({ actors: [actor] });
   const gateway = gatewayFor();
   const moved = await gateway.execute(ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD, { actorSourceUuid: "Actor.hero", itemId: "card3", inVault: false, payRecallCost: true });
   assert.deepEqual(moved, { ok: true, command: ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD, actorId: "hero", actorSourceUuid: "Actor.hero", itemId: "card3", inVault: false, stressMarked: 2 });
-  await assert.rejects(gateway.execute(ACTOR_COMMANDS.USE_ITEM, { actorSourceUuid: "Actor.hero", itemId: "bow" }), refuses("UNKNOWN_COMMAND"));
   await assert.rejects(gateway.execute(ACTOR_COMMANDS.EDIT_HIT_POINTS, { actorSourceUuid: "Actor.hero", operation: "set-hp", value: 1 }), refuses("UNKNOWN_COMMAND"));
-  assert.equal(gateway.capabilitiesForActor(actor).useItem, false);
+  assert.equal(gateway.capabilitiesForActor(actor).useItem, true);
+});
+
+test("through the gateway an attack returns its card as an action session and its roll with the outcome", async () => {
+  const actor = fakeCharacter();
+  globalThis.game = fakeGame({ activeGM: { id: "gm1" }, actors: [actor] });
+  // The system posts the roll as a message that names the actor, item and action it came from.
+  actor.items.get("bow").system.attack.use = async (_event, options) => {
+    const roll = fakeDualityRoll({ hope: 9, fear: 4, success: true });
+    await options.dialog.class.configure({ constructFormula() {} }, { hasRoll: true, roll: { advantage: 0 }, costs: [], resourceUpdates: new FakeResourceUpdateMap([]) });
+    const message = { id: "msgA", speaker: { actor: "hero" }, author: { id: "user1" }, rolls: [roll], visible: true,
+      system: { source: { actor: "Actor.hero", item: "bow", action: "bowAtk" } } };
+    game.messages.push(message, { id: "msgB", speaker: { actor: "hero" }, author: { id: "user1" }, rolls: [], visible: true, system: { source: { actor: "Actor.hero", item: "axe" } } });
+    return { hasRoll: true, message, targets: [{ name: "Goblin", img: "gob.webp", hit: true }], resourceUpdates: new FakeResourceUpdateMap([]) };
+  };
+  const response = await gatewayFor().execute(ACTOR_COMMANDS.USE_ITEM, { actorSourceUuid: "Actor.hero", itemId: "bow", actionId: "bowAtk", advantage: 1 });
+  assert.deepEqual([response.ok, response.itemId, response.actionId, response.targets], [true, "bow", "bowAtk", [{ name: "Goblin", img: "gob.webp", hit: true }]]);
+  assert.deepEqual(response.actionSession, { rootMessageId: "msgA", messageIds: ["msgA"], actorId: "hero", actorSourceUuid: "Actor.hero", itemId: "bow", label: "Longbow", img: "bow.webp" });
+  assert.deepEqual([response.rollResult.total, response.rollResult.messageId, response.rollResult.description.outcome], [13, "msgA", "Success with Hope"]);
+  await assert.rejects(gatewayFor().execute(ACTOR_COMMANDS.USE_ITEM, { actorSourceUuid: "Actor.hero", itemId: "bow", actionId: "nope" }), refuses("TARGET_MISSING"));
 });

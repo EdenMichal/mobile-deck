@@ -1,5 +1,6 @@
 import { renderPf2eCharacters } from "./systems/pf2e/presenter.mjs";
 import { renderCharacters as renderDnd5eCharacters } from "./systems/dnd5e/presenter.mjs";
+import { renderDaggerheartCharacters } from "./systems/daggerheart/presenter.mjs";
 
 // D&D5e's secondary pages return to their parent tab.
 const DND5E_BACK_TABS = Object.freeze({ party: "inventory", abilities: "overview", effects: "overview" });
@@ -15,6 +16,11 @@ export const CHARACTER_SHEETS = Object.freeze({
   pf2e: Object.freeze({
     render: renderPf2eCharacters,
     // PF2e names its overview sub-tab Character and returns there from any other tab.
+    backTab: () => "overview"
+  }),
+  daggerheart: Object.freeze({
+    render: renderDaggerheartCharacters,
+    // Every other tab returns to the Overview before Back leaves the character.
     backTab: () => "overview"
   })
 });

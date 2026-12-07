@@ -49,6 +49,7 @@ const { CHARACTER_SHEETS, characterSheetFor } = await import("../src/features/ch
 const routed = await import("../src/features/characters/presenter.mjs");
 const dnd5ePresenter = await import("../src/features/characters/systems/dnd5e/presenter.mjs");
 const { renderPf2eCharacters } = await import("../src/features/characters/systems/pf2e/presenter.mjs");
+const { renderDaggerheartCharacters } = await import("../src/features/characters/systems/daggerheart/presenter.mjs");
 const { characterBackTab } = await import("../src/ui/ve-back-dispatcher.mjs");
 
 const scope = { listen() {}, own() {}, child() { return scope; }, dispose() {}, disposed: false };
@@ -71,12 +72,11 @@ test("an unknown system is still refused with UNSUPPORTED_SYSTEM", () => {
 });
 
 test("the feature side has one sheet for every supported system", () => {
-  // Daggerheart's gateway side is in; its sheet follows, and until then its characters get the unsupported section.
-  assert.deepEqual(Object.keys(CHARACTER_SHEETS), SYSTEM_INTEGRATIONS.map((integration) => integration.id).filter((id) => id !== "daggerheart"));
-  assert.equal(characterSheetFor("daggerheart"), null);
+  assert.deepEqual(Object.keys(CHARACTER_SHEETS), SYSTEM_INTEGRATIONS.map((integration) => integration.id));
   assert.ok(Object.isFrozen(CHARACTER_SHEETS) && Object.values(CHARACTER_SHEETS).every(Object.isFrozen));
   assert.equal(characterSheetFor("dnd5e").render, dnd5ePresenter.renderCharacters);
   assert.equal(characterSheetFor("pf2e").render, renderPf2eCharacters);
+  assert.equal(characterSheetFor("daggerheart").render, renderDaggerheartCharacters);
   for (const id of unknownIds) assert.equal(characterSheetFor(id), null, String(id));
 });
 
@@ -89,7 +89,7 @@ test("the characters presenter keeps its exports and the dnd5e re-export", () =>
 });
 
 test("an unknown system renders the unsupported section", () => {
-  for (const systemId of ["daggerheart", "", undefined, "constructor"]) {
+  for (const systemId of ["starfinder", "", undefined, "constructor"]) {
     const screen = routed.renderCharacters({ state: { snapshot: { world: { systemId } } }, commands: {}, scope });
     assert.equal(screen.className, "ve-character-screen ve-character-unsupported-system", String(systemId));
     assert.equal(screen.children[0].className, "ve-empty");
@@ -109,6 +109,7 @@ test("Back's in-sheet tab comes from the system's sheet entry", () => {
   const at = (systemId, characterTab) => ({ route: "characters", characterTab, snapshot: { world: { systemId } } });
   assert.deepEqual(["party", "abilities", "effects", "inventory", "overview"].map((tab) => characterBackTab(at("dnd5e", tab))), ["inventory", "overview", "overview", "", ""]);
   assert.deepEqual(["inventory", "spells", "overview"].map((tab) => characterBackTab(at("pf2e", tab))), ["overview", "overview", ""]);
+  assert.deepEqual(["cards", "biography", "overview"].map((tab) => characterBackTab(at("daggerheart", tab))), ["overview", "overview", ""]);
   for (const id of unknownIds) assert.equal(characterBackTab(at(id, "inventory")), "", String(id));
   assert.equal(characterBackTab({ route: "characters", characterTab: "party" }), "", "no system id means no in-sheet Back");
   assert.equal(characterBackTab({ ...at("dnd5e", "party"), route: "scene" }), "");

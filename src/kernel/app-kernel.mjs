@@ -8,6 +8,7 @@ import { createCombatSceneActions } from "./combat-scene-actions.mjs";
 import { createTemplatePlacementController } from "./template-placement-session.mjs";
 import { createNativeTokenPlacementController } from "./native-token-placement-session.mjs";
 import { ACTOR_COMMANDS } from "./command-names.mjs";
+import { rollDescription } from "./roll-breakdown.mjs";
 import { createActionSceneReturn } from "./action-scene-return.mjs";
 import { routeVisible, tabletLayoutMode } from "./tablet-layout.mjs";
 import { readerClosed, readerSwipeTarget } from "./journal-navigation.mjs";
@@ -272,6 +273,7 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
         }).filter(Boolean).slice(0, 12)
         : [];
       if (!label || !Number.isFinite(total)) return;
+      const description = rollDescription(payload?.description);
       const id = ++rollResultSequence;
       store.dispatch({ type: "show-roll-result", result: Object.freeze({
         id,
@@ -280,7 +282,8 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
         total,
         pending: Boolean(payload?.pending),
         ...(formula ? { formula } : {}),
-        ...(breakdown.length ? { breakdown: Object.freeze(breakdown) } : {})
+        ...(breakdown.length ? { breakdown: Object.freeze(breakdown) } : {}),
+        ...(description ? { description } : {})
       }) });
       return id;
     },
@@ -303,13 +306,15 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
             : null;
         }).filter(Boolean).slice(0, 12)
         : [];
+      const description = rollDescription(payload?.description);
       store.dispatch({ type: "update-roll-result", result: Object.freeze({
         ...store.state.rollResult,
         label,
         total,
         pending: false,
         ...(formula ? { formula } : {}),
-        ...(breakdown.length ? { breakdown: Object.freeze(breakdown) } : {})
+        ...(breakdown.length ? { breakdown: Object.freeze(breakdown) } : {}),
+        ...(description ? { description } : {})
       }) });
     },
     dismissRollResult: (id) => store.dispatch({ type: "dismiss-roll-result", id }),

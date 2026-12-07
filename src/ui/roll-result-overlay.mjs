@@ -11,13 +11,20 @@ function rollResultExpression(result, localize) {
   }
 
   const children = [];
+  // A system's labels name the dice in the order they appear ("Hope", "Fear").
+  const dieLabels = result.description?.dieLabels ?? [];
+  let dieIndex = 0;
   for (const step of result.breakdown) {
     if (step.kind === "die") {
       if (children.length || step.negative) children.push(node("span", { className: "ve-roll-result-operator", text: step.negative ? "-" : "+" }));
       const faces = String(step.label ?? "").match(/d(\d+)$/iu)?.[1];
+      const systemLabel = dieLabels[dieIndex++] || undefined;
       children.push(node("span", {
         className: "ve-roll-result-die",
-        attrs: { "aria-label": localizedText(localize, "VEMOBILE.Character.Presenter.DieResult", "{label} rolled {value}", { label: step.label, value: step.value }) },
+        attrs: {
+          "aria-label": localizedText(localize, "VEMOBILE.Character.Presenter.DieResult", "{label} rolled {value}", { label: systemLabel ?? step.label, value: step.value }),
+          "data-roll-die-label": systemLabel
+        },
         children: [
           faces && ROLL_RESULT_DIE_ICONS.has(Number(faces))
             ? node("span", { className: `ve-roll-result-die-icon is-d${faces}`, attrs: { "aria-hidden": "true" } })
@@ -41,9 +48,11 @@ function rollResultExpression(result, localize) {
 export function renderRollResultOverlay(result, commands, scope) {
   if (!result) return null;
   let dismissing = false;
+  // Only a settled roll has an outcome; a system that describes none leaves both unset.
+  const description = result.pending ? null : result.description;
   return node("div", {
     className: "ve-roll-result-layer",
-    attrs: { role: "presentation", "data-ve-scene-control": true },
+    attrs: { role: "presentation", "data-ve-scene-control": true, "data-roll-tone": description?.tone },
     on: { /* Dismiss the result model immediately so a later native result or route teardown cannot revive the overlay. */ click: (event) => {
       if (dismissing) return;
       dismissing = true;
@@ -64,6 +73,7 @@ export function renderRollResultOverlay(result, commands, scope) {
         result.pending
           ? node("div", { className: "ve-roll-result-pending", attrs: { role: "status", "aria-label": localizedText(commands.localize, "VEMOBILE.Character.Presenter.WaitingForDiceAnimation", "Waiting for dice animation") }, children: [node("i"), node("i"), node("i")] })
           : node("strong", { text: result.total }),
+        description?.outcome ? node("em", { className: "ve-roll-result-outcome", text: description.outcome }) : null,
         result.pending ? null : rollResultExpression(result, commands.localize),
         node("span", { text: localizedText(commands.localize, "VEMOBILE.Character.Presenter.TapAnywhereToDismiss", "Tap anywhere to dismiss") })
       ]

@@ -6050,6 +6050,21 @@ details.ve-action-session-compact-result {
   text-shadow: 0 5px 16px rgb(0 0 0 / 0.35);
 }
 
+/* A system's own word for the result ("With Hope"). The layer carries
+   data-roll-tone for a system stylesheet that wants to colour it. */
+.ve-roll-result-outcome {
+  max-width: 100%;
+  margin: -2px 0 6px;
+  overflow: hidden;
+  color: var(--ve-text);
+  font-size: 0.86rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ve-roll-result-pending {
   width: 126px;
   height: 70px;

@@ -188,7 +188,6 @@
     & .ve-dh-conditions { padding: 10px 13px !important; }
 
     /* ---- Actions: weapon cards and action buttons ---- */
-    & .ve-dh-use-note { padding: 0 4px !important; }
     & .ve-dh-weapons { padding: 10px !important; display: grid !important; gap: 8px !important; }
     & .ve-dh-weapon { min-width: 0 !important; padding: 10px !important; display: grid !important; gap: 9px !important; border: 1px solid color-mix(in srgb, var(--ve-character-accent) 28%, var(--ve-border)) !important; border-radius: 12px !important; background: var(--ve-surface-up) !important; }
     & .ve-dh-weapon > header { display: grid !important; grid-template-columns: 36px minmax(0, 1fr) !important; align-items: center !important; gap: 10px !important; }
@@ -212,6 +211,10 @@
     & button.ve-dh-action-button > span { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
     & button.ve-dh-action-button:disabled { opacity: 1 !important; border-color: var(--ve-border) !important; color: var(--ve-subtle) !important; background: var(--ve-surface) !important; cursor: default !important; }
     & button.ve-dh-action-button.is-pending { opacity: 0.6 !important; }
+    /* An action Mobile Deck cannot run shows its name with the reason under it. */
+    & button.ve-dh-action-button.is-unavailable { display: inline-grid !important; grid-template-columns: auto minmax(0, 1fr) !important; column-gap: 7px !important; row-gap: 1px !important; text-align: start !important; }
+    & button.ve-dh-action-button.is-unavailable > i { grid-row: span 2 !important; align-self: center !important; }
+    & button.ve-dh-action-button.is-unavailable > small { grid-column: 2 !important; font-size: 0.62rem !important; font-weight: 600 !important; }
     & .ve-dh-action-item { padding: 8px 10px !important; display: grid !important; grid-template-columns: 36px minmax(0, 1fr) !important; align-items: start !important; gap: 10px !important; border-top: 1px solid color-mix(in srgb, var(--ve-border) 76%, transparent) !important; }
     & .ve-dh-action-item:first-child { border-top: 0 !important; }
     & .ve-dh-action-item > div { min-width: 0 !important; display: grid !important; gap: 6px !important; }
@@ -285,7 +288,89 @@
     & .ve-dh-recall-sheet h3 { overflow-wrap: anywhere !important; }
     & .ve-dh-recall-blocked { color: var(--ve-dh-hp) !important; }
     & .ve-dh-recall-sheet button.ve-modal-button:disabled { opacity: 0.5 !important; }
+
+    /* ---- Roll sheet: target, advantage, experiences, cost, then the roll button ---- */
+    & .ve-dh-roll-sheet { max-height: 100% !important; gap: 10px !important; overflow-y: auto !important; overscroll-behavior: contain !important; }
+    & .ve-dh-roll-sheet h3 { overflow-wrap: anywhere !important; }
+    & .ve-dh-roll-sheet p { margin: 0 !important; }
+    & .ve-dh-roll-section { min-width: 0 !important; display: grid !important; gap: 6px !important; }
+    & .ve-dh-roll-section > h4 { margin: 0 !important; color: var(--ve-subtle) !important; font-size: 0.62rem !important; font-weight: 800 !important; letter-spacing: 0.05em !important; text-transform: uppercase !important; }
+    & .ve-dh-roll-sheet button:is(.ve-dh-roll-target, .ve-dh-roll-experience, .ve-dh-roll-reaction),
+    & .ve-dh-roll-advantage > button {
+      min-width: 44px !important;
+      min-height: 44px !important;
+      margin: 0 !important;
+      border: 1px solid var(--ve-border) !important;
+      border-radius: 10px !important;
+      color: var(--ve-text) !important;
+      background: var(--ve-surface-up) !important;
+      font-size: 0.76rem !important;
+      font-weight: 750 !important;
+    }
+    & .ve-dh-roll-sheet button.is-selected { border-color: var(--ve-character-accent) !important; background: color-mix(in srgb, var(--ve-character-accent) 30%, var(--ve-surface-up)) !important; }
+    & .ve-dh-roll-sheet button:not(.ve-modal-button):disabled { opacity: 0.45 !important; }
+    & .ve-dh-roll-sheet button:focus-visible { outline: 2px solid var(--ve-character-accent) !important; outline-offset: 1px !important; }
+    & .ve-dh-roll-target-list { max-height: 34vh !important; display: grid !important; gap: 6px !important; overflow-y: auto !important; }
+    & .ve-dh-roll-sheet button.ve-dh-roll-target { width: 100% !important; padding: 5px 10px !important; display: grid !important; grid-template-columns: 32px minmax(0, 1fr) auto !important; align-items: center !important; gap: 10px !important; text-align: start !important; }
+    & .ve-dh-roll-target > .ve-sheet-item-art { width: 32px !important; height: 32px !important; }
+    & .ve-dh-roll-target > strong { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    & .ve-dh-roll-target > small { padding: 2px 7px !important; border: 1px solid var(--ve-border) !important; border-radius: 999px !important; color: var(--ve-subtle) !important; font-size: 0.62rem !important; white-space: nowrap !important; }
+    & .ve-dh-roll-advantage { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; }
+    & .ve-dh-roll-advantage > button { padding: 6px 4px !important; }
+    & .ve-dh-roll-advantage > button > span { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    & .ve-dh-roll-experience-list { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; }
+    & .ve-dh-roll-sheet button.ve-dh-roll-experience { max-width: 100% !important; padding: 6px 11px !important; display: inline-flex !important; align-items: baseline !important; gap: 6px !important; border-radius: 999px !important; }
+    & .ve-dh-roll-experience > span { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    & .ve-dh-roll-experience > small { color: var(--ve-dh-hope) !important; font-size: 0.62rem !important; white-space: nowrap !important; }
+    & .ve-dh-roll-sheet button.ve-dh-roll-reaction { width: 100% !important; padding: 6px 10px !important; display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; gap: 10px !important; text-align: start !important; }
+    & .ve-dh-roll-reaction > span { min-width: 0 !important; display: grid !important; gap: 1px !important; }
+    & .ve-dh-roll-reaction small { color: var(--ve-subtle) !important; font-size: 0.66rem !important; font-weight: 500 !important; }
+    /* The switch is a track with a knob that slides when it is on. */
+    & .ve-dh-roll-reaction > i { position: relative !important; width: 38px !important; height: 22px !important; border: 1px solid var(--ve-border) !important; border-radius: 999px !important; background: var(--ve-surface) !important; }
+    & .ve-dh-roll-reaction > i::after { content: "" !important; position: absolute !important; inset-block-start: 2px !important; inset-inline-start: 2px !important; width: 16px !important; height: 16px !important; border-radius: 50% !important; background: var(--ve-subtle) !important; transition: transform 120ms ease-out !important; }
+    & .ve-dh-roll-reaction.is-selected > i { border-color: var(--ve-character-accent) !important; }
+    & .ve-dh-roll-reaction.is-selected > i::after { background: var(--ve-character-accent) !important; transform: translateX(16px) !important; }
+    & [dir="rtl"] .ve-dh-roll-reaction.is-selected > i::after { transform: translateX(-16px) !important; }
+    & .ve-dh-roll-hope { color: var(--ve-dh-hope) !important; font-size: 0.76rem !important; font-weight: 700 !important; }
+    & .ve-dh-roll-cost { color: var(--ve-subtle) !important; font-size: 0.76rem !important; }
+    & :is(.ve-dh-roll-hope, .ve-dh-roll-cost).is-short { color: var(--ve-dh-hp) !important; }
+    & .ve-dh-roll-actions { grid-template-columns: minmax(0, 1fr) !important; }
+    & .ve-dh-roll-sheet button.ve-dh-roll-confirm { min-height: 52px !important; font-size: 0.95rem !important; }
+    & .ve-dh-roll-sheet button.ve-modal-button:disabled { opacity: 0.5 !important; }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-daggerheart-layer .ve-dh-roll-reaction > i::after { transition: none !important; }
+  }
+
+  /* ---- Action card. The modal can mount beside the screen, so these stand on their own classes. ---- */
+  /* The system's card parts that need the canvas are inert copies. Its damage buttons give way to ours. */
+  .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-action-session-messages.daggerheart.ve-native-cards {
+    & .ve-dh-inert { pointer-events: none !important; cursor: default !important; }
+    & :is(button, a).ve-dh-inert:is(.duality-action-damage, .damage-button, .action-areas, .button-target-selection, .roll-all-save-button) { display: none !important; }
+    & :is(.target-save, .duality-roll-button, .enriched-damage-button).ve-dh-inert { opacity: 0.55 !important; }
+  }
+  .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-action-session:has(> .ve-dh-follow-up:not([hidden])) { grid-template-rows: auto minmax(0, 1fr) auto auto !important; }
+  .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-dh-follow-up {
+    padding: 9px 12px !important;
+    display: grid !important;
+    gap: 8px !important;
+    border-top: 1px solid var(--ve-border) !important;
+    background: var(--ve-surface) !important;
+
+    &[hidden] { display: none !important; }
+    & .ve-dh-follow-up-targets { max-height: 22vh !important; margin: 0 !important; padding: 0 !important; display: grid !important; gap: 4px !important; overflow-y: auto !important; list-style: none !important; }
+    & .ve-dh-follow-up-targets > li { min-width: 0 !important; display: grid !important; grid-template-columns: 28px minmax(0, 1fr) auto !important; align-items: center !important; gap: 9px !important; font-size: 0.78rem !important; }
+    & .ve-dh-follow-up-targets .ve-sheet-item-art { width: 28px !important; height: 28px !important; }
+    & .ve-dh-follow-up-targets strong { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    & .ve-dh-follow-up-targets b { padding: 2px 9px !important; border: 1px solid currentColor !important; border-radius: 999px !important; font-size: 0.66rem !important; text-transform: uppercase !important; letter-spacing: 0.04em !important; }
+    & .ve-dh-follow-up-targets > li[data-hit="true"] b { color: #6fd0a0 !important; }
+    & .ve-dh-follow-up-targets > li[data-hit="false"] b { color: var(--ve-subtle) !important; }
+    & button.ve-dh-follow-up-button { width: 100% !important; min-height: 48px !important; border-color: color-mix(in srgb, var(--ve-character-accent) 72%, var(--ve-border)) !important; color: #fff !important; background: var(--ve-character-accent) !important; }
+    & button.ve-dh-follow-up-button:disabled { opacity: 0.6 !important; }
+    & .ve-dh-follow-up-note { margin: 0 !important; color: var(--ve-subtle) !important; font-size: 0.78rem !important; text-align: center !important; }
+  }
+  .ve-mobile-app[data-ve-style-authority][data-form-factor][data-theme="light"] .ve-dh-follow-up-targets > li[data-hit="true"] b { color: #1f7a52 !important; }
 
   /* ---- Roll result: the duality outcome takes the colour of Hope, Fear or a critical ---- */
   .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-roll-result-layer[data-roll-tone="hope"] .ve-roll-result-outcome { color: #e0b64f !important; }

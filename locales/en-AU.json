@@ -2990,6 +2990,15 @@
         "ActionUnavailable": "This Pathfinder Society action is unavailable."
       }
     },
+    "DAGGERHEART": {
+      "RequiresV14": "Daggerheart support requires Foundry v14 or later.",
+      "NativeEditorRequired": "Use the native Daggerheart sheet for this operation.",
+      "Unavailable": "This Daggerheart action is unavailable.",
+      "InvalidInput": "This Daggerheart action is invalid or has changed. Refresh and try again.",
+      "ValueChanged": "This value changed. Refresh and try again.",
+      "ItemMissing": "This item is no longer available.",
+      "NotEnoughStress": "Not enough unmarked Stress to recall this card."
+    },
     "ItemCreate": {
       "Button": "Create item",
       "PickTitle": "Create item",

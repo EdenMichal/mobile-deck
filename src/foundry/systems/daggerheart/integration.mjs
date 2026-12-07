@@ -1,0 +1,66 @@
+import { createActorDirectoryRecord, createActorViewRecord } from "./actor-view.mjs";
+import { daggerheartActorActions } from "./actor-actions.mjs";
+import { daggerheartActionMessages } from "./action-messages.mjs";
+import { createDaggerheartActionSessionGateway } from "./action-session-gateway.mjs";
+import { createDaggerheartBiographyGateway } from "./biography-gateway.mjs";
+import { createDaggerheartQuickbarGateway } from "./quickbar-gateway.mjs";
+import { createDaggerheartHotbarGateway } from "./hotbar-gateway.mjs";
+import { createActorEditorGateway } from "../../native-actor-editor-gateway.mjs";
+import { createFoundryTemplatePlacementGateway } from "../../native-template-placement-gateway.mjs";
+import { createNativeTokenPlacementGateway } from "../../native-token-placement-gateway.mjs";
+import { CommandError } from "../../command-support.mjs";
+import { localizeFoundry } from "../../localization.mjs";
+import { SYSTEM_ID } from "./system-data.mjs";
+
+/** Daggerheart (Foundryborne) integration: player characters only. Adversaries, companions,
+ * environments and parties stay with the native sheets, as does anything not built here yet. */
+const actorTypes = Object.freeze(["character"]);
+const unavailable = () => { throw new CommandError("CAPABILITY_UNAVAILABLE", localizeFoundry("VEMOBILE.DAGGERHEART.NativeEditorRequired", "Use the native Daggerheart sheet for this operation.")); };
+
+export const daggerheartIntegration = Object.freeze({
+  id: SYSTEM_ID,
+  assertCompatible(game) {
+    const generation = Number(game?.release?.generation ?? String(game?.version ?? "").split(".")[0]);
+    if (!Number.isInteger(generation) || generation < 14) throw new CommandError("UNSUPPORTED_CORE", localizeFoundry("VEMOBILE.DAGGERHEART.RequiresV14", "Daggerheart support requires Foundry v14 or later."));
+  },
+  actors: Object.freeze({
+    directory: createActorDirectoryRecord, view: createActorViewRecord,
+    references: () => [],
+    eligible(actor, user, { canObserve }) {
+      if (!actorTypes.includes(actor?.type)) return false;
+      return canObserve(actor, user);
+    },
+    // The chooser shows the level, and the class Item names the class and picks the theme.
+    directoryFieldsChanged(fields) { return fields.some(field => /^system\.levelData(?:\.|$)/u.test(field)); },
+    directoryItemChanged(item) { return item?.type === "class"; }
+  }),
+  actions: daggerheartActorActions,
+  messages: daggerheartActionMessages,
+  // Homebrew, automation and variant-rule settings all change what a character record says.
+  settingsInvalidation(key) {
+    return key.startsWith(`${SYSTEM_ID}.`) ? { domains: Object.freeze(["actors", "combat"]), refreshSelectedActor: true } : null;
+  },
+  initiativeDecimals: () => 0,
+  /** Daggerheart has no initiative and no turn order: the spotlight moves by choice, `combat.turn`
+   * is null until someone holds it, and the round only counts spotlight passes. */
+  combat: Object.freeze({
+    usesInitiative: false,
+    turnControls: "spotlight",
+    showsRound: false,
+    // combatant.system.isDefeated throws in 2.2.1 (it indexes a config function), so it is not read.
+    combatantFields: combatant => ({ spotlightRequested: combatant?.system?.spotlight?.requesting === true })
+  }),
+  services: Object.freeze({
+    actorEditor: options => createActorEditorGateway({ ...options, actorTypes }),
+    // Evasion, thresholds and armor are derived; there is no armor class editor or effect manager to host yet.
+    armorClass: () => Object.freeze({ open: unavailable }),
+    activeEffects: () => Object.freeze({ open: unavailable, select: unavailable, close() {} }),
+    actionSession: createDaggerheartActionSessionGateway,
+    biography: createDaggerheartBiographyGateway,
+    quickbar: createDaggerheartQuickbarGateway,
+    hotbar: createDaggerheartHotbarGateway,
+    // Native defaults: Daggerheart 2.2.1 places its templates through core Foundry.
+    templates: createFoundryTemplatePlacementGateway,
+    tokenPlacement: createNativeTokenPlacementGateway
+  })
+});

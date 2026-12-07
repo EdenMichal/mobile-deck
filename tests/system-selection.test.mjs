@@ -44,6 +44,7 @@ globalThis.document ??= { createElement: (tag) => new FakeElement(tag), createTe
 const { SYSTEM_INTEGRATIONS, selectSystemIntegration } = await import("../src/foundry/system-integration.mjs");
 const { dnd5eIntegration } = await import("../src/foundry/systems/dnd5e/integration.mjs");
 const { pf2eIntegration } = await import("../src/foundry/systems/pf2e/integration.mjs");
+const { daggerheartIntegration } = await import("../src/foundry/systems/daggerheart/integration.mjs");
 const { CHARACTER_SHEETS, characterSheetFor } = await import("../src/features/characters/system-sheets.mjs");
 const routed = await import("../src/features/characters/presenter.mjs");
 const dnd5ePresenter = await import("../src/features/characters/systems/dnd5e/presenter.mjs");
@@ -51,13 +52,14 @@ const { renderPf2eCharacters } = await import("../src/features/characters/system
 const { characterBackTab } = await import("../src/ui/ve-back-dispatcher.mjs");
 
 const scope = { listen() {}, own() {}, child() { return scope; }, dispose() {}, disposed: false };
-const unknownIds = ["daggerheart", "", "DND5E", "constructor", "toString", "__proto__", undefined, null, 5];
+const unknownIds = ["starfinder", "", "DND5E", "constructor", "toString", "__proto__", undefined, null, 5];
 
-test("the gateway side lists exactly the two supported systems", () => {
-  assert.deepEqual(SYSTEM_INTEGRATIONS.map((integration) => integration.id), ["dnd5e", "pf2e"]);
+test("the gateway side lists exactly the supported systems", () => {
+  assert.deepEqual(SYSTEM_INTEGRATIONS.map((integration) => integration.id), ["dnd5e", "pf2e", "daggerheart"]);
   assert.ok(Object.isFrozen(SYSTEM_INTEGRATIONS));
   assert.equal(selectSystemIntegration("dnd5e"), dnd5eIntegration);
   assert.equal(selectSystemIntegration("pf2e"), pf2eIntegration);
+  assert.equal(selectSystemIntegration("daggerheart"), daggerheartIntegration);
 });
 
 test("an unknown system is still refused with UNSUPPORTED_SYSTEM", () => {
@@ -69,7 +71,9 @@ test("an unknown system is still refused with UNSUPPORTED_SYSTEM", () => {
 });
 
 test("the feature side has one sheet for every supported system", () => {
-  assert.deepEqual(Object.keys(CHARACTER_SHEETS), SYSTEM_INTEGRATIONS.map((integration) => integration.id));
+  // Daggerheart's gateway side is in; its sheet follows, and until then its characters get the unsupported section.
+  assert.deepEqual(Object.keys(CHARACTER_SHEETS), SYSTEM_INTEGRATIONS.map((integration) => integration.id).filter((id) => id !== "daggerheart"));
+  assert.equal(characterSheetFor("daggerheart"), null);
   assert.ok(Object.isFrozen(CHARACTER_SHEETS) && Object.values(CHARACTER_SHEETS).every(Object.isFrozen));
   assert.equal(characterSheetFor("dnd5e").render, dnd5ePresenter.renderCharacters);
   assert.equal(characterSheetFor("pf2e").render, renderPf2eCharacters);

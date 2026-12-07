@@ -168,9 +168,9 @@ test("with no armor equipped the tracker says so instead of showing empty pips",
   assert.equal(all(screen, ".ve-character-header-vital").find((vital) => vital.dataset.vital === "armor").textContent, "Armor—");
 });
 
-test("a trait button rolls its trait and shows the result under the trait's name", async () => {
+test("the six traits are buttons that open the roll sheet", async () => {
   const actor = wren();
-  const { screen, calls, rolls } = sheet(actor, { execute: async () => ({ rollResult: { total: 14, description: { outcome: "With Hope", tone: "hope" } } }) });
+  const { screen, calls } = sheet(actor);
   const buttons = all(screen, ".ve-dh-trait");
   assert.deepEqual(buttons.map((button) => button.dataset.trait), ["agility", "strength", "finesse", "instinct", "presence", "knowledge"]);
   assert.ok(buttons.every((button) => !button.disabled));
@@ -178,14 +178,9 @@ test("a trait button rolls its trait and shows the result under the trait's name
   assert.equal(buttons[2].getAttribute("aria-label"), "Roll Finesse +1, raised this tier");
   assert.deepEqual(buttons.map((button) => all(button, ".ve-dh-trait-mark").length), [0, 0, 1, 0, 0, 0]);
   await fire(buttons[0], "click");
-  assert.deepEqual(calls, [{ name: ACTOR_COMMANDS.ROLL_ABILITY, payload: { actorSourceUuid: actor.sourceUuid, ability: "agility" } }]);
-  assert.deepEqual(rolls, [{ label: "Agility", total: 14, description: { outcome: "With Hope", tone: "hope" } }]);
-});
-
-test("a roll the player cancels in the system dialog shows nothing", async () => {
-  const { screen, rolls, notices } = sheet(wren(), { execute: async () => ({}) });
-  await fire(all(screen, ".ve-dh-trait")[1], "click");
-  assert.deepEqual([rolls, notices], [[], []]);
+  // Nothing is rolled until the roll sheet says so; tests/daggerheart-roll-sheet.test.mjs covers the sheet.
+  assert.equal(one(one(screen, ".ve-dh-roll-sheet"), "h3").textContent, "Agility");
+  assert.deepEqual(calls, []);
 });
 
 test("trait buttons are disabled without the capability, trait by trait", async () => {
@@ -247,34 +242,16 @@ test("the actions tab shows equipped weapons as cards and every action in play",
     [["bow", "bowAtk", "Attack"], ["card1", "trackAct", "Track"], ["f-hope", "holdAct", "Hold Them Off"], ["potion", "drinkAct", "Drink"]]);
 });
 
-test("action buttons are disabled while useItem is false, with one line that says why", async () => {
-  const noUse = () => wren((record) => { record.capabilities.useItem = false; });
-  const { screen, calls } = sheet(noUse(), { tab: "actions" });
+test("action buttons are disabled for a user who may not use items, on every tab", async () => {
+  const observer = () => wren((record) => { record.capabilities.useItem = false; });
+  const { screen, calls } = sheet(observer(), { tab: "actions" });
   const buttons = all(screen, ".ve-dh-action-button");
   assert.ok(buttons.length === 4 && buttons.every((button) => button.disabled));
-  assert.equal(one(screen, ".ve-dh-use-note").textContent, "Use actions from the Foundry sheet for now.");
   await fire(buttons[0], "click");
   assert.deepEqual(calls, []);
-  // The Features tab leaves the dead buttons out altogether.
-  assert.equal(all(sheet(noUse(), { tab: "features" }).screen, ".ve-dh-action-button").length, 0);
-});
-
-test("action buttons call USE_ITEM with the item and action once useItem is offered", async () => {
-  const actor = wren((record) => { record.capabilities.useItem = true; });
-  const { screen, calls } = sheet(actor, { tab: "actions" });
-  const buttons = all(screen, ".ve-dh-action-button");
-  assert.ok(buttons.every((button) => !button.disabled));
-  assert.equal(all(screen, ".ve-dh-use-note").length, 0);
-  await fire(buttons[0], "click");
-  await fire(buttons[3], "click");
-  assert.deepEqual(calls, [
-    { name: ACTOR_COMMANDS.USE_ITEM, payload: { actorSourceUuid: actor.sourceUuid, itemId: "bow", actionId: "bowAtk" } },
-    { name: ACTOR_COMMANDS.USE_ITEM, payload: { actorSourceUuid: actor.sourceUuid, itemId: "potion", actionId: "drinkAct" } }
-  ]);
+  assert.deepEqual(all(sheet(observer(), { tab: "features" }).screen, ".ve-dh-action-button").map((button) => [button.dataset.actionId, Boolean(button.disabled)]), [["holdAct", true]]);
   const listed = sheet(wren((record) => { record.capabilities.useItem = ["card1"]; }), { tab: "actions" });
   assert.deepEqual(all(listed.screen, ".ve-dh-action-button").map((button) => Boolean(button.disabled)), [true, false, true, true]);
-  const features = sheet(actor, { tab: "features" });
-  assert.deepEqual(all(features.screen, ".ve-dh-action-button").map((button) => button.dataset.actionId), ["holdAct"]);
 });
 
 test("the cards tab lists the loadout with its limit and the vault", () => {

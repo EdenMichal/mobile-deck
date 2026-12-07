@@ -21,6 +21,7 @@ import { actionsPanel, featuresPanel } from "./play-panels.mjs";
 import { cardsPanel, inventoryPanel } from "./collection-panels.mjs";
 import { biographyPanel } from "./biography-panel.mjs";
 import { emptyLine, t } from "./controls.mjs";
+import { attachDamageFollowUp } from "./damage-follow-up.mjs";
 
 const SCREEN_CLASS = "ve-character-screen ve-character-shared-shell ve-daggerheart-character-screen";
 const PANELS = Object.freeze({
@@ -205,8 +206,11 @@ function syncOverlays(shell, { state, commands, ownerScope, overlayHost, results
   if (previous && Object.keys(next).every((key) => previous[key] === next[key])) return;
   shell.overlayScope?.dispose();
   shell.overlayScope = ownerScope.child("daggerheart-character-overlays");
+  const sessionModal = resultsDeferred || sceneSession ? null : renderActionSessionModal(state.actionSession, commands, shell.overlayScope);
+  // The modal mounts its cards in a microtask, so the follow-up bar is listening before the gateway draws them.
+  if (sessionModal) attachDamageFollowUp(sessionModal, shell.actor, commands, shell.overlayScope);
   const overlays = resultsDeferred ? [] : [
-    sceneSession ? null : renderActionSessionModal(state.actionSession, commands, shell.overlayScope),
+    sessionModal,
     renderRollResultOverlay(state.rollResult, commands, shell.overlayScope),
     renderImageViewer(state.portraitImage, commands.closeCharacterPortrait, shell.overlayScope, { localize: commands.localize })
   ].filter(Boolean);

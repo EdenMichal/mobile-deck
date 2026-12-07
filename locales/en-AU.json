@@ -3076,7 +3076,8 @@
           "consumables": "Consumables"
         },
         "UseAction": "Use {action} ({item})",
-        "UseUnavailable": "Use actions from the Foundry sheet for now.",
+        "ActionNeedsScene": "{action} needs the scene. Use it from the Foundry sheet.",
+        "FoundrySheetOnly": "Foundry sheet only",
         "OpenSheet": "Open sheet",
         "OpenSheetFor": "Open the Foundry sheet for {name}",
         "Resource": "Resource",
@@ -3129,7 +3130,43 @@
           "faith": "Faith"
         },
         "BiographyBlank": "Nothing written yet.",
-        "BiographyUnavailable": "The rest of the biography is unavailable."
+        "BiographyUnavailable": "The rest of the biography is unavailable.",
+        "RollSheet": {
+          "Target": "Target",
+          "Yourself": "Yourself",
+          "InCombat": "In combat",
+          "NoTarget": "No target",
+          "AdvantageLabel": "Advantage or disadvantage",
+          "Advantage": "Advantage",
+          "Normal": "Normal",
+          "Disadvantage": "Disadvantage",
+          "Experiences": "Experiences",
+          "HopeEach": "1 Hope",
+          "HopeLeft": "Hope left after this: {value}",
+          "HopeShort": "Not enough Hope.",
+          "Reaction": "Reaction roll",
+          "ReactionHint": "Gains no Hope or Fear.",
+          "Cost": "Cost: {cost}",
+          "CostPart": "{count} {label}",
+          "UsesLeft": "Uses left: {count}",
+          "Roll": "Roll",
+          "Use": "Use"
+        },
+        "FollowUp": {
+          "Targets": "Targets",
+          "Hit": "Hit",
+          "Miss": "Miss",
+          "RollDamage": "Roll damage",
+          "RollHealing": "Roll healing",
+          "RollFailed": "That could not be rolled.",
+          "ApplyDamage": "Apply damage",
+          "ApplyHealing": "Apply healing",
+          "ApplyFailed": "That could not be applied.",
+          "DamageApplied": "Damage applied.",
+          "HealingApplied": "Healing applied.",
+          "GmAppliesDamage": "The GM applies the damage from the chat.",
+          "GmAppliesHealing": "The GM applies the healing from the chat."
+        }
       }
     },
     "ItemCreate": {

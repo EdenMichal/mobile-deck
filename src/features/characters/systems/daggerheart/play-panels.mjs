@@ -3,9 +3,10 @@
 import { icon, node } from "../../../../ui/dom.mjs";
 import { actionGroups, featureGroups } from "./sheet-model.mjs";
 import {
-  actionButtons, can, collectionSection, descriptionNode, emptyLine, factList, inlineActions, itemRow, openSheetButton,
-  sectionHeading, sheetCard, t, tagList, trackerNode, useUnavailableNote
+  collectionSection, descriptionNode, emptyLine, factList, inlineActions, itemRow, openSheetButton,
+  sectionHeading, sheetCard, t, tagList, trackerNode
 } from "./controls.mjs";
+import { actionButtons } from "./item-actions.mjs";
 
 const GROUP_LABELS = Object.freeze({
   armor: ["ActionGroups.armor", "Armor"],
@@ -55,7 +56,6 @@ export function actionsPanel(actor, commands, scope) {
   const weapons = (daggerheart.weapons ?? []).filter((weapon) => weapon.equipped);
   const groups = actionGroups(daggerheart).filter((group) => group.key !== "weapons");
   return node("div", { className: "ve-sheet-stack ve-dh-actions", children: [
-    useUnavailableNote(actor, commands),
     sheetCard(t(commands, "WeaponsTitle", "Weapons"), "fa-hand-fist", [weapons.length
       ? node("div", { className: "ve-dh-weapons", children: weapons.map((weapon) => weaponCard(weapon, actor, commands, scope)) })
       : emptyLine(t(commands, "NoWeaponEquipped", "No weapon equipped."))], { className: "ve-dh-weapons-card" }),
@@ -73,15 +73,13 @@ function featureRow(feature, actor, commands, scope) {
   const form = Object.hasOwn(FEATURE_FORMS, feature.form) ? t(commands, `Forms.${feature.form}`, FEATURE_FORMS[feature.form]) : feature.form ?? "";
   const multiclass = feature.multiclass ? t(commands, "Multiclass", "Multiclass") : "";
   const owner = { itemId: feature.id, name: feature.name, actions: feature.actions ?? [] };
-  // Actions are used from the Actions tab; they also appear here once the gateway offers them.
-  const usable = owner.actions.length && can(actor, "useItem", feature.id);
   return itemRow({
     id: feature.id, group: "feature", img: feature.img, name: feature.name, subtitle: [form, multiclass].filter(Boolean).join(" · "),
     trailing: trackerNode(feature.resource, commands),
     body: [
       tagList([form, multiclass]),
       descriptionNode(feature.description, commands),
-      inlineActions([...(usable ? actionButtons(owner, actor, commands, scope) : []), openSheetButton(feature, actor, commands, scope)])
+      inlineActions([...actionButtons(owner, actor, commands, scope), openSheetButton(feature, actor, commands, scope)])
     ]
   });
 }

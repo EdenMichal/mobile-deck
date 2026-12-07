@@ -6,6 +6,7 @@ import { SHEET_LAYOUT_STANDARD } from "../../sheet-layout.mjs";
 import { daggerheartOverviewSections, daggerheartStatsRailSections } from "./sheet-sections.mjs";
 import { RESOURCE_KEYS, pipTapValue, plainTextBlocks, resourcePips, resourceText, signed, thresholdBand, thresholdBandText } from "./sheet-model.mjs";
 import { can, current, emptyLine, issueCommand, number, shared, sheetCard, t } from "./controls.mjs";
+import { openRollSheet } from "./roll-sheet.mjs";
 
 const RESOURCE_ICONS = Object.freeze({ hitPoints: "fa-heart", stress: "fa-bolt", hope: "fa-sun", armor: "fa-shield-halved" });
 const RESOURCE_FALLBACKS = Object.freeze({ hitPoints: "Hit Points", stress: "Stress", hope: "Hope", armor: "Armor" });
@@ -80,7 +81,18 @@ export function defensesCard(actor, commands) {
   ], { className: "ve-dh-defenses-card" });
 }
 
-/** The six traits. A trait this user may roll is a button that rolls it; the others are shown disabled. */
+// The roll sheet for one trait: advantage, experiences and the reaction switch, then the result overlay.
+function openTraitRoll(trait, actor, commands, scope) {
+  return openRollSheet({
+    title: trait.label, mode: "roll", duality: true, reaction: true,
+    submit: async ({ advantage, experiences, reaction }) => {
+      const output = await commands.execute(ACTOR_COMMANDS.ROLL_ABILITY, { actorSourceUuid: actor.sourceUuid, ability: trait.key, advantage, experiences, reaction });
+      if (output?.rollResult && current(commands, actor, scope)) commands.showRollResult?.({ label: trait.label, ...output.rollResult });
+    }
+  }, actor, commands, scope);
+}
+
+/** The six traits. A trait this user may roll is a button that opens its roll sheet; the others are shown disabled. */
 export function traitsCard(actor, commands, scope) {
   const buttons = (actor.daggerheart?.traits ?? []).map((trait) => {
     const enabled = can(actor, "rollTrait", trait.key);
@@ -90,12 +102,7 @@ export function traitsCard(actor, commands, scope) {
       attrs: { type: "button", disabled: !enabled, title: trait.label,
         "aria-label": [enabled ? t(commands, "RollTrait", "Roll {trait} {modifier}", { trait: trait.label, modifier: signed(trait.value) }) : `${trait.label} ${signed(trait.value)}`, marked].filter(Boolean).join(", ") },
       dataset: { trait: trait.key },
-      on: { click: async (event) => {
-        const output = await issueCommand({ button: event.currentTarget, actor, command: ACTOR_COMMANDS.ROLL_ABILITY, payload: { ability: trait.key }, commands, scope,
-          failure: shared(commands, "VEMOBILE.Character.Presenter.FoundryCouldNotCompleteThatRoll", "Foundry could not complete that roll.") });
-        // The system's own roll dialog comes first; nothing is shown when the player closes it.
-        if (output?.rollResult && current(commands, actor, scope)) commands.showRollResult?.({ label: trait.label, ...output.rollResult });
-      } },
+      on: { click: (event) => { if (!event.currentTarget.disabled) openTraitRoll(trait, actor, commands, scope); } },
       children: [
         node("small", { text: trait.label }),
         node("strong", { text: signed(trait.value) }),

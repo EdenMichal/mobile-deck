@@ -1,5 +1,5 @@
-// The Daggerheart sheet's three small dialogs: gold, one biography section, and moving a vault
-// card into the loadout. They reuse the shared editor and confirm-card markup, belong to the
+// The Daggerheart sheet's small dialogs: gold, one biography section, and moving a vault card
+// into the loadout. The roll sheet (roll-sheet.mjs) mounts through the same layer. They reuse the shared editor and confirm-card markup, belong to the
 // retained sheet's scope (a redraw of the pane does not close them) and close with their Actor.
 import { icon, node } from "../../../../ui/dom.mjs";
 import { ACTOR_COMMANDS } from "../../../../kernel/command-names.mjs";
@@ -14,7 +14,7 @@ const BLOCK_TAGS = /^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|SECTION|TABLE|PRE|HR|FIGURE|
 let sequence = 0;
 
 /** Mount one dialog layer over the sheet. Back, Escape and a backdrop tap close it unless a save is running. */
-function mountLayer(commands, scope, name, className, build) {
+export function mountLayer(commands, scope, name, className, build) {
   const owner = commands.characterShellScope ?? scope;
   const host = commands.daggerheartLayerHost?.();
   if (!host || !owner || owner.disposed) return null;

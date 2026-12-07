@@ -152,26 +152,6 @@ export function trackerNode(resource, commands) {
   return node("div", { className: "ve-dh-tracker is-count", attrs: { "aria-label": `${label}: ${summary.text}` }, children: [dots, node("b", { text: summary.text })] });
 }
 
-/** One button per action. They are wired to USE_ITEM and stay disabled until the gateway offers it. */
-export function actionButtons(owner, actor, commands, scope) {
-  const enabled = can(actor, "useItem", owner.itemId);
-  return (owner.actions ?? []).map((action) => node("button", {
-    className: "ve-dh-action-button",
-    attrs: { type: "button", disabled: !enabled, "aria-label": t(commands, "UseAction", "Use {action} ({item})", { action: action.name, item: owner.name }) },
-    dataset: { itemId: owner.itemId, actionId: action.id, actionType: action.type ?? "" },
-    on: { click: (event) => issueCommand({
-      button: event.currentTarget, actor, command: ACTOR_COMMANDS.USE_ITEM, payload: { itemId: owner.itemId, actionId: action.id }, commands, scope,
-      failure: shared(commands, "VEMOBILE.Character.Errors.ItemUseFailed", "The item could not be used.")
-    }) },
-    children: [icon(action.type === "attack" ? "fa-burst" : "fa-play"), node("span", { text: action.name })]
-  }, scope));
-}
-
-/** The one line that explains why the action buttons are off. Nothing when they work. */
-export function useUnavailableNote(actor, commands) {
-  return can(actor, "useItem") ? null : node("p", { className: "ve-section-intro ve-dh-use-note", text: t(commands, "UseUnavailable", "Use actions from the Foundry sheet for now.") });
-}
-
 /** "Open sheet" for one item, when this user may open it. */
 export function openSheetButton(item, actor, commands, scope) {
   if (!can(actor, "openItemSheet")) return null;

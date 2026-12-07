@@ -3076,7 +3076,8 @@
           "consumables": "Расходники"
         },
         "UseAction": "Использовать: {action} ({item})",
-        "UseUnavailable": "Пока используйте действия в листе Foundry.",
+        "ActionNeedsScene": "Действию «{action}» нужна сцена. Используйте его в листе Foundry.",
+        "FoundrySheetOnly": "Только в листе Foundry",
         "OpenSheet": "Открыть лист",
         "OpenSheetFor": "Открыть лист Foundry: {name}",
         "Resource": "Ресурс",
@@ -3129,7 +3130,43 @@
           "faith": "Вера"
         },
         "BiographyBlank": "Пока ничего не написано.",
-        "BiographyUnavailable": "Остальная часть биографии недоступна."
+        "BiographyUnavailable": "Остальная часть биографии недоступна.",
+        "RollSheet": {
+          "Target": "Цель",
+          "Yourself": "Вы сами",
+          "InCombat": "В бою",
+          "NoTarget": "Без цели",
+          "AdvantageLabel": "Преимущество или помеха",
+          "Advantage": "Преимущество",
+          "Normal": "Обычный",
+          "Disadvantage": "Помеха",
+          "Experiences": "Опыт",
+          "HopeEach": "1 Надежда",
+          "HopeLeft": "Надежды останется: {value}",
+          "HopeShort": "Недостаточно Надежды.",
+          "Reaction": "Бросок реакции",
+          "ReactionHint": "Не даёт ни Надежды, ни Страха.",
+          "Cost": "Стоимость: {cost}",
+          "CostPart": "{count} {label}",
+          "UsesLeft": "Осталось использований: {count}",
+          "Roll": "Бросить",
+          "Use": "Использовать"
+        },
+        "FollowUp": {
+          "Targets": "Цели",
+          "Hit": "Попадание",
+          "Miss": "Промах",
+          "RollDamage": "Бросить урон",
+          "RollHealing": "Бросить исцеление",
+          "RollFailed": "Не удалось выполнить бросок.",
+          "ApplyDamage": "Применить урон",
+          "ApplyHealing": "Применить исцеление",
+          "ApplyFailed": "Не удалось применить.",
+          "DamageApplied": "Урон применён.",
+          "HealingApplied": "Исцеление применено.",
+          "GmAppliesDamage": "Урон применяет мастер из чата.",
+          "GmAppliesHealing": "Исцеление применяет мастер из чата."
+        }
       }
     },
     "ItemCreate": {

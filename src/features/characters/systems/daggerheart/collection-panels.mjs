@@ -9,6 +9,7 @@ import {
   sectionHeading, shared, t, tagList, trackerNode
 } from "./controls.mjs";
 import { openGoldEditor, openRecallSheet } from "./editors.mjs";
+import { actionButtons } from "./item-actions.mjs";
 
 // A control inside a row's summary must not also open or close the row.
 function held(handler) {
@@ -27,6 +28,8 @@ function cardRow(card, actor, commands, scope) {
       on: { click: (event) => issueCommand({ button: event.currentTarget, actor, command: ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD,
         payload: { itemId: card.id, inVault: true }, commands, scope, failure: t(commands, "MoveFailed", "{name} could not be moved.", { name: card.name }) }) },
       children: [icon("fa-box-archive"), node("span", { text: t(commands, "MoveToVault", "Move to vault") })] }, scope);
+  // A vault card is out of play: only a loadout card offers its actions.
+  const actions = card.inVault ? [] : actionButtons({ itemId: card.id, name: card.name, actions: card.actions ?? [] }, actor, commands, scope);
   return itemRow({
     id: card.id, group: "card", img: card.img, name: card.name,
     subtitle: [card.domainLabel, level, card.typeLabel].filter(Boolean).join(" · "),
@@ -37,7 +40,7 @@ function cardRow(card, actor, commands, scope) {
     body: [
       tagList([card.domainLabel, level, card.typeLabel, recall]),
       descriptionNode(card.description, commands),
-      inlineActions([move, openSheetButton(card, actor, commands, scope)])
+      inlineActions([...actions, move, openSheetButton(card, actor, commands, scope)])
     ]
   });
 }

@@ -1311,6 +1311,10 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
     showSystemPrompt(request, options) {
       return typeof frame?.showSystemPrompt === "function" ? frame.showSystemPrompt(request, options) : Promise.resolve(undefined);
     },
+    // The character the sheet shows, for a system control raised outside the sheet (an inline roll in chat).
+    selectedActorSourceUuid() {
+      return String(store.state.selectedActorSourceUuid ?? "");
+    },
     snapshot() {
       return store.state.snapshot ? structuredClone(store.state.snapshot) : null;
     }

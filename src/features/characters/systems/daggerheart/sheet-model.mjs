@@ -118,10 +118,12 @@ export function actionGroups(daggerheart) {
   })).filter((group) => group.items.length);
 }
 
-/** What moving a vault card into the loadout offers. A full loadout blocks it unless the card ignores the limit. */
-export function recallChoice(card, domainCards) {
+/** What moving a vault card into the loadout offers. A full loadout blocks it unless the card ignores
+ * the limit. `canPay` is false when marking the recall cost would go past the Stress maximum. */
+export function recallChoice(card, domainCards, stress = null) {
   const cost = Math.max(0, whole(card?.recallCost));
-  return { cost, blocked: Boolean(domainCards?.loadoutFull) && !card?.loadoutIgnore };
+  const canPay = !stress || cost === 0 || whole(stress.value) + cost <= whole(stress.max);
+  return { cost, blocked: Boolean(domainCards?.loadoutFull) && !card?.loadoutIgnore, canPay };
 }
 
 /** "2 / 5", or just the count when the world sets no loadout limit. */

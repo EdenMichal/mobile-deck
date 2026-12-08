@@ -5,7 +5,10 @@ import {
   TRAIT_KEYS, collectionValues, currencyDenominations, currencyTitle, formulaNumber, isCharacter, label, loadoutState, number,
   resourceState, text
 } from "./system-data.mjs";
-import { actionId, actionUnavailable } from "./action-facts.mjs";
+import { actionBlock, actionFacts, actionId, actionUnavailable } from "./action-facts.mjs";
+import { conditionChoices } from "./conditions.mjs";
+import { deathMoveAvailable, deathMoves, hasBlazeOfGlory, pendingRiskAmount } from "./death-move.mjs";
+import { restRecord } from "./rest.mjs";
 
 /**
  * The Daggerheart part of a selected character's record (`record.daggerheart`).
@@ -38,10 +41,16 @@ import { actionId, actionUnavailable } from "./action-facts.mjs";
  * @property {DaggerheartFeatureGroup[]} features     Always five groups in this order: class, subclass, ancestry, community, other.
  * @property {{ consumables: DaggerheartStack[], loot: DaggerheartStack[] }} inventory
  * @property {DaggerheartCondition[]} conditions      Status ids the actor has now (`actor.statuses`).
+ * @property {import("./conditions.mjs").DaggerheartConditionChoice[]} conditionChoices
+ *   Vulnerable, Hidden and Restrained, always in that order, with whether each is on and what locks it.
  * @property {DaggerheartEffect[]} effects            Every effect that applies to the actor, its Items' included.
  * @property {number} scars                Each scar lowers the Hope maximum by one.
- * @property {{ state: "" | "deathMove" | "unconscious" | "dead" | "defeated", allHitPointsMarked: boolean }} death
+ * @property {{ state: "" | "deathMove" | "unconscious" | "dead" | "defeated", allHitPointsMarked: boolean, moveAvailable: boolean,
+ *   moves: import("./death-move.mjs").DaggerheartDeathMove[], blazeOfGlory: boolean, riskToClear: number }} death
  *   The system stores no death-move field; `state` is the defeated status the actor carries, "" for none.
+ *   `moveAvailable`: every Hit Point is marked and no outcome is chosen yet. `moves` is always the three.
+ *   `riskToClear`: what a Risk It All on this client left to split between Hit Points and Stress, 0 otherwise.
+ * @property {import("./rest.mjs").DaggerheartRest | null} rest   The rest moves, or null when this character cannot rest from Mobile Deck.
  * @property {{ pronouns: string, age: string, faith: string }} biography   Header fields. The long text comes from the biography service.
  *
  * @typedef {object} DaggerheartTrait
@@ -104,8 +113,11 @@ import { actionId, actionUnavailable } from "./action-facts.mjs";
  * @property {string} name
  * @property {string} type        attack, damage, healing, effect, countdown, summon, macro, beastform or transform.
  * @property {boolean} unavailable  The action needs the scene or a native dialog (summon, transform, beastform):
- *                                  draw it disabled. Everything else about an action (its roll, cost, uses and
- *                                  targets) is read fresh when the player taps it, through the item menu read.
+ *                                  draw it disabled. Its roll, cost and targets are read fresh when the player
+ *                                  taps it, through the item menu read.
+ * @property {"" | "uses" | "hope" | "stress" | "hitPoints" | "armor" | "quantity"} blocked
+ *                                  Why it cannot be used now (actionBlock), "" when it can.
+ * @property {{ value: number, max: number } | null} uses   Uses spent of the maximum, null when unlimited.
  *
  * @typedef {object} DaggerheartWeapon
  * @property {string} id
@@ -311,7 +323,7 @@ function daggerheartRecord(actor, items) {
     community: community ? originRecord(community) : null,
     domains: [primary, multiclass].flatMap(item => stringList(item?.system?.domains)).map(domainRecord),
     weapons: items.filter(item => item.type === "weapon").map(weaponRecord(actor)).sort(byWeaponSlot),
-    armor: items.filter(item => item.type === "armor").map(armorRecord).sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.name.localeCompare(b.name)),
+    armor: items.filter(item => item.type === "armor").map(armorRecord(actor)).sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.name.localeCompare(b.name)),
     domainCards: {
       loadout: cards.filter(card => !card.inVault),
       vault: cards.filter(card => card.inVault),
@@ -326,16 +338,22 @@ function daggerheartRecord(actor, items) {
       items: features.filter(item => featureOrigin(item) === origin).map(featureRecord(actor))
     })),
     inventory: {
-      consumables: items.filter(item => item.type === "consumable").map(stackRecord).sort(byName),
-      loot: items.filter(item => item.type === "loot").map(stackRecord).sort(byName)
+      consumables: items.filter(item => item.type === "consumable").map(stackRecord(actor)).sort(byName),
+      loot: items.filter(item => item.type === "loot").map(stackRecord(actor)).sort(byName)
     },
     conditions: statuses.map(id => ({ id, label: label(`DAGGERHEART.CONFIG.Condition.${id}.name`, humanize(id)) })),
+    conditionChoices: conditionChoices(actor),
     effects: effectRecords(actor),
     scars: Math.max(0, Math.trunc(number(system.scars))),
     death: {
       state: DEFEATED_STATUSES.find(status => statuses.includes(status)) ?? "",
-      allHitPointsMarked: hitPoints.max > 0 && hitPoints.value >= hitPoints.max
+      allHitPointsMarked: hitPoints.max > 0 && hitPoints.value >= hitPoints.max,
+      moveAvailable: deathMoveAvailable(actor),
+      moves: deathMoves(),
+      blazeOfGlory: hasBlazeOfGlory(actor),
+      riskToClear: pendingRiskAmount(actor)
     },
+    rest: restRecord(actor),
     biography: Object.fromEntries(["pronouns", "age", "faith"].map(key => [key, text(system.biography?.characteristics?.[key])]))
   };
 }
@@ -390,11 +408,11 @@ const weaponRecord = actor => item => {
     damage: damageFormula(part?.value, actor),
     damageTypes: stringList(part?.type),
     tier: Math.max(1, Math.trunc(number(system.tier)) || 1),
-    actions: [attack, ...collectionValues(system.actions)].map(actionRecord).filter(action => action.id)
+    actions: [attack, ...collectionValues(system.actions)].map(actionRecord(item, actor)).filter(action => action.id)
   };
 };
 
-function armorRecord(item) {
+const armorRecord = actor => item => {
   const system = item.system ?? {};
   return {
     id: text(item.id), name: text(item.name), img: text(item.img),
@@ -403,9 +421,9 @@ function armorRecord(item) {
     score: Math.max(0, Math.trunc(number(system.armor?.max))),
     marks: Math.max(0, Math.trunc(number(system.armor?.current))),
     baseThresholds: { major: number(system.baseThresholds?.major), severe: number(system.baseThresholds?.severe) },
-    actions: collectionValues(system.actions).map(actionRecord).filter(action => action.id)
+    actions: collectionValues(system.actions).map(actionRecord(item, actor)).filter(action => action.id)
   };
-}
+};
 
 const cardRecord = actor => item => {
   const system = item.system ?? {};
@@ -420,7 +438,7 @@ const cardRecord = actor => item => {
     inVault: system.inVault === true,
     loadoutIgnore: system.loadoutIgnore === true,
     description: text(system.description),
-    actions: collectionValues(system.actions).map(actionRecord).filter(action => action.id),
+    actions: collectionValues(system.actions).map(actionRecord(item, actor)).filter(action => action.id),
     resource: trackerRecord(system.resource, actor)
   };
 };
@@ -433,26 +451,32 @@ const featureRecord = actor => item => {
     form: text(system.featureForm, "passive"),
     identifier: text(system.identifier),
     multiclass: system.multiclassOrigin === true,
-    actions: collectionValues(system.actions).map(actionRecord).filter(action => action.id),
+    actions: collectionValues(system.actions).map(actionRecord(item, actor)).filter(action => action.id),
     resource: trackerRecord(system.resource, actor)
   };
 };
 
-function stackRecord(item) {
+const stackRecord = actor => item => {
   const system = item.system ?? {};
   return {
     id: text(item.id), name: text(item.name), img: text(item.img),
     quantity: Math.max(0, Math.trunc(number(system.quantity))),
     description: text(system.description),
-    actions: collectionValues(system.actions).map(actionRecord).filter(action => action.id)
+    actions: collectionValues(system.actions).map(actionRecord(item, actor)).filter(action => action.id)
   };
-}
+};
 
 // Action names are stored text, except the system's own defaults, which are label keys.
-function actionRecord(action) {
+// `blocked` and `uses` follow the same rule the gateway checks when the action is used.
+const actionRecord = (item, actor) => action => {
   const name = text(action?.name);
-  return { id: actionId(action), name: name ? localizeFoundry(name, name) : "", type: text(action?.type), unavailable: actionUnavailable(action) };
-}
+  const facts = actionFacts(action, item, actor);
+  return {
+    id: actionId(action), name: name ? localizeFoundry(name, name) : "", type: text(action?.type), unavailable: actionUnavailable(action),
+    blocked: actionBlock(actor, item, facts),
+    uses: facts.uses ? { value: facts.uses.value, max: facts.uses.max } : null
+  };
+};
 
 function trackerRecord(resource, actor) {
   if (!resource || typeof resource !== "object") return null;

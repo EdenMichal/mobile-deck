@@ -2,9 +2,9 @@
  * consumable. The roll sheet's choices arrive in the payload and go to the system through a
  * dialog class of our own, so its roll dialog never opens. Costs are the system's to apply:
  * action.use settles `config.resourceUpdates` itself (data/action/baseAction.mjs:241). */
-import { actionFacts, resolveAction } from "./action-facts.mjs";
+import { actionBlock, actionFacts, resolveAction } from "./action-facts.mjs";
 import { applyOwnResources, assertHope, queuedResources, rollChoices } from "./roll-support.mjs";
-import { embeddedItem, fail, gmConnected, isCharacter, number, resourceState, rollAutomation, text, unavailable } from "./system-data.mjs";
+import { embeddedItem, fail, gmConnected, isCharacter, rollAutomation, text, unavailable } from "./system-data.mjs";
 import { resolveTarget } from "./target-candidates.mjs";
 
 const NO_CHOICES = Object.freeze({ advantage: null, experiences: Object.freeze([]) });
@@ -114,18 +114,12 @@ function systemSaysAffordable(action, config, game) {
 }
 
 // Refuse with a reason of our own before the system is called: its warning may not show on a phone.
+// The rule is actionBlock's, which the sheet also reads to draw a spent action disabled.
 function assertAffordable(actor, item, facts, experienceCount) {
-  if (facts.uses && facts.uses.value + 1 > facts.uses.max) fail("INVALID_STATE", "VEMOBILE.DAGGERHEART.NoUsesLeft", "This action has no uses left.");
-  const own = key => facts.costs.filter(cost => cost.key === key && !cost.item).reduce((sum, cost) => sum + cost.value, 0);
-  assertHope(actor, own("hope") + experienceCount);
-  for (const key of ["stress", "hitPoints", "armor"]) {
-    const cost = own(key);
-    if (!cost) continue;
-    const resource = resourceState(actor, key);
-    if (!resource || resource.value + cost > resource.max) cannotPay();
-  }
-  const quantity = facts.costs.filter(cost => cost.key === "quantity" && cost.item).reduce((sum, cost) => sum + cost.value, 0);
-  if (quantity && Math.trunc(number(item.system?.quantity)) < quantity) cannotPay();
+  const block = actionBlock(actor, item, facts, experienceCount);
+  if (block === "uses") fail("INVALID_STATE", "VEMOBILE.DAGGERHEART.NoUsesLeft", "This action has no uses left.");
+  if (block === "hope") assertHope(actor, Number.POSITIVE_INFINITY);
+  if (block) cannotPay();
 }
 
 // Who the action was aimed at, and whether a roll hit them.

@@ -24,6 +24,10 @@ export const ACTOR_COMMANDS = Object.freeze({
   SET_DAGGERHEART_ITEM_QUANTITY: "actor.set-daggerheart-item-quantity",
   ROLL_DAGGERHEART_DAMAGE: "actor.roll-daggerheart-damage",
   APPLY_DAGGERHEART_DAMAGE: "actor.apply-daggerheart-damage",
+  SET_DAGGERHEART_CONDITION: "actor.set-daggerheart-condition",
+  TAKE_DAGGERHEART_DEATH_MOVE: "actor.take-daggerheart-death-move",
+  SETTLE_DAGGERHEART_RISK: "actor.settle-daggerheart-risk",
+  TAKE_DAGGERHEART_REST: "actor.take-daggerheart-rest",
   ROLL_TOOL: "actor.roll-tool",
   ROLL_INITIATIVE: "actor.roll-initiative",
   ROLL_DEATH_SAVE: "actor.roll-death-save",
@@ -92,7 +96,10 @@ export const SHEET_GATED_COMMANDS = Object.freeze({
   daggerheart: Object.freeze({
     [ACTOR_COMMANDS.SET_DAGGERHEART_RESOURCE]: ANY_TAB,
     [ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD]: ANY_TAB,
-    [ACTOR_COMMANDS.SET_DAGGERHEART_ITEM_QUANTITY]: ANY_TAB
+    [ACTOR_COMMANDS.SET_DAGGERHEART_ITEM_QUANTITY]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_DAGGERHEART_CONDITION]: ANY_TAB,
+    [ACTOR_COMMANDS.TAKE_DAGGERHEART_DEATH_MOVE]: ANY_TAB,
+    [ACTOR_COMMANDS.SETTLE_DAGGERHEART_RISK]: ANY_TAB
   })
 });
 

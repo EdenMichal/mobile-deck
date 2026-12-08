@@ -13,15 +13,18 @@ const MAX_GOLD = 999999;
 const BLOCK_TAGS = /^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|SECTION|TABLE|PRE|HR|FIGURE|ASIDE)$/u;
 let sequence = 0;
 
-/** Mount one dialog layer over the sheet. Back, Escape and a backdrop tap close it unless a save is running. */
-export function mountLayer(commands, scope, name, className, build) {
+/** Mount one dialog layer over the sheet. Back, Escape and a backdrop tap close it unless a save is running.
+ * `stillValid(actor)` is asked again with each new record of the same Actor: the layer closes when it
+ * says no (the card it was opened for left the loadout). `host` mounts it somewhere other than the sheet. */
+export function mountLayer(commands, scope, name, className, build, { stillValid = null, host: hostOverride = null } = {}) {
   const owner = commands.characterShellScope ?? scope;
-  const host = commands.daggerheartLayerHost?.();
+  const host = hostOverride ?? commands.daggerheartLayerHost?.();
   if (!host || !owner || owner.disposed) return null;
   for (const closeOther of [...(commands.daggerheartLayers ?? [])]) closeOther();
   const layerScope = owner.child(`daggerheart-${name}`);
   const state = { pending: false };
   const close = () => { if (!layerScope.disposed) layerScope.dispose(); };
+  if (typeof stillValid === "function") close.stillValid = stillValid;
   const dismiss = () => { if (!state.pending) close(); };
   const layer = node("div", {
     className: `${className} ve-daggerheart-layer${host.classList?.contains("ve-character-screen") ? "" : " is-pane-scoped"}`,
@@ -222,8 +225,9 @@ export function openBiographyEditor(actor, section, label, fieldLabels, commands
  * cost" is the free move made at a rest or between sessions. A full loadout blocks both, with the reason. */
 export function openRecallSheet(card, actor, commands, scope) {
   const domainCards = actor.daggerheart?.domainCards ?? {};
-  const { cost, blocked } = recallChoice(card, domainCards);
+  const { cost, blocked, canPay } = recallChoice(card, domainCards, actor.daggerheart?.resources?.stress);
   const id = ++sequence;
+  const stillValid = (next) => (next.daggerheart?.domainCards?.vault ?? []).some((entry) => entry.id === card.id);
   return mountLayer(commands, scope, "recall", "ve-currency-editor-layer ve-item-delete-layer", ({ scope: sheetScope, state, close, dismiss }) => {
     const buttons = [];
     const move = async (payRecallCost) => {
@@ -246,7 +250,7 @@ export function openRecallSheet(card, actor, commands, scope) {
       children: [node("span", { text: shared(commands, "VEMOBILE.Scene.Template.Cancel", "Cancel") })] }, sheetScope);
     const free = node("button", { className: `ve-modal-button ${cost > 0 ? "is-secondary" : "is-primary"}`, attrs: { type: "button", disabled: blocked }, dataset: { recall: "free" }, on: { click: () => move(false) },
       children: [icon("fa-arrow-up"), node("span", { text: cost > 0 ? t(commands, "MoveWithoutCost", "Move without cost") : t(commands, "MoveToLoadout", "Move to loadout") })] }, sheetScope);
-    const recall = cost > 0 ? node("button", { className: "ve-modal-button is-primary", attrs: { type: "button", disabled: blocked }, dataset: { recall: "pay" }, on: { click: () => move(true) },
+    const recall = cost > 0 ? node("button", { className: "ve-modal-button is-primary", attrs: { type: "button", disabled: blocked || !canPay }, dataset: { recall: "pay" }, on: { click: () => { if (canPay) move(true); } },
       children: [icon("fa-bolt"), node("span", { text: t(commands, "RecallMarkStress", "Recall (mark {count} Stress)", { count: number(commands, cost) }) })] }, sheetScope) : null;
     buttons.push(...[cancel, free, recall].filter(Boolean));
     const line = blocked
@@ -259,10 +263,12 @@ export function openRecallSheet(card, actor, commands, scope) {
       children: [
         node("h3", { attrs: { id: `ve-dh-recall-title-${id}` }, text: t(commands, "MoveToLoadoutTitle", "Move {name} to your loadout?", { name: card.name }) }),
         node("p", { className: blocked ? "ve-dh-recall-blocked" : "", attrs: { id: `ve-dh-recall-body-${id}` }, text: line }),
+        cost > 0 && !canPay && !blocked ? node("p", { className: "ve-dh-recall-blocked", dataset: { recallStress: "short" },
+          text: t(commands, "RecallStressFull", "Not enough Stress to recall. Move it without cost at a rest.") }) : null,
         node("div", { className: "ve-modal-actions ve-dh-recall-actions", children: [recall, free, cancel] })
       ]
     });
     queueMicrotask(() => { if (!sheetScope.disposed) cancel.focus?.({ preventScroll: true }); });
     return sheet;
-  });
+  }, { stillValid });
 }

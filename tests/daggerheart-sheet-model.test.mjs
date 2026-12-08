@@ -109,11 +109,15 @@ test("actions group by source and count only what is in play", () => {
 });
 
 test("a full loadout blocks a recall unless the card ignores the limit", () => {
-  assert.deepEqual(recallChoice({ recallCost: 2 }, { loadoutFull: false }), { cost: 2, blocked: false });
-  assert.deepEqual(recallChoice({ recallCost: 2 }, { loadoutFull: true }), { cost: 2, blocked: true });
-  assert.deepEqual(recallChoice({ recallCost: 2, loadoutIgnore: true }, { loadoutFull: true }), { cost: 2, blocked: false });
-  assert.deepEqual(recallChoice({ recallCost: 0 }, {}), { cost: 0, blocked: false });
-  assert.deepEqual(recallChoice({ recallCost: -3 }, null), { cost: 0, blocked: false });
+  assert.deepEqual(recallChoice({ recallCost: 2 }, { loadoutFull: false }), { cost: 2, blocked: false, canPay: true });
+  assert.deepEqual(recallChoice({ recallCost: 2 }, { loadoutFull: true }), { cost: 2, blocked: true, canPay: true });
+  assert.deepEqual(recallChoice({ recallCost: 2, loadoutIgnore: true }, { loadoutFull: true }), { cost: 2, blocked: false, canPay: true });
+  assert.deepEqual(recallChoice({ recallCost: 0 }, {}), { cost: 0, blocked: false, canPay: true });
+  assert.deepEqual(recallChoice({ recallCost: -3 }, null), { cost: 0, blocked: false, canPay: true });
+  // Stress has to take the whole cost.
+  assert.equal(recallChoice({ recallCost: 2 }, {}, { value: 4, max: 6 }).canPay, true);
+  assert.equal(recallChoice({ recallCost: 2 }, {}, { value: 5, max: 6 }).canPay, false);
+  assert.equal(recallChoice({ recallCost: 0 }, {}, { value: 6, max: 6 }).canPay, true);
 });
 
 test("the loadout count shows its limit when the world sets one", () => {

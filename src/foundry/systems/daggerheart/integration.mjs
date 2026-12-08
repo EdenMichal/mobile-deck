@@ -6,6 +6,8 @@ import { createDaggerheartBiographyGateway } from "./biography-gateway.mjs";
 import { createDaggerheartQuickbarGateway } from "./quickbar-gateway.mjs";
 import { createDaggerheartHotbarGateway } from "./hotbar-gateway.mjs";
 import { createDaggerheartQueryGateway } from "./user-queries.mjs";
+import { createDaggerheartChatGuards } from "./chat-guards.mjs";
+import { createDaggerheartPartyRest } from "./party-rest.mjs";
 import { tableClientSettingChanged, tableSnapshot } from "./table-state.mjs";
 import { createActorEditorGateway } from "../../native-actor-editor-gateway.mjs";
 import { createFoundryTemplatePlacementGateway } from "../../native-template-placement-gateway.mjs";
@@ -85,6 +87,10 @@ export const daggerheartIntegration = Object.freeze({
     templates: createFoundryTemplatePlacementGateway,
     tokenPlacement: createNativeTokenPlacementGateway,
     // The armor and reaction prompts, in place of the system's dialogs while Mobile Deck shows.
-    userQueries: createDaggerheartQueryGateway
+    userQueries: createDaggerheartQueryGateway,
+    // Inline rolls and target rows in chat, journals and sheets, which reach for the canvas when touched.
+    chatGuards: createDaggerheartChatGuards,
+    // A GM's party rest, as Mobile Deck's rest prompt for a character this player owns.
+    partyRest: createDaggerheartPartyRest
   })
 });

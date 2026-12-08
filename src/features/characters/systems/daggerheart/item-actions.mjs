@@ -4,8 +4,14 @@
 import { icon, node } from "../../../../ui/dom.mjs";
 import { ACTOR_COMMANDS } from "../../../../kernel/command-names.mjs";
 import { characterErrorMessage, notifyCharacter } from "../../notifications.mjs";
-import { can, current, shared, t } from "./controls.mjs";
+import { can, current, number, shared, t } from "./controls.mjs";
 import { openRollSheet } from "./roll-sheet.mjs";
+import { actionGroups } from "./sheet-model.mjs";
+
+/** The item is still in play (an equipped weapon, a loadout card, a feature, a consumable) and still has this action. */
+export function actionInPlay(actor, itemId, actionId) {
+  return actionGroups(actor?.daggerheart).some((group) => group.items.some((item) => item.itemId === itemId && item.actions.some((entry) => entry.id === actionId)));
+}
 
 const useFailed = (commands) => shared(commands, "VEMOBILE.Character.Errors.ItemUseFailed", "The item could not be used.");
 
@@ -48,6 +54,7 @@ async function useAction(owner, action, actor, commands, scope, button) {
     openRollSheet({
       title, mode: facts.roll ? "roll" : "use", duality: facts.roll === "duality", advantage: facts.advantage ?? 0,
       targets: facts.targeted ? menu.targets ?? [] : null, costs: facts.costs, uses: facts.uses, failure: useFailed(commands),
+      stillValid: (next) => actionInPlay(next, owner.itemId, action.id),
       submit: (choices) => runAction({ ...base, choices })
     }, actor, commands, scope);
     return;
@@ -63,23 +70,41 @@ async function useAction(owner, action, actor, commands, scope, button) {
   }
 }
 
-/** One button per action. An action that needs the scene is drawn disabled and says so. */
+// Why a spent or unaffordable action is disabled, by the record's `blocked` reason.
+function blockedText(commands, reason) {
+  switch (reason) {
+    case "uses": return t(commands, "Blocked.uses", "No uses left");
+    case "hope": return t(commands, "Blocked.hope", "Not enough Hope");
+    case "stress": return t(commands, "Blocked.stress", "Not enough Stress");
+    case "hitPoints": return t(commands, "Blocked.hitPoints", "Not enough Hit Points");
+    case "armor": return t(commands, "Blocked.armor", "No Armor Slots left");
+    case "quantity": return t(commands, "Blocked.quantity", "None left");
+    default: return "";
+  }
+}
+
+/** One button per action. An action that needs the scene is drawn disabled and says so, and so is
+ * one that is spent or cannot be paid now. An action with limited uses shows how many are left. */
 export function actionButtons(owner, actor, commands, scope) {
   const allowed = can(actor, "useItem", owner.itemId);
   return (owner.actions ?? []).map((action) => {
-    const blocked = action.unavailable === true;
-    const label = blocked
+    const unavailable = action.unavailable === true;
+    const reason = unavailable ? "" : blockedText(commands, action.blocked);
+    const left = action.uses ? Math.max(0, Number(action.uses.max) - Number(action.uses.value)) : null;
+    const note = unavailable ? t(commands, "FoundrySheetOnly", "Foundry sheet only")
+      : reason || (left === null ? "" : t(commands, "UsesLeft", "{count} left", { count: number(commands, left) }));
+    const label = unavailable
       ? t(commands, "ActionNeedsScene", "{action} needs the scene. Use it from the Foundry sheet.", { action: action.name })
       : t(commands, "UseAction", "Use {action} ({item})", { action: action.name, item: owner.name });
     return node("button", {
-      className: `ve-dh-action-button${blocked ? " is-unavailable" : ""}`,
-      attrs: { type: "button", disabled: !allowed || blocked, "aria-label": label },
-      dataset: { itemId: owner.itemId, actionId: action.id, actionType: action.type ?? "", unavailable: String(blocked) },
+      className: `ve-dh-action-button${unavailable ? " is-unavailable" : ""}${reason ? " is-blocked" : ""}`,
+      attrs: { type: "button", disabled: !allowed || unavailable || Boolean(reason), "aria-label": reason ? `${label}. ${reason}` : label },
+      dataset: { itemId: owner.itemId, actionId: action.id, actionType: action.type ?? "", unavailable: String(unavailable), blocked: reason ? action.blocked : "" },
       on: { click: (event) => useAction(owner, action, actor, commands, scope, event.currentTarget) },
       children: [
-        icon(blocked ? "fa-ban" : action.type === "attack" ? "fa-burst" : "fa-play"),
+        icon(unavailable || reason ? "fa-ban" : action.type === "attack" ? "fa-burst" : "fa-play"),
         node("span", { text: action.name }),
-        blocked ? node("small", { text: t(commands, "FoundrySheetOnly", "Foundry sheet only") }) : null
+        note ? node("small", { text: note }) : null
       ]
     }, scope);
   });

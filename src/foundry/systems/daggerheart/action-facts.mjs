@@ -1,7 +1,7 @@
 /** What Mobile Deck needs to know about one Daggerheart action before it is used: whether it rolls,
  * what it costs, how many uses are left and whether it takes a target. Read from prepared action
  * data (Foundryborne 2.2.1, module/data/action/baseAction.mjs and module/data/fields/action/*.mjs). */
-import { collectionValues, fail, formulaNumber, invalid, label, number, text } from "./system-data.mjs";
+import { collectionValues, fail, formulaNumber, invalid, label, number, resourceState, text } from "./system-data.mjs";
 
 // These open a token preview or a native picker and need the scene (summonField, transformField, beastformField).
 const UNAVAILABLE_TYPES = Object.freeze(["summon", "transform", "beastform"]);
@@ -71,4 +71,25 @@ export function actionFacts(action, item, actor) {
     costs: Object.freeze(costs),
     uses: max === null ? null : Object.freeze({ value: Math.max(0, Math.trunc(number(action.uses.value))), max })
   });
+}
+
+/** Why the action cannot be used now, or "" when it can. Checked in this order: uses, then the
+ * actor's own Hope, Stress, Hit Points and armor costs, then the item's quantity. `extraHope` is
+ * Hope spent on top of the cost (experiences on a roll); the sheet passes none. Item trackers
+ * (`resource` costs) are left to the system's own check. */
+export function actionBlock(actor, item, facts, extraHope = 0) {
+  if (facts?.uses && facts.uses.value + 1 > facts.uses.max) return "uses";
+  const costs = facts?.costs ?? [];
+  const own = key => costs.filter(cost => cost.key === key && !cost.item).reduce((sum, cost) => sum + cost.value, 0);
+  const hope = own("hope") + Math.max(0, Math.trunc(number(extraHope)));
+  if (hope > 0 && (resourceState(actor, "hope")?.value ?? 0) < hope) return "hope";
+  for (const key of ["stress", "hitPoints", "armor"]) {
+    const cost = own(key);
+    if (!cost) continue;
+    const resource = resourceState(actor, key);
+    if (!resource || resource.value + cost > resource.max) return key;
+  }
+  const quantity = costs.filter(cost => cost.key === "quantity" && cost.item).reduce((sum, cost) => sum + cost.value, 0);
+  if (quantity && Math.trunc(number(item?.system?.quantity)) < quantity) return "quantity";
+  return "";
 }

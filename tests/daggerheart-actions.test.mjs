@@ -28,7 +28,8 @@ const refuses = (code, message) => error => {
 test("the handler table is exactly the commands Daggerheart runs", () => {
   assert.deepEqual(Object.keys(handlers).sort(), [
     ACTOR_COMMANDS.ROLL_ABILITY, ACTOR_COMMANDS.USE_ITEM, ACTOR_COMMANDS.ROLL_DAGGERHEART_DAMAGE, ACTOR_COMMANDS.APPLY_DAGGERHEART_DAMAGE,
-    ACTOR_COMMANDS.SET_DAGGERHEART_RESOURCE, ACTOR_COMMANDS.SET_ITEM_EQUIPPED,
+    ACTOR_COMMANDS.SET_DAGGERHEART_RESOURCE, ACTOR_COMMANDS.SET_DAGGERHEART_CONDITION, ACTOR_COMMANDS.SET_ITEM_EQUIPPED,
+    ACTOR_COMMANDS.TAKE_DAGGERHEART_DEATH_MOVE, ACTOR_COMMANDS.SETTLE_DAGGERHEART_RISK, ACTOR_COMMANDS.TAKE_DAGGERHEART_REST,
     ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD, ACTOR_COMMANDS.SET_DAGGERHEART_ITEM_QUANTITY, ACTOR_COMMANDS.DELETE_ITEM,
     ACTOR_COMMANDS.OPEN_ITEM_SHEET, ACTOR_COMMANDS.UPDATE_CURRENCY, ACTOR_COMMANDS.UPDATE_BIOGRAPHY_SECTION
   ].sort());
@@ -46,8 +47,10 @@ test("capabilities say what the sheet may offer an owner, and nothing to anyone 
     owner: true, rollTrait: ["agility", "strength", "finesse", "instinct", "presence", "knowledge"],
     useItem: true, editHitPoints: false, editExperience: false,
     editResources: true, editArmorMarks: true, equipItem: true, moveDomainCard: true, editQuantity: true, deleteItem: true,
-    openItemSheet: true, currency: true, editBiography: true, editExperiences: false, nativeEditor: true, rest: false
+    openItemSheet: true, currency: true, editBiography: true, editExperiences: false, nativeEditor: true, toggleCondition: false, deathMove: true, rest: false
   });
+  actor.toggleStatusEffect = async () => true;
+  assert.equal(actions.capabilitiesForActor(actor, game.user).toggleCondition, true);
   actor.testUserPermission = () => false;
   const observer = actions.capabilitiesForActor(actor, game.user);
   assert.deepEqual(Object.entries(observer).filter(([, value]) => value === true || (Array.isArray(value) && value.length)), []);
@@ -327,4 +330,22 @@ test("result fields pass each handler's outcome to the renderer and nothing else
     { itemId: "card3", inVault: false, stressMarked: 2 });
   assert.deepEqual(actions.resultFields(ACTOR_COMMANDS.ROLL_ABILITY, { message: { id: "msg9" } }), {});
   assert.deepEqual(actions.resultFields(ACTOR_COMMANDS.OPEN_ITEM_SHEET, null), {});
+});
+
+test("actionBlock gives the first reason an action cannot be used, in the gateway's order", async () => {
+  const { actionBlock } = await import("../src/foundry/systems/daggerheart/action-facts.mjs");
+  const { actor } = setup();
+  const potion = actor.items.get("potion");
+  const facts = (costs, uses = null) => ({ costs, uses });
+  const cost = (key, value, item = false) => ({ key, label: key, value, item });
+  assert.equal(actionBlock(actor, potion, facts([])), "");
+  assert.equal(actionBlock(actor, potion, facts([], { value: 2, max: 2 })), "uses");
+  assert.equal(actionBlock(actor, potion, facts([cost("hope", 4), cost("stress", 9)], { value: 2, max: 2 })), "uses", "uses come first");
+  assert.equal(actionBlock(actor, potion, facts([cost("hope", 3)])), "");
+  assert.equal(actionBlock(actor, potion, facts([cost("hope", 3)]), 1), "hope", "experiences count when the gateway passes them");
+  assert.equal(actionBlock(actor, potion, facts([cost("hitPoints", 5)])), "hitPoints");
+  assert.equal(actionBlock(actor, potion, facts([cost("armor", 3)])), "armor");
+  assert.equal(actionBlock(actor, potion, facts([cost("quantity", 4, true)])), "quantity");
+  assert.equal(actionBlock(actor, potion, facts([cost("quantity", 3, true)])), "");
+  assert.equal(actionBlock(actor, potion, facts([cost("hope", 9, true)])), "", "an item's own cost is not the actor's Hope");
 });

@@ -66,6 +66,13 @@ export function renderDaggerheartCharacters({ state, commands, scope, overlayHos
     for (const close of [...shell.layers]) close();
   }
   shell.actorSourceUuid = actor.sourceUuid ?? "";
+  // A dialog opened for something that has since gone (a card moved to the vault) closes with it.
+  if (shell.actor && shell.actor !== actor) {
+    for (const close of [...shell.layers]) {
+      try { if (typeof close.stillValid === "function" && !close.stillValid(actor)) close(); }
+      catch (error) { console.error("Mobile Deck | Could not check a Daggerheart dialog", error); }
+    }
+  }
   shell.actor = actor;
   shell.lastState = state;
   shell.lastCommands = suppliedCommands;

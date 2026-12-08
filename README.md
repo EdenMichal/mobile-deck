@@ -133,12 +133,15 @@ The actor chooser lists player characters. Mobile Deck doesn't cover PF2e charac
 - When the GM applies damage to you, your phone asks whether to mark armor slots or spend Stress, and says what you'll mark. If you don't answer within 27 seconds it takes the damage as it stands, so the GM isn't left waiting.
 - Answer a reaction roll the GM asks for, with experiences and advantage.
 - See Fear and the countdowns on the Combat tab. If your world hides Fear from players, it stays hidden.
+- Take a short or long rest. Pick your moves, what they do and who they're for, then see what the rest cleared. When the GM starts a party rest, the same sheet opens on your phone.
+- Make a death move when your last Hit Point is marked: Avoid Death, Risk It All or Blaze of Glory. Scars lower your Hope, and the journey ends when the last Hope slot is crossed out, as the rulebook says.
+- Turn Vulnerable, Hidden and Restrained on and off. Vulnerable from full Stress is marked as such.
 
-Damage follows your world's rules for who applies it. By default that's the GM, and the card says so.
+Damage follows your world's rules for who applies it. By default that's the GM, and the card says so. Healing you aim at someone else is left for the GM too.
 
 ### Not in the beta yet
 
-Rests, downtime and death moves still need the standard sheet, and so do character creation and levelling up. Conditions can't be toggled from the phone yet. Party inventory, beastform and companions aren't covered. Fear and countdowns are read-only, so the GM changes them from the desktop.
+Character creation and levelling up still need the standard sheet. Party inventory, beastform and companions aren't covered, and you can't add Daggerheart traits or actions to the Character Quickbar yet. Fear and countdowns are read-only, so the GM changes them from the desktop.
 
 ## Controls and shortcuts
 

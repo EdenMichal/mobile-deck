@@ -556,17 +556,19 @@ function actorTier(system, level) {
   return level <= 1 ? 1 : level <= 4 ? 2 : level <= 7 ? 3 : 4;
 }
 
-// Collect folder names from the root folder down to the actor's own folder.
+// The actor's folders from the root down, in the shape the chooser builds its tree from.
 function folderPath(actor) {
-  const names = [];
+  const path = [];
   const seen = new Set();
   let folder = actor?.folder ?? null;
   while (folder && !seen.has(folder)) {
     seen.add(folder);
-    if (folder.name) names.unshift(text(folder.name));
+    const id = text(folder.id);
+    if (!id) break;
+    path.unshift({ id, name: text(folder.name, localizeFoundry("VEMOBILE.Character.ActorView.UnnamedFolder", "Unnamed folder")), sort: number(folder.sort) });
     folder = folder.folder ?? null;
   }
-  return names;
+  return path;
 }
 
 const plainObject = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};

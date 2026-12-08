@@ -106,7 +106,7 @@ export function fakeHomebrew(overrides = {}) {
 export function fakeCharacter({ log = [], system = {}, items = ITEMS } = {}) {
   const actor = makeDocument({
     id: "hero", uuid: "Actor.hero", documentName: "Actor", name: "Wren", img: "wren.webp", type: "character", sort: 100,
-    folder: { name: "Heroes", folder: { name: "Party", folder: null } },
+    folder: { id: "f-heroes", name: "Heroes", sort: 2, folder: { id: "f-party", name: "Party", sort: 1, folder: null } },
     statuses: new Set(["vulnerable"]),
     effects: new FakeCollection(),
     testUserPermission: () => true

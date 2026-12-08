@@ -27,10 +27,24 @@ test("the directory record carries the shared chooser fields", () => {
   assert.deepEqual(actors.directory(actor), {
     id: "hero", sourceUuid: "Actor.hero", name: "Wren", img: "wren.webp", type: "character",
     themeClassKey: "daggerheart-ranger", themeClassKeys: ["daggerheart-ranger"],
-    sort: 100, folderPath: ["Party", "Heroes"],
+    // Folders as { id, name, sort }: the chooser keys its tree on the id and sorts on the rest.
+    sort: 100, folderPath: [{ id: "f-party", name: "Party", sort: 1 }, { id: "f-heroes", name: "Heroes", sort: 2 }],
     header: { customImage: "", labels: { level: "Level" } },
     level: 2, classes: [{ id: "class1", name: "Ranger", levels: 2 }], npc: null
   });
+});
+
+test("the chooser builds its folder tree from the directory record", async () => {
+  const { buildCharacterMenuTree } = await import("../src/features/characters/character-menu.mjs");
+  const actor = fakeCharacter();
+  globalThis.game = fakeGame({ actors: [actor] });
+  const tree = buildCharacterMenuTree([actors.directory(actor), { ...actors.directory(actor), id: "loose", folderPath: [] }]);
+  const party = tree.folders.get("f-party");
+  assert.deepEqual([tree.actors.map(entry => entry.id), party.folder.name, [...party.folders.keys()], party.folders.get("f-heroes").actors.map(entry => entry.id)],
+    [["loose"], "Party", ["f-heroes"], ["hero"]]);
+  // A folder with no id cannot be keyed, so the path stops there.
+  actor.folder = { name: "Nameless", folder: null };
+  assert.deepEqual(actors.directory(actor).folderPath, []);
 });
 
 test("a homebrew class and a character with no class both take the neutral theme", () => {

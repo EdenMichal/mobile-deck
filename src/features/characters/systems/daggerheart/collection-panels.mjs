@@ -10,6 +10,7 @@ import {
 } from "./controls.mjs";
 import { openGoldEditor, openRecallSheet } from "./editors.mjs";
 import { actionButtons } from "./item-actions.mjs";
+import { partyEntryRow, partyGate, sendToPartyButton } from "./party-panel.mjs";
 
 // A control inside a row's summary must not also open or close the row.
 function held(handler) {
@@ -104,11 +105,13 @@ function deleteButton(item, quantity, actor, commands, scope) {
   }, scope);
 }
 
-function itemActions(item, quantity, actor, commands, scope) {
-  return inlineActions([openSheetButton(item, actor, commands, scope), deleteButton(item, quantity, actor, commands, scope)]);
+// Open sheet, Send to party (when this character can move things) and Delete.
+function itemActions(item, quantity, actor, commands, scope, gate = null, type = "") {
+  const send = gate ? sendToPartyButton({ id: item.id, name: item.name, type, quantity, equipped: item.equipped === true }, actor, commands, scope, gate) : null;
+  return inlineActions([openSheetButton(item, actor, commands, scope), send, deleteButton(item, quantity, actor, commands, scope)]);
 }
 
-function weaponRow(weapon, actor, commands, scope) {
+function weaponRow(weapon, actor, commands, scope, gate = null) {
   const slot = weapon.secondary ? t(commands, "SecondaryWeapon", "Secondary") : t(commands, "PrimaryWeapon", "Primary");
   return itemRow({
     id: weapon.id, group: "weapon", img: weapon.img, name: weapon.name, className: weapon.equipped ? "is-equipped" : "",
@@ -121,12 +124,12 @@ function weaponRow(weapon, actor, commands, scope) {
         [t(commands, "WeaponRange", "Range"), weapon.rangeLabel],
         [t(commands, "WeaponDamage", "Damage"), weapon.damage]
       ]),
-      itemActions(weapon, 1, actor, commands, scope)
+      itemActions(weapon, 1, actor, commands, scope, gate, "weapon")
     ]
   });
 }
 
-function armorRow(armor, actor, commands, scope) {
+function armorRow(armor, actor, commands, scope, gate = null) {
   const thresholds = `${number(commands, armor.baseThresholds?.major)} / ${number(commands, armor.baseThresholds?.severe)}`;
   return itemRow({
     id: armor.id, group: "armor", img: armor.img, name: armor.name, className: armor.equipped ? "is-equipped" : "",
@@ -139,16 +142,16 @@ function armorRow(armor, actor, commands, scope) {
         [t(commands, "ArmorMarks", "Marked slots"), `${number(commands, armor.marks)} / ${number(commands, armor.score)}`],
         [t(commands, "BaseThresholds", "Base thresholds"), thresholds]
       ]),
-      itemActions(armor, 1, actor, commands, scope)
+      itemActions(armor, 1, actor, commands, scope, gate, "armor")
     ]
   });
 }
 
-function stackRow(stack, group, actor, commands, scope) {
+function stackRow(stack, group, actor, commands, scope, gate = null) {
   return itemRow({
     id: stack.id, group, img: stack.img, name: stack.name,
     trailing: quantityStepper(stack, actor, commands, scope),
-    body: [descriptionNode(stack.description, commands), itemActions(stack, stack.quantity, actor, commands, scope)]
+    body: [descriptionNode(stack.description, commands), itemActions(stack, stack.quantity, actor, commands, scope, gate, group)]
   });
 }
 
@@ -172,15 +175,20 @@ export function goldStrip(actor, commands, scope) {
 
 export function inventoryPanel(actor, commands, scope) {
   const daggerheart = actor.daggerheart ?? {};
+  // Send to party on each row, while this character can move things; disabled while that needs a GM who is not online.
+  const gate = partyGate(actor, commands, scope);
   const groups = [
-    ["weapons", t(commands, "WeaponsTitle", "Weapons"), (daggerheart.weapons ?? []).map((weapon) => weaponRow(weapon, actor, commands, scope))],
-    ["armor", t(commands, "ArmorTitle", "Armor"), (daggerheart.armor ?? []).map((armor) => armorRow(armor, actor, commands, scope))],
-    ["consumables", t(commands, "ConsumablesTitle", "Consumables"), (daggerheart.inventory?.consumables ?? []).map((stack) => stackRow(stack, "consumable", actor, commands, scope))],
-    ["loot", t(commands, "LootTitle", "Loot"), (daggerheart.inventory?.loot ?? []).map((stack) => stackRow(stack, "loot", actor, commands, scope))]
+    ["weapons", t(commands, "WeaponsTitle", "Weapons"), (daggerheart.weapons ?? []).map((weapon) => weaponRow(weapon, actor, commands, scope, gate))],
+    ["armor", t(commands, "ArmorTitle", "Armor"), (daggerheart.armor ?? []).map((armor) => armorRow(armor, actor, commands, scope, gate))],
+    ["consumables", t(commands, "ConsumablesTitle", "Consumables"), (daggerheart.inventory?.consumables ?? []).map((stack) => stackRow(stack, "consumable", actor, commands, scope, gate))],
+    ["loot", t(commands, "LootTitle", "Loot"), (daggerheart.inventory?.loot ?? []).map((stack) => stackRow(stack, "loot", actor, commands, scope, gate))]
   ].filter(([, , rows]) => rows.length);
+  gate?.start();
   return node("div", { className: "ve-sheet-stack ve-dh-inventory", children: [
     node("section", { className: "ve-sheet-card ve-sheet-collection ve-dh-inventory-card", children: [
       sectionHeading(shared(commands, "VEMOBILE.Character.Tabs.Inventory", "Inventory"), "fa-box-open"),
+      partyEntryRow(actor, commands, scope, "inventory"),
+      gate?.notice ?? null,
       goldStrip(actor, commands, scope),
       groups.length
         ? node("div", { className: "ve-sheet-collection-body", children: groups.map(([key, label, rows]) => collectionSection(`inventory-${key}`, label, number(commands, rows.length), rows)) })

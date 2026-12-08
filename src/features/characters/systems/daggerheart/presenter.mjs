@@ -13,13 +13,14 @@ import {
   arrangeCharacterSheetShell, characterSheetLayout, sheetPageForLayout, sheetTabsForLayout, SHEET_LAYOUT_STANDARD, SHEET_LAYOUT_WIDE,
   watchCharacterSheetLayout
 } from "../../sheet-layout.mjs";
-import { DAGGERHEART_TABS, presentationTab } from "./sheet-model.mjs";
+import { DAGGERHEART_TABS, presentationTab, selectedSheetTab } from "./sheet-model.mjs";
 import { daggerheartRailPages, daggerheartRailTabs } from "./sheet-sections.mjs";
 import { characterSelector, setupNotice } from "./header.mjs";
 import { overviewPanel, statsRailCards } from "./overview-panel.mjs";
 import { actionsPanel, featuresPanel } from "./play-panels.mjs";
 import { cardsPanel, inventoryPanel } from "./collection-panels.mjs";
 import { biographyPanel } from "./biography-panel.mjs";
+import { partyPanel, partySheetModal } from "./party-panel.mjs";
 import { emptyLine, t } from "./controls.mjs";
 import { attachDamageFollowUp } from "./damage-follow-up.mjs";
 
@@ -30,7 +31,8 @@ const PANELS = Object.freeze({
   cards: cardsPanel,
   features: featuresPanel,
   inventory: inventoryPanel,
-  biography: biographyPanel
+  biography: biographyPanel,
+  party: partyPanel
 });
 
 function selectedActor(state) {
@@ -99,13 +101,14 @@ export function renderDaggerheartCharacters({ state, commands, scope, overlayHos
   const settings = suppliedCommands.readCharacterPreferences?.() ?? {};
   const resultsDeferred = actionResultsDeferred(state);
   syncOverlays(shell, { state, commands, ownerScope, overlayHost, resultsDeferred });
+  syncPartySheet(shell, { actor, state, commands, ownerScope, overlayHost, resultsDeferred });
   const layout = characterSheetLayout(state, actor);
   const tab = sheetPageForLayout(presentationTab(state.characterTab), layout, daggerheartRailPages(actor));
   const visibleTabs = sheetTabsForLayout(DAGGERHEART_TABS, layout, daggerheartRailTabs(actor));
   const context = `${shell.actorSourceUuid}:${tab}`;
   if (shell.activePanelContext) captureDisclosures(shell, shell.activePanelContext);
 
-  syncTabs(shell, visibleTabs, tab, commands, ownerScope);
+  syncTabs(shell, visibleTabs, selectedSheetTab(tab), commands, ownerScope);
   const headerChanged = syncHeader(shell, { actors, actor, state, commands, settings, ownerScope, overlayHost });
   // A window resize across the wide threshold switches standard <-> wide on this retained screen: the
   // header, tab bar and scroller move between the heading and the two columns rather than being rebuilt.
@@ -226,6 +229,19 @@ function syncOverlays(shell, { state, commands, ownerScope, overlayHost, results
   shell.overlayScope.own(() => overlays.forEach((element) => element.remove()));
   if (overlays.length) (overlayHost ?? shell.screen).append(...overlays);
   shell.overlayState = next;
+}
+
+// The party's quantity or gold sheet (state.partySheet), drawn again with each record so its maxima follow
+// the live stash. The typed values live in the party panel's draft, so a redraw keeps them.
+function syncPartySheet(shell, { actor, state, commands, ownerScope, overlayHost, resultsDeferred }) {
+  shell.partySheetScope?.dispose();
+  shell.partySheetScope = null;
+  if (resultsDeferred || !actor.daggerheart) return;
+  const scope = shell.partySheetScope = ownerScope.child("daggerheart-party-sheet");
+  const layer = partySheetModal(actor, state.partySheet ?? null, commands, scope);
+  if (!layer) return;
+  scope.own(() => layer.remove());
+  (overlayHost ?? shell.screen).append(layer);
 }
 
 function disclosures(shell) {

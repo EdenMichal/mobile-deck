@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   DAGGERHEART_TABS, actionGroups, classLine, featureGroups, heritageLine, hitPointsRemainingPercent, loadoutCountText, pipTapValue,
-  plainTextBlocks, presentationTab, recallChoice, resourcePips, resourceText, signed, steppedQuantity, thresholdBand, thresholdBandText, trackerSummary
+  plainTextBlocks, presentationTab, recallChoice, selectedSheetTab, resourcePips, resourceText, signed, steppedQuantity, thresholdBand, thresholdBandText, trackerSummary
 } from "../src/features/characters/systems/daggerheart/sheet-model.mjs";
 import {
   daggerheartOverviewSections, daggerheartRailPages, daggerheartRailTabs, daggerheartStatsRailSections
@@ -18,6 +18,12 @@ test("the sheet has six tabs and falls back to the overview for any other", () =
   assert.deepEqual(DAGGERHEART_TABS.map(([key]) => key), ["overview", "actions", "cards", "features", "inventory", "biography"]);
   for (const [key] of DAGGERHEART_TABS) assert.equal(presentationTab(key), key);
   for (const tab of ["spells", "favourites", "", undefined, null, "constructor"]) assert.equal(presentationTab(tab), "overview", String(tab));
+});
+
+test("the party is a page of its own that keeps the Inventory tab highlighted", () => {
+  assert.equal(presentationTab("party"), "party");
+  assert.equal(selectedSheetTab("party"), "inventory");
+  for (const [key] of DAGGERHEART_TABS) assert.equal(selectedSheetTab(key), key);
 });
 
 test("pips fill from the first; reversed resources count marks and the others are a pool", () => {
@@ -172,8 +178,8 @@ test("the stats column holds the trackers and the defenses", () => {
 });
 
 test("the wide Overview leaves out what the stats column shows and no tab is hidden", () => {
-  assert.deepEqual(daggerheartOverviewSections("standard"), ["death", "traits", "resources", "defenses", "experiences", "conditions"]);
-  assert.deepEqual(daggerheartOverviewSections("wide"), ["death", "traits", "experiences", "conditions"]);
+  assert.deepEqual(daggerheartOverviewSections("standard"), ["death", "traits", "resources", "party", "defenses", "experiences", "conditions"]);
+  assert.deepEqual(daggerheartOverviewSections("wide"), ["death", "traits", "party", "experiences", "conditions"]);
   assert.deepEqual(daggerheartRailPages(), {});
   assert.deepEqual(daggerheartRailTabs(), []);
 });

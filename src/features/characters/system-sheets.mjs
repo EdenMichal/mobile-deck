@@ -22,8 +22,8 @@ export const CHARACTER_SHEETS = Object.freeze({
   }),
   daggerheart: Object.freeze({
     render: renderDaggerheartCharacters,
-    // Every other tab returns to the Overview before Back leaves the character.
-    backTab: () => "overview",
+    // The party page returns to Inventory; every other tab to the Overview before Back leaves the character.
+    backTab: tab => tab === "party" ? "inventory" : "overview",
     // Prompts the system raises from any tab (frame.showSystemPrompt), by request kind.
     prompts: DAGGERHEART_PROMPTS,
     // The Combat tab's read-only Fear and countdowns strip.

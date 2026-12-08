@@ -8,6 +8,7 @@ import { sessionInvalidationForHook } from "../src/foundry/session-gateway.mjs";
 import { dnd5eIntegration } from "../src/foundry/systems/dnd5e/integration.mjs";
 
 const dnd5e = tab => ({ route: "characters", characterTab: tab, snapshot: { world: { systemId: "dnd5e" } } });
+const daggerheart = tab => ({ route: "characters", characterTab: tab, snapshot: { world: { systemId: "daggerheart" } } });
 const pf2e = tab => ({ route: "characters", characterTab: tab, snapshot: { world: { systemId: "pf2e" } } });
 
 test("Back on the dnd5e Party page returns to Inventory", () => {
@@ -28,6 +29,18 @@ test("Back on the dnd5e Abilities and Effects pages returns to Overview; top-lev
 test("pf2e keeps its rule: any sub-tab goes back to the Character tab", () => {
   assert.equal(characterBackTab(pf2e("inventory")), "overview");
   assert.equal(characterHomeBackTarget(pf2e("overview")), false);
+});
+
+test("Back on the Daggerheart party page returns to Inventory, and every other tab to the Overview", () => {
+  assert.equal(characterBackTab(daggerheart("party")), "inventory");
+  assert.equal(characterBackTab(daggerheart("inventory")), "overview");
+  assert.equal(characterBackTab(daggerheart("cards")), "overview");
+  assert.equal(characterHomeBackTarget(daggerheart("overview")), false);
+  const calls = [];
+  const dispatcher = createVeBackDispatcher({ getState: () => ({ ...daggerheart("party"), partySheet: { kind: "coins", direction: "deposit" } }),
+    commands: { closePartySheet: () => calls.push("close"), selectCharacterTab: tab => calls.push(tab) } });
+  assert.equal(dispatcher.back(), "party-sheet");
+  assert.deepEqual(calls, ["close"]);
 });
 
 test("an open party sheet is the first thing Back closes, and Android sees it as a layer", () => {

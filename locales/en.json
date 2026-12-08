@@ -1814,7 +1814,9 @@
         "TheActiveFoundryWorldHasChanged": "The active Foundry world has changed.",
         "TheActiveFoundryUserHasChanged": "The active Foundry user has changed.",
         "TheConnectionChangedWhileThisActionWasRunning": "The connection changed while this action was running.",
-        "ViewportMustDescribeAFiniteVisibleSceneRegion": "viewport must describe a finite visible Scene region."
+        "ViewportMustDescribeAFiniteVisibleSceneRegion": "viewport must describe a finite visible Scene region.",
+        "OnlyTheOwnerCanAskForTheSpotlight": "Only this character's owner can ask for the spotlight.",
+        "ASpotlightRequestIsAlreadyBeingSent": "A spotlight request is already being sent."
       },
       "DeviceIdentity": {
         "AndroidDevice": "Android device",
@@ -3167,7 +3169,9 @@
           "GmAppliesDamage": "The GM applies the damage from the chat.",
           "GmAppliesHealing": "The GM applies the healing from the chat."
         }
-      }
+      },
+      "HoldsSpotlight": "This character already has the spotlight.",
+      "NoSpotlight": "Nobody has the spotlight."
     },
     "ItemCreate": {
       "Button": "Create item",

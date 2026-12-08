@@ -20,6 +20,7 @@ export function createFoundryCombatGateway({
   getGame = () => globalThis.game,
   getCanvas = () => globalThis.canvas,
   getEndCombatDialog = () => globalThis.foundry?.applications?.api?.DialogV2,
+  getUi = () => globalThis.ui,
   isMobileActive = () => false,
   getLifecycleToken = () => null,
   getConnectionGeneration = () => 0,
@@ -41,6 +42,7 @@ export function createFoundryCombatGateway({
     return combatInstanceRevision;
   };
   const rollingInitiative = new Set();
+  const requestingSpotlight = new Set();
   let focusGeneration = 0;
   let focusAnimating = false;
 
@@ -300,6 +302,63 @@ export function createFoundryCombatGateway({
       } finally {
         rollingInitiative.delete(combatantId);
       }
+    },
+
+    // Ask for the spotlight, or withdraw the ask, for a combatant this user owns (spotlight systems).
+    async requestSpotlight(request, expected = {}) {
+      const game = getGame();
+      assertSession(game, expected, getConnectionGeneration);
+      const combatId = identifier(request.combatId, "combatId");
+      const combatantId = identifier(request.combatantId, "combatantId");
+      if (typeof request.requesting !== "boolean") throw new CombatError("INVALID_INPUT", localizeFoundry("VEMOBILE.Interface.CharacterSource.IsRequired", "{field} is required.", { field: "requesting" }));
+      if (typeof combatAdapter.actions?.requestSpotlight !== "function") throw unavailableCombatAction();
+      const combat = resolveActiveCombat(game);
+      if (!combat || String(combat.id ?? "") !== combatId) {
+        throw new CombatError("STALE_COMBAT", localizeFoundry("VEMOBILE.Interface.CombatGateway.TheActiveCombatHasChanged", "The active combat has changed."));
+      }
+      const combatant = combat.combatants?.get?.(combatantId)
+        ?? Array.from(combat.turns ?? []).find((entry) => String(entry.id ?? "") === combatantId);
+      if (!combatant || combatant.visible === false) {
+        throw new CombatError("TARGET_MISSING", localizeFoundry("VEMOBILE.Interface.CombatGateway.TheCombatantIsNoLongerVisible", "The combatant is no longer visible."));
+      }
+      if (!combat.started) throw staleCombatAction();
+      if (!combatantOwned(combatant, game.user)) {
+        throw new CombatError("FORBIDDEN", localizeFoundry("VEMOBILE.Interface.CombatGateway.OnlyTheOwnerCanAskForTheSpotlight", "Only this character's owner can ask for the spotlight."));
+      }
+      if (requestingSpotlight.has(combatantId)) throw new CombatError("COMMAND_BUSY", localizeFoundry("VEMOBILE.Interface.CombatGateway.ASpotlightRequestIsAlreadyBeingSent", "A spotlight request is already being sent."));
+      requestingSpotlight.add(combatantId);
+      try {
+        const result = await combatAdapter.actions.requestSpotlight(combat, combatant, request.requesting);
+        assertSession(game, expected, getConnectionGeneration);
+        return Object.freeze({ ok: true, combatId, combatantId, requesting: request.requesting, changed: result?.changed !== false });
+      } catch (error) {
+        if (error instanceof CombatError) throw error;
+        throw new CombatError(error?.code ?? "COMBAT_FAILED", error?.message ?? localizeFoundry("VEMOBILE.Interface.CombatGateway.FoundryRefusedTheCombatAction", "Foundry refused the combat action."), { cause: error });
+      } finally {
+        requestingSpotlight.delete(combatantId);
+      }
+    },
+
+    // GM: hand the spotlight to one combatant (spotlight systems).
+    giveSpotlight(expected = {}) {
+      return runGmAction(async (combat, game) => {
+        if (typeof combatAdapter.actions?.giveSpotlight !== "function") throw unavailableCombatAction();
+        if (!combat.started) throw staleCombatAction();
+        const combatantId = identifier(expected.combatantId, "combatantId");
+        const combatant = combat.combatants?.get?.(combatantId)
+          ?? Array.from(combat.turns ?? []).find((entry) => String(entry.id ?? "") === combatantId);
+        if (!combatant) throw new CombatError("TARGET_MISSING", localizeFoundry("VEMOBILE.Interface.CombatGateway.TheCombatantIsNoLongerVisible", "The combatant is no longer visible."));
+        await combatAdapter.actions.giveSpotlight(combat, combatant, { game, ui: getUi() });
+      }, expected);
+    },
+
+    // GM: nobody holds the spotlight (spotlight systems).
+    clearSpotlight(expected = {}) {
+      return runGmAction(async (combat, game) => {
+        if (typeof combatAdapter.actions?.clearSpotlight !== "function") throw unavailableCombatAction();
+        if (!combat.started) throw staleCombatAction();
+        await combatAdapter.actions.clearSpotlight(combat, { game, ui: getUi() });
+      }, expected);
     },
 
     // Focus the current canvas view on a combatant's resolved token when it remains available.

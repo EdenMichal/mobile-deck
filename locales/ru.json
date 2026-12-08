@@ -1814,7 +1814,9 @@
         "TheActiveFoundryWorldHasChanged": "Активный мир Foundry изменился.",
         "TheActiveFoundryUserHasChanged": "Активный пользователь Foundry изменился.",
         "TheConnectionChangedWhileThisActionWasRunning": "Соединение изменилось во время выполнения действия.",
-        "ViewportMustDescribeAFiniteVisibleSceneRegion": "Область просмотра должна описывать конечную видимую область сцены."
+        "ViewportMustDescribeAFiniteVisibleSceneRegion": "Область просмотра должна описывать конечную видимую область сцены.",
+        "OnlyTheOwnerCanAskForTheSpotlight": "Только владелец этого персонажа может просить внимание.",
+        "ASpotlightRequestIsAlreadyBeingSent": "Просьба о внимании уже отправляется."
       },
       "DeviceIdentity": {
         "AndroidDevice": "Устройство Android",
@@ -3167,7 +3169,9 @@
           "GmAppliesDamage": "Урон применяет мастер из чата.",
           "GmAppliesHealing": "Исцеление применяет мастер из чата."
         }
-      }
+      },
+      "HoldsSpotlight": "Этот персонаж уже в центре внимания.",
+      "NoSpotlight": "Никто не в центре внимания."
     },
     "ItemCreate": {
       "Button": "Создать предмет",

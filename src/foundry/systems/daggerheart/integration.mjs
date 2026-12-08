@@ -11,6 +11,7 @@ import { createNativeTokenPlacementGateway } from "../../native-token-placement-
 import { CommandError } from "../../command-support.mjs";
 import { localizeFoundry } from "../../localization.mjs";
 import { SYSTEM_ID } from "./system-data.mjs";
+import { spotlightActions, spotlightCombatFields, spotlightCombatantFields, spotlightControlFields } from "./spotlight.mjs";
 
 /** Daggerheart (Foundryborne) integration: player characters only. Adversaries, companions,
  * environments and parties stay with the native sheets, as does anything not built here yet. */
@@ -54,7 +55,11 @@ export const daggerheartIntegration = Object.freeze({
     turnControls: "spotlight",
     showsRound: false,
     // combatant.system.isDefeated throws in 2.2.1 (it indexes a config function), so it is not read.
-    combatantFields: combatant => ({ spotlightRequested: combatant?.system?.spotlight?.requesting === true })
+    combatantFields: (combatant, user, combat) => spotlightCombatantFields(combatant, user, combat),
+    combatFields: (combat, game) => spotlightCombatFields(combat, game),
+    controlFields: (combat, game) => spotlightControlFields(combat, game),
+    // Ask for the spotlight (the owner), hand it over or clear it (the GM).
+    actions: spotlightActions
   }),
   services: Object.freeze({
     actorEditor: options => createActorEditorGateway({ ...options, actorTypes }),

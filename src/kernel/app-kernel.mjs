@@ -551,6 +551,10 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
     rollNPCCombatInitiative: (request) => guardCombatControl(request, expected => combatGateway.rollNPCInitiative(expected)),
     nextCombatTurn: (request) => guardCombatControl(request, expected => combatGateway.nextTurn(expected)),
     rollCombatInitiative: (combatId, combatantId) => guardConnection((expected) => combatGateway.rollInitiative({ combatId, combatantId }, expected)),
+    // Spotlight systems (Daggerheart): a player's own ask, and the GM's hand-over and clear.
+    requestSpotlight: (combatId, combatantId, requesting) => guardConnection((expected) => combatGateway.requestSpotlight({ combatId, combatantId, requesting }, expected)),
+    giveSpotlight: (request) => guardCombatControl(request, expected => combatGateway.giveSpotlight(expected)),
+    clearSpotlight: (request) => guardCombatControl(request, expected => combatGateway.clearSpotlight(expected)),
     focusCombatant: (combatId, combatantId) => combatSceneActions.focus(combatId, combatantId),
     centerCombatant: (combatId, combatantId, viewport = null) => guardConnection((expected) => combatGateway.centerCombatant({ combatId, combatantId, viewport }, expected)),
     targetCombatant: (combatId, combatantId) => combatSceneActions.target(combatId, combatantId),

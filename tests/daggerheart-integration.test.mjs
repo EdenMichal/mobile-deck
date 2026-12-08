@@ -86,8 +86,10 @@ function spotlightCombat() {
 }
 
 test("the combat adapter marks a spotlight combat: no initiative, no turn order, no round", () => {
-  assert.deepEqual({ ...daggerheartIntegration.combat, combatantFields: undefined },
-    { usesInitiative: false, turnControls: "spotlight", showsRound: false, combatantFields: undefined });
+  const { combatantFields, combatFields, controlFields, actions, ...flags } = daggerheartIntegration.combat;
+  assert.deepEqual(flags, { usesInitiative: false, turnControls: "spotlight", showsRound: false });
+  assert.deepEqual([combatantFields, combatFields, controlFields].map(hook => typeof hook), ["function", "function", "function"]);
+  assert.deepEqual(Object.keys(actions).sort(), ["clearSpotlight", "giveSpotlight", "requestSpotlight"]);
   assert.ok(Object.isFrozen(daggerheartIntegration.combat));
   const combat = spotlightCombat();
   // No canvas and no game.combat: the gateway finds the active combat on its own.
@@ -106,9 +108,10 @@ test("the combat adapter marks a spotlight combat: no initiative, no turn order,
 
 test("combatant fields tolerate a combatant with no system data", () => {
   const { combatantFields } = daggerheartIntegration.combat;
-  assert.deepEqual(combatantFields({}), { spotlightRequested: false });
-  assert.deepEqual(combatantFields(null), { spotlightRequested: false });
-  assert.deepEqual(combatantFields({ system: { spotlight: { requesting: true } } }), { spotlightRequested: true });
+  const none = { spotlightRequested: false, spotlightRequestOrder: 0, canRequestSpotlight: false, actionTokens: null };
+  assert.deepEqual(combatantFields({}), none);
+  assert.deepEqual(combatantFields(null), none);
+  assert.deepEqual(combatantFields({ system: { spotlight: { requesting: true } } }), { ...none, spotlightRequested: true });
 });
 
 // The smallest host the action session touches.
@@ -217,11 +220,15 @@ test("every Daggerheart string the gateway uses is in all three locales, and mat
   const source = fs.readdirSync(directory).map(file => fs.readFileSync(new URL(file, directory), "utf8")).join("\n");
   const used = new Map(Array.from(source.matchAll(/"VEMOBILE\.DAGGERHEART\.(\w+)",\s*"([^"]+)"/gu), match => [match[1], match[2]]));
   assert.deepEqual([...used.keys()].sort(), [
-    "ActionMissing", "ActionNeedsScene", "ConfirmCost", "GmAppliesDamage", "InvalidInput", "ItemMissing", "MessageMissing", "NativeEditorRequired", "NeedsGm",
-    "NoDamageToRoll", "NoUsesLeft", "NotEnoughHope", "NotEnoughResources", "NotEnoughStress", "RequiresV14", "ResultWith", "TargetUnavailable", "Unavailable", "ValueChanged"
+    "ActionMissing", "ActionNeedsScene", "ConfirmCost", "GmAppliesDamage", "HoldsSpotlight", "InvalidInput", "ItemMissing", "MessageMissing", "NativeEditorRequired", "NeedsGm",
+    "NoDamageToRoll", "NoSpotlight", "NoUsesLeft", "NotEnoughHope", "NotEnoughResources", "NotEnoughStress", "RequiresV14", "ResultWith", "TargetUnavailable", "Unavailable", "ValueChanged"
   ]);
-  // The character sheet's own strings sit under Sheet; tests/daggerheart-sheet.test.mjs covers those.
-  const gatewayStrings = (locale) => { const { Sheet: _sheet, ...strings } = readJson(`../locales/${locale}.json`).VEMOBILE.DAGGERHEART; return strings; };
+  // The character sheet's own strings sit under Sheet, and the table flow's under Combat, Prompts
+  // and Table; their own tests cover those.
+  const gatewayStrings = (locale) => {
+    const { Sheet: _sheet, Combat: _combat, Prompts: _prompts, Table: _table, ...strings } = readJson(`../locales/${locale}.json`).VEMOBILE.DAGGERHEART;
+    return strings;
+  };
   const english = gatewayStrings("en");
   assert.deepEqual(english, Object.fromEntries(Object.keys(english).map(key => [key, used.get(key)])));
   for (const locale of ["en-AU", "ru"]) {

@@ -153,7 +153,7 @@ test("a roll the gateway refuses is notified and the sheet stays open for anothe
 
 const attackMenu = (targets) => () => ({ action: { ...FACTS, roll: "duality", targeted: true }, targets });
 
-test("an attack opens the roll sheet with the target picker on top, then shows its card and its roll", async () => {
+test("an attack opens the roll sheet with the target picker on top, then shows its card", async () => {
   const actor = wren();
   const session = { rootMessageId: "msgA", itemId: "bow", label: "Longbow" };
   const view = sheet(actor, { tab: "actions", menu: attackMenu([GOBLIN, ROOK]),
@@ -173,11 +173,30 @@ test("an attack opens the roll sheet with the target picker on top, then shows i
   await fire(all(dialog, ".ve-dh-roll-experience")[1], "click");
   await fire(confirm(dialog), "click");
   assert.deepEqual(view.calls, [{ name: ACTOR_COMMANDS.USE_ITEM, payload: { actorSourceUuid: actor.sourceUuid, itemId: "bow", actionId: "bowAtk", targetUuid: "Actor.gob", advantage: 1, experiences: ["exp2"] } }]);
-  // The card opens once, and the roll overlay goes over it.
+  // The card opens once and shows the roll itself. No overlay is queued behind it, where it
+  // would only appear after the card is closed.
   assert.deepEqual(view.sessions, [[session, "character"]]);
-  assert.deepEqual(view.rolls, [{ label: "Longbow", total: 15, description: { outcome: "Success with Hope", tone: "hope" } }]);
-  assert.deepEqual(view.order, ["session", "roll"]);
+  assert.deepEqual(view.rolls, []);
+  assert.deepEqual(view.order, ["session"]);
   assert.equal(all(view.screen, ".ve-dh-roll-sheet").length, 0);
+});
+
+test("an action roll shows the result overlay when no card opens for it", async () => {
+  const session = { rootMessageId: "msgA", itemId: "bow", label: "Longbow" };
+  const rollResult = { total: 15, description: { outcome: "Success with Hope", tone: "hope" } };
+  const rolled = async (execute, commands = {}) => {
+    const view = sheet(wren(), { tab: "actions", menu: attackMenu([GOBLIN]), execute, commands });
+    await fire(actionButton(view.screen, "bowAtk"), "click");
+    await fire(confirm(one(view.screen, ".ve-dh-roll-sheet")), "click");
+    return view;
+  };
+  // Action summaries are switched off in the settings: the card is never drawn.
+  const off = await rolled(async (_name, _payload, observer) => { observer.onActionSession(session); return { actionSession: session, rollResult }; },
+    { readActionSummaryPreferences: () => ({ showActionSummaries: false }) });
+  assert.deepEqual(off.rolls, [{ label: "Longbow", ...rollResult }]);
+  // The gateway found no message to show.
+  const none = await rolled(async () => ({ rollResult }));
+  assert.deepEqual([none.sessions, none.rolls], [[], [{ label: "Longbow", ...rollResult }]]);
 });
 
 test("a target is preselected only when it is the one adversary in the fight", async () => {

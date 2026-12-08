@@ -9,7 +9,7 @@ import { openRollSheet } from "./roll-sheet.mjs";
 
 const useFailed = (commands) => shared(commands, "VEMOBILE.Character.Errors.ItemUseFailed", "The item could not be used.");
 
-/** Send USE_ITEM, open the action's card and show its roll. Rejects when the gateway refuses. */
+/** Send USE_ITEM and open the action's card, or show the roll when no card opens. Rejects when the gateway refuses. */
 async function runAction({ owner, action, facts, choices, actor, commands, scope }) {
   let opened = "";
   // The card can arrive before the command resolves; open each one once, for the Actor still in view.
@@ -27,8 +27,10 @@ async function runAction({ owner, action, facts, choices, actor, commands, scope
   }, { onActionSession }) ?? {};
   if (!current(commands, actor, scope)) return;
   if (output.actionSession) onActionSession(output.actionSession);
-  // The roll overlay goes over the card: opening a card clears any result already showing.
-  if (facts.roll && output.rollResult) commands.showRollResult?.({ label: action.type === "attack" ? owner.name : action.name, ...output.rollResult });
+  // The card shows the roll, and the sheet behind it stands still while it is open: a result
+  // sent now would only pop up after the card is closed. So the overlay is for a roll with no card.
+  const cardShown = Boolean(opened) && commands.readActionSummaryPreferences?.().showActionSummaries !== false;
+  if (facts.roll && output.rollResult && !cardShown) commands.showRollResult?.({ label: action.type === "attack" ? owner.name : action.name, ...output.rollResult });
 }
 
 /** One tap on an action button. */

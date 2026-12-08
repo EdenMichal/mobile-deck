@@ -3253,7 +3253,10 @@
       "ChatRollFromSheet": "Roll this from your sheet.",
       "ChatRollFailed": "That roll could not be made.",
       "ConditionLocked": "{condition} comes from {source} and cannot be cleared here.",
-      "ConditionSetElsewhere": "{condition} was set outside this sheet and cannot be cleared here."
+      "ConditionSetElsewhere": "{condition} was set outside this sheet and cannot be cleared here.",
+      "NoDeathMove": "There is no death move to make now.",
+      "ScarsNotWritten": "The scar could not be written. Add it on the Foundry sheet.",
+      "NoRiskToSettle": "There is nothing left to clear from Risk It All."
     },
     "ItemCreate": {
       "Button": "Create item",

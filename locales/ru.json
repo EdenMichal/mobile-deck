@@ -3253,7 +3253,10 @@
       "ChatRollFromSheet": "Сделайте этот бросок со своего листа.",
       "ChatRollFailed": "Не удалось сделать этот бросок.",
       "ConditionLocked": "Состояние «{condition}» вызвано эффектом «{source}», и снять его здесь нельзя.",
-      "ConditionSetElsewhere": "Состояние «{condition}» установлено вне этого листа, и снять его здесь нельзя."
+      "ConditionSetElsewhere": "Состояние «{condition}» установлено вне этого листа, и снять его здесь нельзя.",
+      "NoDeathMove": "Сейчас нет хода смерти.",
+      "ScarsNotWritten": "Не удалось записать шрам. Добавьте его в листе Foundry.",
+      "NoRiskToSettle": "После «Рискнуть всем» больше нечего снимать."
     },
     "ItemCreate": {
       "Button": "Создать предмет",

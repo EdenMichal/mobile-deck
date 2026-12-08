@@ -98,7 +98,9 @@ test("traits, resources and derived numbers read the prepared data", () => {
   });
   assert.deepEqual([dh.evasion, dh.proficiency, dh.scars], [12, 1, 1]);
   assert.deepEqual(dh.damageThresholds, { major: 8, severe: 15 });
-  assert.deepEqual(dh.death, { state: "", allHitPointsMarked: false });
+  const { moves, ...death } = dh.death;
+  assert.deepEqual(death, { state: "", allHitPointsMarked: false, moveAvailable: false, blazeOfGlory: false });
+  assert.deepEqual(moves.map(move => [move.id, move.name, move.automated]), [["avoidDeath", "Avoid Death", true], ["riskItAll", "Risk It All", true], ["blazeOfGlory", "Blaze Of Glory", true]]);
   assert.deepEqual(dh.conditions, [{ id: "vulnerable", label: "Vulnerable" }]);
   assert.deepEqual(dh.biography, { pronouns: "she/her", age: "27", faith: "" });
 });
@@ -120,7 +122,7 @@ test("a waiting level-up, a marked-out character and a throwing tier getter are 
   const dh = viewOf(actor).daggerheart;
   assert.deepEqual([dh.canLevelUp, dh.tier], [true, 2]);
   assert.equal(dh.resources.hitPoints.value, 6, "a value past the maximum is clamped");
-  assert.deepEqual(dh.death, { state: "deathMove", allHitPointsMarked: true });
+  assert.deepEqual({ ...dh.death, moves: [] }, { state: "deathMove", allHitPointsMarked: true, moveAvailable: true, moves: [], blazeOfGlory: false });
 });
 
 test("experiences are listed with their modifiers", () => {

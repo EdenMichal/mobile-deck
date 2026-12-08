@@ -222,7 +222,7 @@ test("every Daggerheart string the gateway uses is in all three locales, and mat
   const used = new Map(Array.from(source.matchAll(/"VEMOBILE\.DAGGERHEART\.(\w+)",\s*"([^"]+)"/gu), match => [match[1], match[2]]));
   assert.deepEqual([...used.keys()].sort(), [
     "ActionMissing", "ActionNeedsScene", "ChatNeedsScene", "ChatRollFailed", "ChatRollFromSheet", "ConditionLocked", "ConditionSetElsewhere", "ConfirmCost", "GmAppliesDamage", "HoldsSpotlight", "InvalidInput", "ItemMissing", "MessageMissing", "NativeEditorRequired", "NeedsGm",
-    "NoDamageToRoll", "NoSpotlight", "NoUsesLeft", "NotEnoughHope", "NotEnoughResources", "NotEnoughStress", "RequiresV14", "ResultWith", "TargetUnavailable", "Unavailable", "ValueChanged"
+    "NoDamageToRoll", "NoDeathMove", "NoRiskToSettle", "NoSpotlight", "NoUsesLeft", "NotEnoughHope", "NotEnoughResources", "NotEnoughStress", "RequiresV14", "ResultWith", "ScarsNotWritten", "TargetUnavailable", "Unavailable", "ValueChanged"
   ]);
   // The character sheet's own strings sit under Sheet, and the table flow's under Combat, Prompts
   // and Table; their own tests cover those.

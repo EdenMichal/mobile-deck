@@ -29,6 +29,7 @@ test("the handler table is exactly the commands Daggerheart runs", () => {
   assert.deepEqual(Object.keys(handlers).sort(), [
     ACTOR_COMMANDS.ROLL_ABILITY, ACTOR_COMMANDS.USE_ITEM, ACTOR_COMMANDS.ROLL_DAGGERHEART_DAMAGE, ACTOR_COMMANDS.APPLY_DAGGERHEART_DAMAGE,
     ACTOR_COMMANDS.SET_DAGGERHEART_RESOURCE, ACTOR_COMMANDS.SET_DAGGERHEART_CONDITION, ACTOR_COMMANDS.SET_ITEM_EQUIPPED,
+    ACTOR_COMMANDS.TAKE_DAGGERHEART_DEATH_MOVE, ACTOR_COMMANDS.SETTLE_DAGGERHEART_RISK,
     ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD, ACTOR_COMMANDS.SET_DAGGERHEART_ITEM_QUANTITY, ACTOR_COMMANDS.DELETE_ITEM,
     ACTOR_COMMANDS.OPEN_ITEM_SHEET, ACTOR_COMMANDS.UPDATE_CURRENCY, ACTOR_COMMANDS.UPDATE_BIOGRAPHY_SECTION
   ].sort());
@@ -46,7 +47,7 @@ test("capabilities say what the sheet may offer an owner, and nothing to anyone 
     owner: true, rollTrait: ["agility", "strength", "finesse", "instinct", "presence", "knowledge"],
     useItem: true, editHitPoints: false, editExperience: false,
     editResources: true, editArmorMarks: true, equipItem: true, moveDomainCard: true, editQuantity: true, deleteItem: true,
-    openItemSheet: true, currency: true, editBiography: true, editExperiences: false, nativeEditor: true, toggleCondition: false, rest: false
+    openItemSheet: true, currency: true, editBiography: true, editExperiences: false, nativeEditor: true, toggleCondition: false, deathMove: true, rest: false
   });
   actor.toggleStatusEffect = async () => true;
   assert.equal(actions.capabilitiesForActor(actor, game.user).toggleCondition, true);

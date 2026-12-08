@@ -13,6 +13,7 @@ import { actionFacts, resolveAction } from "./action-facts.mjs";
 import { updateBiography } from "./character-edits.mjs";
 import { setCondition } from "./conditions.mjs";
 import { applyDamage, rollDamage } from "./damage-follow-up.mjs";
+import { settleRisk, takeDeathMove } from "./death-move.mjs";
 import { canDeleteItem, deleteItem, moveDomainCard, openItemSheet, setItemEquipped, setItemQuantity, updateGold } from "./inventory-controls.mjs";
 import { useItemAction } from "./item-actions.mjs";
 import { setResource } from "./resource-controls.mjs";
@@ -29,6 +30,8 @@ const handlers = Object.freeze({
   [ACTOR_COMMANDS.APPLY_DAGGERHEART_DAMAGE]: applyDamage,
   [ACTOR_COMMANDS.SET_DAGGERHEART_RESOURCE]: setResource,
   [ACTOR_COMMANDS.SET_DAGGERHEART_CONDITION]: setCondition,
+  [ACTOR_COMMANDS.TAKE_DAGGERHEART_DEATH_MOVE]: takeDeathMove,
+  [ACTOR_COMMANDS.SETTLE_DAGGERHEART_RISK]: settleRisk,
   [ACTOR_COMMANDS.SET_ITEM_EQUIPPED]: setItemEquipped,
   [ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD]: moveDomainCard,
   [ACTOR_COMMANDS.SET_DAGGERHEART_ITEM_QUANTITY]: setItemQuantity,
@@ -73,6 +76,8 @@ function capabilitiesForActor(actor, user) {
     nativeEditor: character,
     // Vulnerable, Hidden and Restrained. Other statuses are shown, not set.
     toggleCondition: character && typeof actor.toggleStatusEffect === "function",
+    // Avoid Death, Risk It All and Blaze of Glory, when every Hit Point is marked (record.death.moveAvailable).
+    deathMove: editable,
     rest: false
   });
 }
@@ -124,6 +129,10 @@ export const daggerheartActorActions = Object.freeze({
         return { resource: output.resource, value: output.value, max: output.max, previous: output.previous };
       case ACTOR_COMMANDS.SET_DAGGERHEART_CONDITION:
         return { condition: output.condition, active: output.active, changed: output.changed };
+      case ACTOR_COMMANDS.TAKE_DAGGERHEART_DEATH_MOVE:
+        return { move: output.move, outcome: output.outcome, die: output.die, fear: output.fear, critical: output.critical, clear: output.clear, result: output.result };
+      case ACTOR_COMMANDS.SETTLE_DAGGERHEART_RISK:
+        return { hitPoints: output.hitPoints, stress: output.stress };
       case ACTOR_COMMANDS.SET_ITEM_EQUIPPED:
         return { itemId: output.itemId, equipped: output.equipped, unequipped: output.unequipped };
       case ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD:

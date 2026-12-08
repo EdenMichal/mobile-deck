@@ -3177,7 +3177,8 @@
           "armor": "No Armor Slots left",
           "quantity": "None left"
         },
-        "UsesLeft": "{count} left"
+        "UsesLeft": "{count} left",
+        "RecallStressFull": "Not enough Stress to recall. Move it without cost at a rest."
       },
       "HoldsSpotlight": "This character already has the spotlight.",
       "NoSpotlight": "Nobody has the spotlight.",

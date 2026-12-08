@@ -311,6 +311,20 @@ test("a vault card asks how to move: recall for its Stress cost, or without cost
   assert.deepEqual(calls[1].payload, { actorSourceUuid: actor.sourceUuid, itemId: "card3", inVault: false, payRecallCost: false });
 });
 
+test("at full Stress the recall cannot be paid, and the free move stays", async () => {
+  const actor = wren((_record, daggerheart) => { daggerheart.resources.stress.value = 5; });
+  const { screen, calls } = sheet(actor, { tab: "cards" });
+  await fire(byItem(screen, ".ve-dh-card-move", "card3"), "click");
+  const dialog = one(screen, ".ve-dh-recall-sheet");
+  assert.deepEqual(texts(dialog, "p"), ["Loadout: 2 / 5", "Not enough Stress to recall. Move it without cost at a rest."]);
+  const buttons = all(dialog, "button");
+  assert.deepEqual(buttons.map((button) => [button.dataset.recall, Boolean(button.disabled)]), [["pay", true], ["free", false], ["cancel", false]]);
+  await fire(buttons[0], "click");
+  assert.deepEqual(calls, []);
+  await fire(buttons[1], "click");
+  assert.equal(calls[0].payload.payRecallCost, false);
+});
+
 test("a card with no recall cost offers one free move", async () => {
   const actor = wren((_record, daggerheart) => { daggerheart.domainCards.vault[0].recallCost = 0; });
   const { screen, calls } = sheet(actor, { tab: "cards" });

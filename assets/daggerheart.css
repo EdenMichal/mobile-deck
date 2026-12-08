@@ -305,6 +305,9 @@
     & .ve-dh-scars { padding: 1px 7px !important; border: 1px solid var(--ve-border) !important; border-radius: 999px !important; color: var(--ve-subtle) !important; font-size: 0.66rem !important; font-weight: 800 !important; white-space: nowrap !important; }
     & .ve-dh-death-banner { flex-wrap: wrap !important; }
     & .ve-dh-death-banner > span { flex: 1 1 auto !important; }
+    & .ve-dh-rest-buttons { padding: 2px 12px 12px !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+    & button.ve-dh-rest-open { min-height: 44px !important; margin: 0 !important; padding: 8px 10px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 7px !important; border: 1px solid color-mix(in srgb, var(--ve-character-accent) 60%, var(--ve-border)) !important; border-radius: 9px !important; color: var(--ve-text) !important; background: var(--ve-surface) !important; font-size: 0.76rem !important; font-weight: 850 !important; }
+    & button.ve-dh-rest-open > i { color: var(--ve-character-accent) !important; }
     & button.ve-dh-death-move-open { min-height: 44px !important; margin: 0 !important; padding: 8px 14px !important; flex: 1 1 100% !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; border: 0 !important; border-radius: 9px !important; color: #fff !important; background: var(--ve-dh-hp) !important; font-size: 0.8rem !important; font-weight: 850 !important; }
   }
 
@@ -315,6 +318,34 @@
     & .ve-dh-recall-sheet h3 { overflow-wrap: anywhere !important; }
     & .ve-dh-recall-blocked { color: var(--ve-dh-hp) !important; }
     & .ve-dh-recall-sheet button.ve-modal-button:disabled { opacity: 0.5 !important; }
+    & .ve-dh-rest-sheet { max-height: min(86vh, 720px) !important; overflow-y: auto !important; }
+    & .ve-dh-rest-head { display: grid !important; gap: 2px !important; }
+    & .ve-dh-rest-head small, .ve-dh-rest-head p { margin: 0 !important; color: var(--ve-subtle) !important; font-size: 0.74rem !important; }
+    & .ve-dh-rest-head h3 { margin: 0 !important; overflow-wrap: anywhere !important; }
+    & .ve-dh-rest-body { display: grid !important; gap: 12px !important; }
+    & .ve-dh-rest-group { display: grid !important; gap: 6px !important; }
+    & .ve-dh-rest-group > header { display: flex !important; align-items: baseline !important; justify-content: space-between !important; gap: 8px !important; }
+    & .ve-dh-rest-group h4 { margin: 0 !important; font-size: 0.8rem !important; }
+    & .ve-dh-rest-count { color: var(--ve-subtle) !important; font-size: 0.72rem !important; font-variant-numeric: tabular-nums !important; }
+    & .ve-dh-rest-move { display: grid !important; gap: 4px !important; border: 1px solid var(--ve-border) !important; border-radius: 11px !important; background: var(--ve-surface) !important; }
+    & .ve-dh-rest-move.is-picked { border-color: var(--ve-character-accent) !important; }
+    & .ve-dh-rest-move-copy { min-width: 0 !important; display: grid !important; grid-template-columns: 28px minmax(0, 1fr) !important; align-items: start !important; gap: 8px !important; }
+    & .ve-dh-rest-move-copy > img { width: 28px !important; height: 28px !important; border: 0 !important; border-radius: 6px !important; }
+    & .ve-dh-rest-move-copy > span { min-width: 0 !important; display: grid !important; gap: 2px !important; }
+    & .ve-dh-rest-move-copy small { color: var(--ve-subtle) !important; font-size: 0.7rem !important; font-weight: 500 !important; overflow-wrap: anywhere !important; }
+    & .ve-dh-rest-move-row output { min-width: 2ch !important; font-size: 1rem !important; font-variant-numeric: tabular-nums !important; font-weight: 850 !important; text-align: center !important; }
+    & .ve-dh-rest-picks:empty { display: none !important; }
+    & .ve-dh-rest-picks { padding: 0 10px 10px !important; display: grid !important; gap: 6px !important; }
+    & .ve-dh-rest-pick { display: grid !important; gap: 4px !important; }
+    & .ve-dh-rest-pick small { color: var(--ve-subtle) !important; font-size: 0.68rem !important; }
+    & .ve-dh-rest-pick select { min-height: 44px !important; width: 100% !important; }
+    & .ve-dh-rest-resets { margin: 0 !important; color: var(--ve-subtle) !important; font-size: 0.74rem !important; overflow-wrap: anywhere !important; }
+    & .ve-dh-rest-error { margin: 0 !important; color: var(--ve-dh-hp) !important; font-weight: 800 !important; }
+    & .ve-dh-rest-summary { display: grid !important; gap: 6px !important; }
+    & .ve-dh-rest-summary h4 { margin: 0 !important; }
+    & .ve-dh-rest-summary ul { margin: 0 !important; padding-left: 18px !important; display: grid !important; gap: 4px !important; }
+    & .ve-dh-rest-actions { grid-template-columns: minmax(0, 1fr) !important; }
+    & .ve-dh-rest-sheet button:disabled { opacity: 0.5 !important; }
     & .ve-dh-death-sheet { max-height: min(84vh, 680px) !important; overflow-y: auto !important; }
     & .ve-dh-death-sheet h3 { overflow-wrap: anywhere !important; }
     & .ve-dh-death-sheet .ve-modal-actions { grid-template-columns: minmax(0, 1fr) !important; }

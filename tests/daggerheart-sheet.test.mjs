@@ -834,3 +834,104 @@ test("a split left for later reopens from the banner, and scars show next to Hop
   const unscarred = sheet(wren((_record, daggerheart) => { daggerheart.scars = 0; }));
   assert.equal(all(tracker(unscarred.screen, "hope"), ".ve-dh-scars").length, 0);
 });
+
+const REST = () => ({
+  short: { choices: { shortRest: 2, longRest: 0 }, refreshes: [{ item: "Gifted Tracker", name: "Track" }], moves: [
+    { category: "shortRest", key: "tendToWounds", name: "Tend to Wounds", description: "<p>Clear Hit Points.</p>", img: "", actions: [{ index: 0, name: "Tend to Wounds", target: "friendly" }] },
+    { category: "shortRest", key: "prepare", name: "Prepare", description: "", img: "", actions: [{ index: 0, name: "Prepare", target: "self" }, { index: 1, name: "Prepare (together)", target: "self" }] },
+    { category: "shortRest", key: "project", name: "Work on a Project", description: "", img: "", actions: [] }
+  ] },
+  long: { choices: { shortRest: 0, longRest: 2 }, refreshes: [], moves: [
+    { category: "longRest", key: "project", name: "Work on a Project", description: "", img: "", actions: [] }
+  ] },
+  allies: [{ uuid: "Actor.ally", name: "Ash", img: "" }]
+});
+const resting = () => wren((record, daggerheart) => { record.capabilities.rest = true; daggerheart.rest = REST(); });
+const restStep = (root, move, delta) => all(root, "button").find((button) => button.dataset.restMove === move && button.dataset.step === delta);
+
+test("Short rest and Long rest open the rest sheet only when the character can rest here", async () => {
+  assert.equal(all(sheet(wren()).screen, ".ve-dh-rest-open").length, 0);
+  const view = sheet(resting());
+  assert.deepEqual(all(view.screen, ".ve-dh-rest-open").map((button) => [button.dataset.restOpen, button.textContent]), [["short", "Short rest"], ["long", "Long rest"]]);
+  await fire(all(view.screen, ".ve-dh-rest-open")[1], "click");
+  const panel = one(view.screen, ".ve-dh-rest-sheet");
+  assert.equal(panel.dataset.restType, "long");
+  assert.deepEqual(all(panel, ".ve-dh-rest-move").map((move) => move.dataset.restMove), ["longRest.project"]);
+  assert.equal(one(panel, ".ve-dh-rest-resets").textContent, "This rest resets nothing.");
+});
+
+test("the rest sheet counts picks, asks for the action and target, and rests when every choice is used", async () => {
+  const actor = resting();
+  const output = { type: "short", moves: [
+    { name: "Tend to Wounds", action: "Tend to Wounds", target: "Ash", rolled: [{ resource: "hitPoints", total: 3 }], applied: false },
+    { name: "Prepare", action: "Prepare (together)", target: "self", rolled: [{ resource: "hope", total: 2 }], applied: true }
+  ] };
+  const view = sheet(actor, { execute: async () => output });
+  await fire(all(view.screen, ".ve-dh-rest-open")[0], "click");
+  const panel = one(view.screen, ".ve-dh-rest-sheet");
+  const rest = () => all(panel, "button").find((button) => button.dataset.rest === "take");
+  assert.equal(one(panel, ".ve-dh-rest-resets").textContent, "This rest resets: Track (Gifted Tracker)");
+  assert.equal(one(panel, ".ve-dh-rest-count").textContent, "0 of 2 chosen");
+  assert.equal(Boolean(rest().disabled), true);
+  await fire(restStep(panel, "shortRest.tendToWounds", "1"), "click");
+  const target = one(panel, "select");
+  assert.deepEqual(target.children.map((option) => [option.getAttribute("value"), option.textContent]), [["", "Yourself"], ["Actor.ally", "Ash"]]);
+  target.value = "Actor.ally";
+  await fire(target, "change");
+  await fire(restStep(panel, "shortRest.prepare", "1"), "click");
+  assert.equal(one(panel, ".ve-dh-rest-count").textContent, "2 of 2 chosen");
+  assert.equal(Boolean(restStep(panel, "shortRest.project", "1").disabled), true, "no choices left");
+  const action = all(panel, "select").find((select) => select.dataset.restAction === "shortRest.prepare");
+  action.value = "1";
+  await fire(action, "change");
+  assert.equal(Boolean(rest().disabled), false);
+  await fire(rest(), "click");
+  await settle();
+  assert.deepEqual(view.calls, [{ name: ACTOR_COMMANDS.TAKE_DAGGERHEART_REST, payload: { actorSourceUuid: actor.sourceUuid, type: "short", moves: [
+    { category: "shortRest", key: "tendToWounds", actionIndex: 0, targetUuid: "Actor.ally" },
+    { category: "shortRest", key: "prepare", actionIndex: 1 }
+  ] } }]);
+  assert.deepEqual(texts(panel, ".ve-dh-rest-summary li"), [
+    "Tend to Wounds on Ash: rolled 3 Hit Points. The GM applies it.",
+    "Prepare (together): gained 2 Hope."
+  ]);
+  await fire(all(panel, "button").find((button) => button.dataset.rest === "done"), "click");
+  assert.equal(all(view.screen, ".ve-dh-rest-sheet").length, 0);
+});
+
+test("a move picked twice can be taken back, and a refused rest says why in the sheet", async () => {
+  const view = sheet(resting(), { execute: async () => { throw refusal("Choose every rest move before you rest."); } });
+  await fire(all(view.screen, ".ve-dh-rest-open")[0], "click");
+  const panel = one(view.screen, ".ve-dh-rest-sheet");
+  await fire(restStep(panel, "shortRest.project", "1"), "click");
+  await fire(restStep(panel, "shortRest.project", "1"), "click");
+  assert.equal(one(all(panel, ".ve-dh-rest-move")[2], "output").textContent, "2");
+  await fire(restStep(panel, "shortRest.project", "-1"), "click");
+  assert.equal(one(panel, ".ve-dh-rest-count").textContent, "1 of 2 chosen");
+  await fire(restStep(panel, "shortRest.project", "1"), "click");
+  await fire(all(panel, "button").find((button) => button.dataset.rest === "take"), "click");
+  await settle();
+  const error = one(panel, ".ve-dh-rest-error");
+  assert.deepEqual([error.hidden, error.textContent], [false, "Choose every rest move before you rest."]);
+  assert.equal(Boolean(all(panel, "button").find((button) => button.dataset.rest === "take").disabled), false);
+});
+
+test("the party rest prompt runs the rest through the request and resolves when done", async () => {
+  const { renderRestPrompt } = await import("../src/features/characters/systems/daggerheart/rest-sheet.mjs");
+  const answers = [];
+  const taken = [];
+  const scope = createScope();
+  const prompt = renderRestPrompt({
+    request: { kind: "daggerheart-rest", type: "long", actorName: "Wren", rest: REST(), take: async (payload) => { taken.push(payload); return { type: "long", moves: [] }; } },
+    commands: { locale: "en", localize: (_key, fallback) => fallback }, scope, resolve: (value) => answers.push(value), layer: null
+  });
+  assert.equal(one(prompt, ".ve-dh-rest-head small").textContent, "Wren");
+  await fire(restStep(prompt, "longRest.project", "1"), "click");
+  await fire(restStep(prompt, "longRest.project", "1"), "click");
+  await fire(all(prompt, "button").find((button) => button.dataset.rest === "take"), "click");
+  await settle();
+  assert.deepEqual(taken, [{ type: "long", moves: [{ category: "longRest", key: "project" }, { category: "longRest", key: "project" }] }]);
+  assert.equal(one(prompt, ".ve-dh-rest-summary p").textContent, "No move had anything to roll.");
+  await fire(all(prompt, "button").find((button) => button.dataset.rest === "done"), "click");
+  assert.deepEqual(answers, [true]);
+});

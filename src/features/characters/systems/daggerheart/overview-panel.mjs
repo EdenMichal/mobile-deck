@@ -9,6 +9,7 @@ import { can, current, emptyLine, issueCommand, number, shared, sheetCard, t } f
 import { fearChip } from "./table-strip.mjs";
 import { openRollSheet } from "./roll-sheet.mjs";
 import { deathMoveButton } from "./death-move.mjs";
+import { restButtons } from "./rest-sheet.mjs";
 
 const RESOURCE_ICONS = Object.freeze({ hitPoints: "fa-heart", stress: "fa-bolt", hope: "fa-sun", armor: "fa-shield-halved" });
 const RESOURCE_FALLBACKS = Object.freeze({ hitPoints: "Hit Points", stress: "Stress", hope: "Hope", armor: "Armor" });
@@ -59,7 +60,8 @@ export function resourceTracker(key, resource, actor, commands, scope) {
 export function resourcesCard(actor, commands, scope) {
   const resources = actor.daggerheart?.resources ?? {};
   return sheetCard(t(commands, "ResourcesTitle", "Resources"), "fa-heart-pulse",
-    [node("div", { className: "ve-dh-resources", children: RESOURCE_KEYS.filter((key) => resources[key]).map((key) => resourceTracker(key, resources[key], actor, commands, scope)) })],
+    [node("div", { className: "ve-dh-resources", children: RESOURCE_KEYS.filter((key) => resources[key]).map((key) => resourceTracker(key, resources[key], actor, commands, scope)) }),
+      restButtons(actor, commands, scope)].filter(Boolean),
     { className: "ve-dh-resources-card", action: fearChip(commands.daggerheartTable, commands) });
 }
 

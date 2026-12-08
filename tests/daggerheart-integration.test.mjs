@@ -224,10 +224,10 @@ test("every Daggerheart string the gateway uses is in all three locales, and mat
     "ActionMissing", "ActionNeedsScene", "ChatNeedsScene", "ChatRollFailed", "ChatRollFromSheet", "ConditionLocked", "ConditionSetElsewhere", "ConfirmCost", "GmAppliesDamage", "HoldsSpotlight", "InvalidInput", "ItemMissing", "MessageMissing", "NativeEditorRequired", "NeedsGm",
     "NoDamageToRoll", "NoDeathMove", "NoRiskToSettle", "NoSpotlight", "NoUsesLeft", "NotEnoughHope", "NotEnoughResources", "NotEnoughStress", "RequiresV14", "RestChoicesLeft", "RestFromFoundrySheet", "RestRunning", "ResultWith", "ScarsNotWritten", "TargetUnavailable", "Unavailable", "ValueChanged"
   ]);
-  // The character sheet's own strings sit under Sheet, and the table flow's under Combat, Prompts
-  // and Table; their own tests cover those.
+  // The character sheet's own strings sit under Sheet, the table flow's under Combat, Prompts and
+  // Table, and the party's under Party; their own tests cover those.
   const gatewayStrings = (locale) => {
-    const { Sheet: _sheet, Combat: _combat, Prompts: _prompts, Table: _table, ...strings } = readJson(`../locales/${locale}.json`).VEMOBILE.DAGGERHEART;
+    const { Sheet: _sheet, Combat: _combat, Prompts: _prompts, Table: _table, Party: _party, ...strings } = readJson(`../locales/${locale}.json`).VEMOBILE.DAGGERHEART;
     return strings;
   };
   const english = gatewayStrings("en");

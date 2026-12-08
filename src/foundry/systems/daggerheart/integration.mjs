@@ -8,6 +8,7 @@ import { createDaggerheartHotbarGateway } from "./hotbar-gateway.mjs";
 import { createDaggerheartQueryGateway } from "./user-queries.mjs";
 import { createDaggerheartChatGuards } from "./chat-guards.mjs";
 import { createDaggerheartPartyRest } from "./party-rest.mjs";
+import { partyReferenceUuids, registerDaggerheartPartyRelay } from "./party.mjs";
 import { tableClientSettingChanged, tableSnapshot } from "./table-state.mjs";
 import { createActorEditorGateway } from "../../native-actor-editor-gateway.mjs";
 import { createFoundryTemplatePlacementGateway } from "../../native-template-placement-gateway.mjs";
@@ -18,7 +19,8 @@ import { SYSTEM_ID } from "./system-data.mjs";
 import { spotlightActions, spotlightCombatFields, spotlightCombatantFields, spotlightControlFields } from "./spotlight.mjs";
 
 /** Daggerheart (Foundryborne) integration: player characters only. Adversaries, companions,
- * environments and parties stay with the native sheets, as does anything not built here yet. */
+ * environments and parties stay with the native sheets, as does anything not built here yet.
+ * A character's sheet shows its party's stash, gold and members (party.mjs). */
 const actorTypes = Object.freeze(["character"]);
 const unavailable = () => { throw new CommandError("CAPABILITY_UNAVAILABLE", localizeFoundry("VEMOBILE.DAGGERHEART.NativeEditorRequired", "Use the native Daggerheart sheet for this operation.")); };
 
@@ -30,14 +32,23 @@ export const daggerheartIntegration = Object.freeze({
   },
   actors: Object.freeze({
     directory: createActorDirectoryRecord, view: createActorViewRecord,
-    references: () => [],
+    // A character's snapshot follows its party (the stash and gold) and the other members (the overview).
+    references: actor => actor?.type === "character" ? partyReferenceUuids(actor) : [],
     eligible(actor, user, { canObserve }) {
       if (!actorTypes.includes(actor?.type)) return false;
       return canObserve(actor, user);
     },
     // The chooser shows the level, and the class Item names the class and picks the theme.
     directoryFieldsChanged(fields) { return fields.some(field => /^system\.levelData(?:\.|$)/u.test(field)); },
-    directoryItemChanged(item) { return item?.type === "class"; }
+    directoryItemChanged(item) { return item?.type === "class"; },
+    // A party appearing, going away, or changing its members or ownership can change which party a
+    // character shows, so the selected character re-reads it. Changes to the party it shows already
+    // refresh through references.
+    refreshesSelectedActor(hook, document, fields = []) {
+      if (document?.type !== "party") return false;
+      if (hook === "createActor" || hook === "deleteActor") return true;
+      return hook === "updateActor" && fields.some(field => /^(?:ownership|system\.partyMembers)(?:\.|$)/u.test(field));
+    }
   }),
   /** The system's always-on desktop windows: the Fear tracker, the countdowns and the effects
    * display. They render again whenever their data changes, so the mobile interface would
@@ -91,6 +102,8 @@ export const daggerheartIntegration = Object.freeze({
     // Inline rolls and target rows in chat, journals and sheets, which reach for the canvas when touched.
     chatGuards: createDaggerheartChatGuards,
     // A GM's party rest, as Mobile Deck's rest prompt for a character this player owns.
-    partyRest: createDaggerheartPartyRest
+    partyRest: createDaggerheartPartyRest,
+    // Party stash and gold moves: every client registers the GM-side query; only the active GM is asked.
+    partyRelay: registerDaggerheartPartyRelay
   })
 });

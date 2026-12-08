@@ -9,6 +9,7 @@ import { actionBlock, actionFacts, actionId, actionUnavailable } from "./action-
 import { conditionChoices } from "./conditions.mjs";
 import { deathMoveAvailable, deathMoves, hasBlazeOfGlory, pendingRiskAmount } from "./death-move.mjs";
 import { restRecord } from "./rest.mjs";
+import { partyViewRecord } from "./party.mjs";
 
 /**
  * The Daggerheart part of a selected character's record (`record.daggerheart`).
@@ -52,6 +53,7 @@ import { restRecord } from "./rest.mjs";
  *   `riskToClear`: what a Risk It All on this client left to split between Hit Points and Stress, 0 otherwise.
  * @property {import("./rest.mjs").DaggerheartRest | null} rest   The rest moves, or null when this character cannot rest from Mobile Deck.
  * @property {{ pronouns: string, age: string, faith: string }} biography   Header fields. The long text comes from the biography service.
+ * @property {import("./party.mjs").DaggerheartParty} party   The party's stash, gold and members, or why there is none.
  *
  * @typedef {object} DaggerheartTrait
  * @property {"agility" | "strength" | "finesse" | "instinct" | "presence" | "knowledge"} key
@@ -249,11 +251,12 @@ export function createActorDirectoryRecord(actor) {
 export function createActorViewRecord(actor, user, capabilitiesForActor = () => null, users = globalThis.game?.users ?? []) {
   const items = collectionValues(actor?.items).filter(Boolean);
   const hitPoints = resourceState(actor, "hitPoints");
+  const capabilities = typeof capabilitiesForActor === "function" ? capabilitiesForActor(actor, user) : null;
   const record = {
     ...createActorDirectoryRecord(actor),
     // Marks made out of the maximum. The shared HP editor stays closed (capabilities.editHitPoints is false).
     hp: hitPoints ? { value: hitPoints.value, max: hitPoints.max, temp: 0 } : null,
-    capabilities: typeof capabilitiesForActor === "function" ? capabilitiesForActor(actor, user) : null,
+    capabilities,
     // Id indexes for the shared frame, which closes an open item that has gone and rebuilds
     // when the set changes. A move between loadout and vault, or equipping, counts as a change.
     inventory: items.filter(item => INVENTORY_TYPES.includes(item.type)).map(item => ({
@@ -265,7 +268,7 @@ export function createActorViewRecord(actor, user, capabilitiesForActor = () => 
       containerId: item.type === "domainCard" ? (item.system?.inVault ? "vault" : "loadout") : ""
     })),
     items: [],
-    daggerheart: isCharacter(actor) ? deepFreeze(daggerheartRecord(actor, items)) : null
+    daggerheart: isCharacter(actor) ? deepFreeze({ ...daggerheartRecord(actor, items), party: partyRecord(actor, user, capabilities) }) : null
   };
   // `users` is accepted to match the shared actor projection signature.
   void users;
@@ -356,6 +359,15 @@ function daggerheartRecord(actor, items) {
     rest: restRecord(actor),
     biography: Object.fromEntries(["pronouns", "age", "faith"].map(key => [key, text(system.biography?.characteristics?.[key])]))
   };
+}
+
+// The party never stops the sheet from drawing: a failure reads as "not in a party".
+function partyRecord(actor, user, capabilities) {
+  try { return partyViewRecord(actor, { user, capabilities }) ?? { status: "none", reason: "noParty" }; }
+  catch (error) {
+    console.warn("Mobile Deck | Could not read the Daggerheart party", error);
+    return { status: "none", reason: "noParty" };
+  }
 }
 
 function resourceRecord(actor, key, labelKey, fallback, reversed) {

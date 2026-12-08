@@ -3187,6 +3187,28 @@
           "Locked": "{condition}, locked: {reason}",
           "Failed": "Could not change {condition}.",
           "About": "About {condition}"
+        },
+        "DeathMove": {
+          "Open": "Make your death move",
+          "ClearOpen": "Clear your marks",
+          "Title": "Choose your death move",
+          "NotAutomated": "This world resolves it by hand. Only the roll is made.",
+          "Next": "Next",
+          "Confirm": "Take {move}",
+          "ConfirmHint": "Take this move. It cannot be undone.",
+          "Back": "Back",
+          "Failed": "The death move could not be made.",
+          "Critical": "Critical: Hope {hope}, Fear {fear}",
+          "HopeFear": "Hope {hope}, Fear {fear}",
+          "HopeDie": "Hope die {value}",
+          "Rolled": "Settle the rest of the move with your GM.",
+          "Close": "Close",
+          "ClearFailed": "The marks could not be cleared.",
+          "ClearLeft": "{count} left to clear",
+          "Clear": "Clear marks",
+          "Marked": "{count} marked",
+          "ChooseClear": "Clear up to {count} marks",
+          "Scars": "Scars {count}"
         }
       },
       "HoldsSpotlight": "This character already has the spotlight.",

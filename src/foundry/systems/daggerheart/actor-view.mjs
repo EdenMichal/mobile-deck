@@ -7,7 +7,7 @@ import {
 } from "./system-data.mjs";
 import { actionBlock, actionFacts, actionId, actionUnavailable } from "./action-facts.mjs";
 import { conditionChoices } from "./conditions.mjs";
-import { deathMoveAvailable, deathMoves, hasBlazeOfGlory } from "./death-move.mjs";
+import { deathMoveAvailable, deathMoves, hasBlazeOfGlory, pendingRiskAmount } from "./death-move.mjs";
 
 /**
  * The Daggerheart part of a selected character's record (`record.daggerheart`).
@@ -45,9 +45,10 @@ import { deathMoveAvailable, deathMoves, hasBlazeOfGlory } from "./death-move.mj
  * @property {DaggerheartEffect[]} effects            Every effect that applies to the actor, its Items' included.
  * @property {number} scars                Each scar lowers the Hope maximum by one.
  * @property {{ state: "" | "deathMove" | "unconscious" | "dead" | "defeated", allHitPointsMarked: boolean, moveAvailable: boolean,
- *   moves: import("./death-move.mjs").DaggerheartDeathMove[], blazeOfGlory: boolean }} death
+ *   moves: import("./death-move.mjs").DaggerheartDeathMove[], blazeOfGlory: boolean, riskToClear: number }} death
  *   The system stores no death-move field; `state` is the defeated status the actor carries, "" for none.
  *   `moveAvailable`: every Hit Point is marked and no outcome is chosen yet. `moves` is always the three.
+ *   `riskToClear`: what a Risk It All on this client left to split between Hit Points and Stress, 0 otherwise.
  * @property {{ pronouns: string, age: string, faith: string }} biography   Header fields. The long text comes from the biography service.
  *
  * @typedef {object} DaggerheartTrait
@@ -347,7 +348,8 @@ function daggerheartRecord(actor, items) {
       allHitPointsMarked: hitPoints.max > 0 && hitPoints.value >= hitPoints.max,
       moveAvailable: deathMoveAvailable(actor),
       moves: deathMoves(),
-      blazeOfGlory: hasBlazeOfGlory(actor)
+      blazeOfGlory: hasBlazeOfGlory(actor),
+      riskToClear: pendingRiskAmount(actor)
     },
     biography: Object.fromEntries(["pronouns", "age", "faith"].map(key => [key, text(system.biography?.characteristics?.[key])]))
   };

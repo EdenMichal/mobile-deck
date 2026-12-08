@@ -8,6 +8,7 @@ import { RESOURCE_KEYS, pipTapValue, plainTextBlocks, resourcePips, resourceText
 import { can, current, emptyLine, issueCommand, number, shared, sheetCard, t } from "./controls.mjs";
 import { fearChip } from "./table-strip.mjs";
 import { openRollSheet } from "./roll-sheet.mjs";
+import { deathMoveButton } from "./death-move.mjs";
 
 const RESOURCE_ICONS = Object.freeze({ hitPoints: "fa-heart", stress: "fa-bolt", hope: "fa-sun", armor: "fa-shield-halved" });
 const RESOURCE_FALLBACKS = Object.freeze({ hitPoints: "Hit Points", stress: "Stress", hope: "Hope", armor: "Armor" });
@@ -23,8 +24,11 @@ export function canEditResource(actor, key) {
 export function resourceTracker(key, resource, actor, commands, scope) {
   const label = resource?.label || t(commands, `Resources.${key}`, RESOURCE_FALLBACKS[key]);
   const { mode, value, max, pips } = resourcePips(resource);
+  // Each scar crosses out a Hope slot: say how many, next to Hope.
+  const scars = key === "hope" ? Math.max(0, Math.trunc(Number(actor.daggerheart?.scars) || 0)) : 0;
   const heading = node("header", { children: [icon(RESOURCE_ICONS[key]), node("strong", { text: label }),
-    node("span", { className: "ve-dh-resource-value", text: resourceText(resource) })] });
+    scars ? node("small", { className: "ve-dh-scars", dataset: { scars: String(scars) }, text: t(commands, "DeathMove.Scars", "Scars {count}", { count: number(commands, scars) }) }) : null,
+    node("span", { className: "ve-dh-resource-value", text: resourceText(resource) })].filter(Boolean) });
   // Armor Score comes from the equipped armor: with none worn there is nothing to mark.
   if (key === "armor" && !resource?.itemId) {
     return node("section", { className: "ve-dh-resource is-empty", dataset: { resource: key, mode }, children: [
@@ -187,7 +191,7 @@ function conditionsCard(actor, commands, scope) {
 }
 
 /** A banner for the defeated state the Actor carries. Nothing while the character is up. */
-export function deathBanner(actor, commands) {
+export function deathBanner(actor, commands, scope = null) {
   const death = actor.daggerheart?.death;
   if (!death?.state) return null;
   const fallback = Object.hasOwn(DEATH_FALLBACKS, death.state) ? DEATH_FALLBACKS[death.state] : death.state;
@@ -197,12 +201,13 @@ export function deathBanner(actor, commands) {
     node("span", { children: [
       node("strong", { text: label }),
       death.allHitPointsMarked ? node("small", { text: t(commands, "AllHitPointsMarked", "All Hit Points are marked.") }) : null
-    ] })
-  ] });
+    ] }),
+    scope ? deathMoveButton(actor, commands, scope) : null
+  ].filter(Boolean) });
 }
 
 const SECTION_CARDS = Object.freeze({
-  death: (actor, commands) => deathBanner(actor, commands),
+  death: (actor, commands, scope) => deathBanner(actor, commands, scope),
   resources: (actor, commands, scope) => actor.daggerheart?.resources ? resourcesCard(actor, commands, scope) : null,
   defenses: (actor, commands) => defensesCard(actor, commands),
   traits: (actor, commands, scope) => actor.daggerheart?.traits?.length ? traitsCard(actor, commands, scope) : null,

@@ -728,3 +728,109 @@ test("with no character selected the shared chooser is shown, through the router
   const screen = routed.renderCharacters({ state, commands: { ...commands, readCharacterPreferences: () => ({}) }, scope });
   assert.ok(screen.classList.contains("ve-daggerheart-character-screen"));
 });
+
+const dying = (change = () => {}) => wren((record, daggerheart) => {
+  daggerheart.death = { ...daggerheart.death, state: "deathMove", allHitPointsMarked: true, moveAvailable: true };
+  daggerheart.resources.hitPoints.value = 6;
+  daggerheart.resources.stress.value = 3;
+  change(record, daggerheart);
+});
+const step = (screen, name) => all(screen, "button").find((button) => button.dataset.deathStep === name);
+
+test("the death banner offers the move, and the sheet chooses, confirms and shows the outcome", async () => {
+  const actor = dying();
+  const outputs = { [ACTOR_COMMANDS.TAKE_DAGGERHEART_DEATH_MOVE]: { move: "avoidDeath", outcome: "scar", die: 2, fear: null, critical: false, clear: 0, result: "You gained a scar." } };
+  const view = sheet(actor, { execute: async (name) => outputs[name] ?? {} });
+  const open = one(one(view.screen, ".ve-dh-death-banner"), ".ve-dh-death-move-open");
+  assert.equal(open.textContent, "Make your death move");
+  await fire(open, "click");
+  const panel = one(view.screen, ".ve-dh-death-sheet");
+  assert.equal(panel.dataset.step, "choose");
+  assert.deepEqual(all(panel, ".ve-dh-death-option").map((row) => [row.dataset.move, row.getAttribute("aria-checked")]),
+    [["avoidDeath", "true"], ["riskItAll", "false"], ["blazeOfGlory", "false"]]);
+  await fire(step(panel, "next"), "click");
+  assert.equal(panel.dataset.step, "confirm");
+  assert.equal(one(panel, ".ve-dh-death-warning").textContent, "Take this move. It cannot be undone.");
+  assert.equal(step(panel, "take").textContent, "Take Avoid Death");
+  await fire(step(panel, "take"), "click");
+  await settle();
+  assert.deepEqual(view.calls, [{ name: ACTOR_COMMANDS.TAKE_DAGGERHEART_DEATH_MOVE, payload: { actorSourceUuid: actor.sourceUuid, move: "avoidDeath" } }]);
+  assert.equal(panel.dataset.step, "result");
+  assert.equal(one(panel, ".ve-dh-death-dice").textContent, "Hope die 2");
+  assert.equal(one(panel, ".ve-dh-death-outcome").textContent, "You gained a scar.");
+  // The character is now Unconscious: the sheet stays to show what happened.
+  view.update(wren((_record, daggerheart) => { daggerheart.death = { ...daggerheart.death, state: "unconscious", moveAvailable: false }; }));
+  assert.equal(all(view.screen, ".ve-dh-death-sheet").length, 1);
+  await fire(step(panel, "close"), "click");
+  assert.equal(all(view.screen, ".ve-dh-death-sheet").length, 0);
+});
+
+test("a death move not yet taken closes with the chance, and a move the world does not automate says so", async () => {
+  const view = sheet(dying((_record, daggerheart) => { daggerheart.death.moves[2].automated = false; }));
+  await fire(one(view.screen, ".ve-dh-death-move-open"), "click");
+  const panel = one(view.screen, ".ve-dh-death-sheet");
+  assert.deepEqual(texts(panel, ".ve-dh-death-manual"), ["This world resolves it by hand. Only the roll is made."]);
+  assert.equal(all(panel, ".ve-dh-death-option")[2].querySelector(".ve-dh-death-manual") !== null, true);
+  await fire(all(panel, ".ve-dh-death-option")[2], "click");
+  assert.equal(all(panel, ".ve-dh-death-option")[2].getAttribute("aria-checked"), "true");
+  view.update(wren());
+  assert.equal(all(view.screen, ".ve-dh-death-sheet").length, 0);
+  assert.equal(all(view.screen, ".ve-dh-death-move-open").length, 0, "no move to make while Hit Points are left");
+  const readOnly = sheet(dying((record) => { record.capabilities.deathMove = false; }));
+  assert.equal(all(readOnly.screen, ".ve-dh-death-move-open").length, 0);
+});
+
+test("a dismissed roll goes back to the confirm step, and a refusal says so", async () => {
+  let output = null;
+  const view = sheet(dying(), { execute: async () => { if (output === "fail") throw refusal("There is no death move to make now."); return output; } });
+  await fire(one(view.screen, ".ve-dh-death-move-open"), "click");
+  const panel = one(view.screen, ".ve-dh-death-sheet");
+  await fire(step(panel, "next"), "click");
+  await fire(step(panel, "take"), "click");
+  await settle();
+  assert.equal(panel.dataset.step, "confirm");
+  assert.equal(Boolean(step(panel, "take").disabled), false);
+  output = "fail";
+  await fire(step(panel, "take"), "click");
+  await settle();
+  assert.deepEqual(view.notices.map((notice) => notice.message), ["There is no death move to make now."]);
+  assert.equal(panel.dataset.step, "confirm");
+});
+
+test("Risk It All with a Hope die to split clears Hit Points and Stress within the die and the marks", async () => {
+  const actor = dying();
+  const outputs = { [ACTOR_COMMANDS.TAKE_DAGGERHEART_DEATH_MOVE]: { move: "riskItAll", outcome: "choose", die: 5, fear: 2, critical: false, clear: 5, result: "The hope die rolled higher, clear up to 5 Stress And Hit Points." } };
+  const view = sheet(actor, { execute: async (name) => outputs[name] ?? {} });
+  await fire(one(view.screen, ".ve-dh-death-move-open"), "click");
+  const panel = one(view.screen, ".ve-dh-death-sheet");
+  await fire(all(panel, ".ve-dh-death-option")[1], "click");
+  await fire(step(panel, "next"), "click");
+  await fire(step(panel, "take"), "click");
+  await settle();
+  assert.equal(panel.dataset.step, "clear");
+  assert.equal(one(panel, "h3").textContent, "Clear up to 5 marks");
+  assert.deepEqual(texts(panel, ".ve-dh-death-outcome"), ["Hope 5, Fear 2", "The hope die rolled higher, clear up to 5 Stress And Hit Points."]);
+  const stepper = (key, delta) => all(panel, "button").find((button) => button.dataset.clear === key && button.dataset.step === delta);
+  assert.equal(Boolean(step(panel, "clear").disabled), true);
+  for (let n = 0; n < 4; n += 1) await fire(stepper("stress", "1"), "click");
+  assert.equal(Boolean(stepper("stress", "1").disabled), true, "only 3 Stress are marked");
+  await fire(stepper("hitPoints", "1"), "click");
+  await fire(stepper("hitPoints", "1"), "click");
+  assert.equal(one(panel, ".ve-dh-death-left").textContent, "0 left to clear");
+  assert.equal(Boolean(stepper("hitPoints", "1").disabled), true, "the die is used up");
+  await fire(step(panel, "clear"), "click");
+  await settle();
+  assert.deepEqual(view.calls.at(-1), { name: ACTOR_COMMANDS.SETTLE_DAGGERHEART_RISK, payload: { actorSourceUuid: actor.sourceUuid, hitPoints: 2, stress: 3 } });
+  assert.equal(all(view.screen, ".ve-dh-death-sheet").length, 0);
+});
+
+test("a split left for later reopens from the banner, and scars show next to Hope", async () => {
+  const view = sheet(dying((_record, daggerheart) => { daggerheart.death.riskToClear = 4; }));
+  const open = one(view.screen, ".ve-dh-death-move-open");
+  assert.deepEqual([open.dataset.deathMove, open.textContent], ["clear", "Clear your marks"]);
+  await fire(open, "click");
+  assert.equal(one(view.screen, ".ve-dh-death-sheet").dataset.step, "clear");
+  assert.equal(one(tracker(view.screen, "hope"), ".ve-dh-scars").textContent, "Scars 1");
+  const unscarred = sheet(wren((_record, daggerheart) => { daggerheart.scars = 0; }));
+  assert.equal(all(tracker(unscarred.screen, "hope"), ".ve-dh-scars").length, 0);
+});

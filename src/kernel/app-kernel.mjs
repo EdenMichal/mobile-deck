@@ -2,6 +2,7 @@
 import { localizedText } from "../ui/localized-text.mjs";
 import { createTaskScope } from "./task-scope.mjs";
 import { createAppFrame } from "../ui/app-frame.mjs";
+import { characterSheetFor } from "../features/characters/system-sheets.mjs";
 import { createAuthoritativeResynchronizer } from "./authoritative-resync.mjs";
 import { createSceneInteractionReadiness, sceneInteractionIsReady } from "./scene-interaction-readiness.mjs";
 import { createCombatSceneActions } from "./combat-scene-actions.mjs";
@@ -555,6 +556,8 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
     requestSpotlight: (combatId, combatantId, requesting) => guardConnection((expected) => combatGateway.requestSpotlight({ combatId, combatantId, requesting }, expected)),
     giveSpotlight: (request) => guardCombatControl(request, expected => combatGateway.giveSpotlight(expected)),
     clearSpotlight: (request) => guardCombatControl(request, expected => combatGateway.clearSpotlight(expected)),
+    // The system's table strip for the Combat tab (Daggerheart's Fear and countdowns), or null.
+    renderTableStrip: (table) => (table ? characterSheetFor(store.state.snapshot?.world?.systemId)?.tableStrip?.(table, commands) ?? null : null),
     focusCombatant: (combatId, combatantId) => combatSceneActions.focus(combatId, combatantId),
     centerCombatant: (combatId, combatantId, viewport = null) => guardConnection((expected) => combatGateway.centerCombatant({ combatId, combatantId, viewport }, expected)),
     targetCombatant: (combatId, combatantId) => combatSceneActions.target(combatId, combatantId),

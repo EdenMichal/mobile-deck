@@ -1693,10 +1693,12 @@ export function snapshotPresentationChangedForRoute(previous, current) {
     }
     return previous.snapshot.selectedActor !== current.snapshot.selectedActor
       || actionsTrackerChanged(previous, current)
+      // A system's table record (Daggerheart's Fear chip); undefined for the others.
+      || previous.snapshot.table !== current.snapshot.table
       || (previous.snapshot.actors !== current.snapshot.actors
         && actorMenuSignature(previous.snapshot.actors) !== actorMenuSignature(current.snapshot.actors));
   }
-  if (current.route === "combat") return previous.snapshot.combat !== current.snapshot.combat;
+  if (current.route === "combat") return previous.snapshot.combat !== current.snapshot.combat || previous.snapshot.table !== current.snapshot.table;
   if (current.route === "journals") return previous.snapshot.journals !== current.snapshot.journals;
   if (current.route === "scene") return scenePresentationKey(previous.snapshot) !== scenePresentationKey(current.snapshot);
   return false;
@@ -1992,7 +1994,7 @@ export function companionPaneChanged(previous, current) {
   if (current.route === "chat") return false;
   if (previous.viewRevision !== current.viewRevision || previous.status !== current.status) return true;
   if (current.route === "journals") return journalPresentationChanged(previous, current) || previous.snapshot?.journals !== current.snapshot?.journals;
-  return previous.snapshot?.combat !== current.snapshot?.combat;
+  return previous.snapshot?.combat !== current.snapshot?.combat || previous.snapshot?.table !== current.snapshot?.table;
 }
 
 // Name the companion pane after the screen it shows, using the same words as the rail.

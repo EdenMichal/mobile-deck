@@ -8,7 +8,12 @@ import { tokenPortraitFit, tokenPortraitStyle } from "../../ui/token-portrait.mj
 // Render initiative state and current-user combat actions from published records.
 export function renderCombat({ state, commands, scope }) {
   const combat = state.snapshot?.combat;
-  if (!combat) return emptyCombat(localizedText(commands.localize, "VEMOBILE.Interface.Presenter.NoActiveCombat", "No active combat"), localizedText(commands.localize, "VEMOBILE.Interface.Presenter.JoinAnEncounterToSeeItsTurnOrderHere", "Join an encounter to see its turn order here."));
+  // A system's table-wide strip (Daggerheart's Fear and countdowns); null for the others.
+  const tableStrip = commands.renderTableStrip?.(state.snapshot?.table) ?? null;
+  if (!combat) {
+    const empty = emptyCombat(localizedText(commands.localize, "VEMOBILE.Interface.Presenter.NoActiveCombat", "No active combat"), localizedText(commands.localize, "VEMOBILE.Interface.Presenter.JoinAnEncounterToSeeItsTurnOrderHere", "Join an encounter to see its turn order here."));
+    return tableStrip ? node("section", { className: "ve-combat-screen has-table-strip", children: [tableStrip, empty] }) : empty;
+  }
   const presentation = combatPresentation(combat);
   const status = node("p", { className: "ve-combat-status", attrs: { role: "status", "aria-live": "polite" } });
   // A spotlight system lists the holder first and the waiting requests next; a turn order keeps its own.
@@ -49,6 +54,7 @@ export function renderCombat({ state, commands, scope }) {
       endTurn
     ].filter(Boolean) }),
     status,
+    tableStrip,
     combat.combatants.length ? list : emptyCombat(localizedText(commands.localize, "VEMOBILE.Interface.Presenter.NoVisibleCombatants", "No visible combatants"), localizedText(commands.localize, "VEMOBILE.Interface.Presenter.TheEncounterHasNoCombatantsYouCanView", "The encounter has no combatants you can view."))
   ].filter(Boolean) });
 }

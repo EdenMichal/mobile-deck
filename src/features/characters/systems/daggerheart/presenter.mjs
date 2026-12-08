@@ -81,6 +81,8 @@ export function renderDaggerheartCharacters({ state, commands, scope, overlayHos
     characterShellScope: { value: ownerScope },
     daggerheartLayerHost: { value: () => overlayHost ?? shell.screen },
     daggerheartLayers: { value: shell.layers },
+    // The GM's Fear for the Resources heading (snapshot.table), read-only.
+    daggerheartTable: { value: state.snapshot?.table ?? null },
     daggerheartBiographySaved: { value: () => {
       if (ownerScope.disposed || presentationTab(shell.lastState?.characterTab) !== "biography") return;
       screen.__veUpdateCharacter?.({ state: shell.lastState, commands: shell.lastCommands });

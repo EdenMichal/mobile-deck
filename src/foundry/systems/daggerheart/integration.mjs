@@ -6,6 +6,7 @@ import { createDaggerheartBiographyGateway } from "./biography-gateway.mjs";
 import { createDaggerheartQuickbarGateway } from "./quickbar-gateway.mjs";
 import { createDaggerheartHotbarGateway } from "./hotbar-gateway.mjs";
 import { createDaggerheartQueryGateway } from "./user-queries.mjs";
+import { tableClientSettingChanged, tableSnapshot } from "./table-state.mjs";
 import { createActorEditorGateway } from "../../native-actor-editor-gateway.mjs";
 import { createFoundryTemplatePlacementGateway } from "../../native-template-placement-gateway.mjs";
 import { createNativeTokenPlacementGateway } from "../../native-token-placement-gateway.mjs";
@@ -48,6 +49,12 @@ export const daggerheartIntegration = Object.freeze({
   settingsInvalidation(key) {
     return key.startsWith(`${SYSTEM_ID}.`) ? { domains: Object.freeze(["actors", "combat"]), refreshSelectedActor: true } : null;
   },
+  // This user's own Appearance setting (client scope) decides whether Fear and the countdowns show.
+  clientSettingsInvalidation(key) {
+    return tableClientSettingChanged(key) ? { domains: Object.freeze(["combat"]) } : null;
+  },
+  /** The GM's Fear and the countdowns this user may see, read-only, with the combat domain. */
+  table: Object.freeze({ snapshot: tableSnapshot }),
   initiativeDecimals: () => 0,
   /** Daggerheart has no initiative and no turn order: the spotlight moves by choice, `combat.turn`
    * is null until someone holds it, and the round only counts spotlight passes. */

@@ -1,5 +1,14 @@
 # Changelog
 
+## Mobile Deck 1.10.0
+
+- **Daggerheart rests.** The sheet has Short rest and Long rest buttons. Pick each move, what it does and who it's for, then Rest. The summary says what each move cleared, with the roll beside it. Healing on yourself lands even with no GM online. Healing aimed at someone else is rolled and left for the GM. A short rest no longer ends long-rest effects, which the system does by mistake.
+- **Party rests.** When the GM starts a party rest, a player's phone opens the same rest sheet over whatever tab is showing.
+- **Death moves.** With every Hit Point marked, the sheet offers Avoid Death, Risk It All and Blaze of Glory, and posts the system's card. Scars work, where the system's own sheet throws an error. A scar ends the journey when it crosses out the last Hope slot, as the rulebook says. The system's own check ends it one scar early on a character with six Hope.
+- **Conditions.** Turn Vulnerable, Hidden and Restrained on and off from the sheet. Vulnerable from full Stress shows as locked. If it's left behind after Stress is cleared, one tap removes it.
+- **Daggerheart fixes.** Actions with no uses left, or that you can't pay for, are disabled and say why. A recall you don't have the Stress for is disabled. A roll sheet closes when its card moves to the vault. Inline duality and fate rolls in chat and journals work with the map off.
+- **Prompts match the sheet.** The armor, reaction and rest prompts use the sheet's fonts.
+
 ## Mobile Deck 1.9.0
 
 - **Daggerheart spotlight.** The Combat tab in a Daggerheart world now runs on the spotlight. A player can ask for it or cancel the request, and sees their place in the queue and when they have it. Requests use the system's own queue, so the GM's desktop tracker shows the same order. A GM on a phone can give or clear the spotlight.

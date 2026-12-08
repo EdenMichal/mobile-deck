@@ -333,6 +333,7 @@
     & .ve-dh-rest-move-copy > img { width: 28px !important; height: 28px !important; border: 0 !important; border-radius: 6px !important; }
     & .ve-dh-rest-move-copy > span { min-width: 0 !important; display: grid !important; gap: 2px !important; }
     & .ve-dh-rest-move-copy small { color: var(--ve-subtle) !important; font-size: 0.7rem !important; font-weight: 500 !important; overflow-wrap: anywhere !important; }
+    & .ve-dh-rest-move-row, & .ve-dh-death-clear-row { grid-template-columns: minmax(0, 1fr) 44px 3ch 44px !important; }
     & .ve-dh-rest-move-row output { min-width: 2ch !important; font-size: 1rem !important; font-variant-numeric: tabular-nums !important; font-weight: 850 !important; text-align: center !important; }
     & .ve-dh-rest-picks:empty { display: none !important; }
     & .ve-dh-rest-picks { padding: 0 10px 10px !important; display: grid !important; gap: 6px !important; }

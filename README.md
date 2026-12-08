@@ -120,7 +120,7 @@ The actor chooser lists player characters. Mobile Deck doesn't cover PF2e charac
 
 ## Daggerheart
 
-**Daggerheart is in beta, for existing player characters on the Foundryborne system and Foundry v14+.** This first release covers the character sheet and rolling. If a roll or a cost looks wrong, say what you expected on the standard Daggerheart sheet. [Report a Daggerheart issue](https://github.com/EdenMichal/mobile-deck/issues).
+**Daggerheart is in beta, for existing player characters on the Foundryborne system and Foundry v14+.** It covers the character sheet, rolling and taking part in a fight the GM runs from the desktop. If a roll or a cost looks wrong, say what you expected on the standard Daggerheart sheet. [Report a Daggerheart issue](https://github.com/EdenMichal/mobile-deck/issues).
 
 ### What you can do
 
@@ -129,12 +129,16 @@ The actor chooser lists player characters. Mobile Deck doesn't cover PF2e charac
 - Attack with a weapon or use an action from a domain card, feature or item. Mobile Deck asks who you're aiming at and lists the combat, the scene's tokens and your party, so it works with the map off. The system's roll card opens with a **Roll damage** button.
 - Move domain cards between your loadout and vault. Recalling a card asks for its Stress cost, and the loadout stops at its limit.
 - Equip weapons and armor, change quantities, edit gold and delete items. Edit the Biography tab's text.
+- Ask for the spotlight on the Combat tab. You see your place in the queue and when the GM gives it to you. A GM on a phone can give or clear the spotlight.
+- When the GM applies damage to you, your phone asks whether to mark armor slots or spend Stress, and says what you'll mark. If you don't answer within 27 seconds it takes the damage as it stands, so the GM isn't left waiting.
+- Answer a reaction roll the GM asks for, with experiences and advantage.
+- See Fear and the countdowns on the Combat tab. If your world hides Fear from players, it stays hidden.
 
 Damage follows your world's rules for who applies it. By default that's the GM, and the card says so.
 
 ### Not in the beta yet
 
-The Combat tab doesn't show the spotlight yet. Rests, downtime and death moves still need the standard sheet, and so do character creation and levelling up. Party inventory, beastform and companions aren't covered. The Fear tracker and countdowns don't show on the phone.
+Rests, downtime and death moves still need the standard sheet, and so do character creation and levelling up. Conditions can't be toggled from the phone yet. Party inventory, beastform and companions aren't covered. Fear and countdowns are read-only, so the GM changes them from the desktop.
 
 ## Controls and shortcuts
 

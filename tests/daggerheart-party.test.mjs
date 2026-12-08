@@ -16,6 +16,8 @@ const other = { id: "u2", name: "Other", isGM: false };
 const latency = () => new Promise(resolve => setTimeout(resolve, 3));
 const RANK = { NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 };
 let messages, batches, world;
+// The write paths as the module ships them, before any test changes them.
+const SHIPPED_WRITES = { ...PARTY_WRITES };
 
 class Items extends Map {
   get contents() { return [...this.values()]; }
@@ -58,6 +60,8 @@ function makeActor({ id, name, type, owners = {}, gold = { coins: 0, handfuls: 1
     async update(changes) {
       await latency();
       if (actor.failUpdate) { actor.failUpdate = false; throw new Error("network"); }
+      // Foundry drops an update a hook vetoes or validation rejects: no error, the call resolves to undefined.
+      if (actor.dropUpdate) { actor.dropUpdate = false; return undefined; }
       world.writes.push({ actor: id, changes });
       for (const [path, value] of Object.entries(changes)) setPath(actor, path, value);
       return actor;
@@ -102,7 +106,15 @@ function install(actors, { as = player, activeGM = gm, active = "party" } = {}) 
   globalThis.Actor = { implementation: { async updateDocuments(updates) {
     world.updateDocuments.push(updates);
     await latency();
-    for (const { _id, ...changes } of updates) for (const [path, value] of Object.entries(changes)) setPath(list.get(_id), path, value);
+    // As live: each update is prepared on its own, so one that is dropped leaves the others applied.
+    const applied = [];
+    for (const { _id, ...changes } of updates) {
+      const actor = list.get(_id);
+      if (actor.dropUpdate) { actor.dropUpdate = false; continue; }
+      for (const [path, value] of Object.entries(changes)) setPath(actor, path, value);
+      applied.push(actor);
+    }
+    return applied;
   } } };
   globalThis.game = {
     user: as, world: { id: "w" }, actors: list,
@@ -135,7 +147,7 @@ const take = (actor, itemId, quantity = 1) => transferPartyItem(actor, { partySo
 const send = (actor, itemId, quantity = 1) => transferPartyItem(actor, { partySourceUuid: "Actor.party", direction: "send", itemId, quantity });
 const refuses = code => error => { assert.equal(error.name, "CommandError"); assert.equal(error.code, code, error.message); return true; };
 
-beforeEach(() => { messages = []; batches = []; PARTY_WRITES.gold = "single"; PARTY_WRITES.item = "batch"; for (const key of ["game", "CONFIG", "foundry", "Actor", "ChatMessage"]) delete globalThis[key]; });
+beforeEach(() => { messages = []; batches = []; PARTY_WRITES.gold = "sequential"; PARTY_WRITES.item = "batch"; for (const key of ["game", "CONFIG", "foundry", "Actor", "ChatMessage"]) delete globalThis[key]; });
 
 test("the query name follows the module id", () => {
   assert.equal(PARTY_QUERY, "mobile-deck.daggerheartParty");
@@ -340,12 +352,19 @@ test("with no GM online a member is refused, and a party Owner writes from their
   assert.equal([...wren.items.values()][0].system.quantity, 1);
 });
 
-test("deposit and withdraw gold in one write for both actors, with a table note", async () => {
+test("gold ships on the sequential path: a two-actor updateDocuments is not all or nothing (live, world test)", () => {
+  assert.deepEqual(SHIPPED_WRITES, { gold: "sequential", item: "batch" });
+});
+
+test("deposit and withdraw gold, crediting before debiting, with a table note", async () => {
   const wren = hero({ gold: { coins: 9, handfuls: 4, bags: 1, chests: 0 } });
   const company = party({ gold: { coins: 0, handfuls: 1, bags: 0, chests: 0 } });
   install([wren, company]);
   assert.deepEqual(await transferPartyGold(wren, { partySourceUuid: "Actor.party", direction: "deposit", amounts: { handfuls: 2, bags: 1 } }), { direction: "deposit", moved: { handfuls: 2, bags: 1 } });
-  assert.deepEqual(world.updateDocuments, [[{ _id: "hero", "system.gold.handfuls": 2, "system.gold.bags": 0 }, { _id: "party", "system.gold.handfuls": 3, "system.gold.bags": 1 }]]);
+  assert.deepEqual(world.writes, [
+    { actor: "party", changes: { "system.gold.handfuls": 3, "system.gold.bags": 1 } },
+    { actor: "hero", changes: { "system.gold.handfuls": 2, "system.gold.bags": 0 } }
+  ]);
   assert.deepEqual([wren.system.gold, company.system.gold], [{ coins: 9, handfuls: 2, bags: 0, chests: 0 }, { coins: 0, handfuls: 3, bags: 1, chests: 0 }]);
   await transferPartyGold(wren, { partySourceUuid: "Actor.party", direction: "withdraw", amounts: { handfuls: 1 } });
   assert.deepEqual([wren.system.gold.handfuls, company.system.gold.handfuls], [3, 2]);
@@ -375,6 +394,32 @@ test("the sequential gold path credits, debits and undoes the credit when the de
   wren.failUpdate = true;
   await assert.rejects(moveGold(wren, company, { direction: "deposit", amounts: { handfuls: 1 } }, { write: "sequential" }), /network/);
   assert.deepEqual([wren.system.gold.handfuls, company.system.gold.handfuls], [3, 2], "the credit was undone");
+});
+
+test("a dropped gold update is a failure: a vetoed credit takes nothing, a vetoed debit undoes the credit", async () => {
+  const wren = hero({ gold: { coins: 0, handfuls: 4, bags: 0, chests: 0 } });
+  const company = party({ gold: { coins: 0, handfuls: 1, bags: 0, chests: 0 } });
+  install([wren, company]);
+  company.dropUpdate = true;
+  await assert.rejects(transferPartyGold(wren, { partySourceUuid: "Actor.party", direction: "deposit", amounts: { handfuls: 1 } }),
+    error => refuses("COMMAND_FAILED")(error) && error.message === "The gold in The Company could not be changed.");
+  assert.deepEqual([wren.system.gold.handfuls, company.system.gold.handfuls], [4, 1], "nothing left the hero");
+  wren.dropUpdate = true;
+  await assert.rejects(transferPartyGold(wren, { partySourceUuid: "Actor.party", direction: "deposit", amounts: { handfuls: 1 } }),
+    error => refuses("COMMAND_FAILED")(error) && error.message === "The gold in Wren could not be changed.");
+  assert.deepEqual([wren.system.gold.handfuls, company.system.gold.handfuls], [4, 1], "the credit was undone");
+  assert.deepEqual(messages, [], "no table note for a move that did not happen");
+});
+
+test("the single-write gold path undoes the half that landed when Foundry drops the other", async () => {
+  const wren = hero({ gold: { coins: 0, handfuls: 4, bags: 0, chests: 0 } });
+  const company = party({ gold: { coins: 0, handfuls: 1, bags: 0, chests: 0 } });
+  install([wren, company]);
+  await moveGold(wren, company, { direction: "deposit", amounts: { handfuls: 1 } }, { write: "single" });
+  assert.deepEqual(world.updateDocuments, [[{ _id: "hero", "system.gold.handfuls": 3 }, { _id: "party", "system.gold.handfuls": 2 }]]);
+  company.dropUpdate = true;
+  await assert.rejects(moveGold(wren, company, { direction: "deposit", amounts: { handfuls: 1 } }, { write: "single" }), refuses("COMMAND_FAILED"));
+  assert.deepEqual([wren.system.gold.handfuls, company.system.gold.handfuls], [3, 2], "the hero's debit was put back");
 });
 
 test("the sequential item path delivers, takes and refuses a vanished item with the copy removed", async () => {

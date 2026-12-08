@@ -3403,6 +3403,7 @@
           "NoAmount": "Enter how much gold to move.",
           "GoldAmount": "Gold amounts must be whole numbers of 0 or more.",
           "ItemDoubled": "{item} reached {target} but could not be taken out of {source}. Tell your GM so one copy can be removed.",
+          "GoldWrite": "The gold in {actor} could not be changed.",
           "GoldDoubled": "{gold} reached {target} but could not be taken from {source}. Tell your GM.",
           "TakeFailed": "{item} could not be taken.",
           "SendFailed": "{item} could not be sent.",

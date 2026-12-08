@@ -27,11 +27,13 @@ const partyError = (code, key, fallback, data = {}, cause) => relayError(PREFIX,
 export const PARTY_QUERY = `${MODULE_ID}.daggerheartParty`;
 
 /** How each move writes. QA can switch a path here without touching anything else.
- * gold "single": one Actor.updateDocuments call for both actors (one server operation; not yet checked
- *   live to be all or nothing). "sequential": credit, re-read, debit, undo the credit on failure.
+ * gold "sequential": credit, re-read, debit, undo the credit on failure. "single": one
+ *   Actor.updateDocuments call for both actors. It is not all or nothing: live in Foundry 14, an update
+ *   one actor's hook vetoes or its validation rejects is dropped without an error and the other lands.
+ *   Both paths check each write landed (a dropped update resolves to nothing) and undo the other half.
  * item "batch": one foundry.documents.modifyBatch, which was all or nothing in the live spike.
  *   "sequential": deliver, take from the source, undo the delivery on failure. */
-export const PARTY_WRITES = Object.seal({ gold: "single", item: "batch" });
+export const PARTY_WRITES = Object.seal({ gold: "sequential", item: "batch" });
 
 const queue = createKeyedQueue();
 const CONDITIONS = Object.freeze(["vulnerable", "hidden", "restrained"]);
@@ -316,7 +318,7 @@ export async function moveGold(character, party, data, { game = globalThis.game,
   const changes = (actor, sign) => Object.fromEntries(Object.keys(moved).map(key => [`system.gold.${key}`, wholeNumber(actor.system.gold?.[key]) + sign * moved[key]]));
   const ActorClass = globalThis.Actor?.implementation ?? globalThis.CONFIG?.Actor?.documentClass;
   const single = write === "single" && typeof ActorClass?.updateDocuments === "function" && !source.isToken && !target.isToken;
-  if (single) await ActorClass.updateDocuments([{ _id: source.id, ...changes(source, -1) }, { _id: target.id, ...changes(target, 1) }]);
+  if (single) await writeGoldOnce(ActorClass, source, target, changes);
   else await writeGoldSequentially(source, target, moved, changes, coins);
   await postNote(character, t(withdraw ? "Chat.Withdrew" : "Chat.Deposited", withdraw ? "{actor} took {gold} from {party}." : "{actor} put {gold} in {party}.", {
     actor: character.name, gold: goldText(moved, coins), party: party.name
@@ -324,20 +326,44 @@ export async function moveGold(character, party, data, { game = globalThis.game,
   return Object.freeze({ direction: data.direction, moved: Object.freeze(moved) });
 }
 
-// Fallback: credit the target, re-read the source, debit it; undo the credit on failure (the dnd5e path).
+// Credit the target, re-read the source, debit it; undo the credit on failure (the dnd5e path).
 async function writeGoldSequentially(source, target, moved, changes, coins) {
-  await target.update(changes(target, 1));
+  await updateGold(target, changes(target, 1));
   try {
     goldPlan(planCurrencyTransfer(source.system.gold, {}, moved, coins.map(coin => coin.key)), source, coins);
-    await source.update(changes(source, -1));
+    await updateGold(source, changes(source, -1));
   } catch (error) {
-    try { await target.update(changes(target, -1)); } catch (undoError) {
+    try { await updateGold(target, changes(target, -1)); } catch (undoError) {
       console.error("Mobile Deck | Daggerheart party gold could not be taken back", undoError);
       throw partyError("RESTORE_FAILED", "Errors.GoldDoubled", "{gold} reached {target} but could not be taken from {source}. Tell your GM.", {
         gold: goldText(moved, coins), target: target.name, source: source.name }, error);
     }
     throw error;
   }
+}
+
+// One call for both actors. Foundry applies each update on its own, so put back the half that landed
+// when the other was dropped.
+async function writeGoldOnce(ActorClass, source, target, changes) {
+  const updated = await ActorClass.updateDocuments([{ _id: source.id, ...changes(source, -1) }, { _id: target.id, ...changes(target, 1) }]);
+  const landed = new Set(Array.from(updated ?? [], actor => String(actor?.id ?? actor?._id ?? "")));
+  const dropped = [source, target].find(actor => !landed.has(String(actor.id)));
+  if (!dropped) return;
+  const sign = actor => actor === source ? 1 : -1;
+  for (const actor of [source, target].filter(entry => landed.has(String(entry.id)))) {
+    try { await updateGold(actor, changes(actor, sign(actor))); } catch (undoError) { console.error("Mobile Deck | Daggerheart party gold could not be put back", undoError); }
+  }
+  throw goldWriteError(dropped);
+}
+
+// Foundry resolves an update that a hook vetoes or validation rejects to nothing, without an error.
+// Every gold write changes a value, so nothing back means it did not land.
+async function updateGold(actor, changes) {
+  if (!await actor.update(changes)) throw goldWriteError(actor);
+}
+
+function goldWriteError(actor) {
+  return partyError("COMMAND_FAILED", "Errors.GoldWrite", "The gold in {actor} could not be changed.", { actor: actor.name });
 }
 
 function goldPlan(plan, source, coins) {

@@ -49,6 +49,9 @@ export const daggerheartIntegration = Object.freeze({
   settingsInvalidation(key) {
     return key.startsWith(`${SYSTEM_ID}.`) ? { domains: Object.freeze(["actors", "combat"]), refreshSelectedActor: true } : null;
   },
+  // The spotlight queue, variant rules and other settings are often saved for the first time
+  // mid-session, which raises createSetting rather than updateSetting.
+  settingsInvalidateOnCreate: true,
   // This user's own Appearance setting (client scope) decides whether Fear and the countdowns show.
   clientSettingsInvalidation(key) {
     return tableClientSettingChanged(key) ? { domains: Object.freeze(["combat"]) } : null;

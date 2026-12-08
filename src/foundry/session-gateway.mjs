@@ -499,7 +499,9 @@ export function createFoundrySessionGateway({
 
       // Client-scope settings raise clientSettingChanged, not updateSetting; only a system that reads one listens.
       const clientSettingHooks = typeof systemIntegration.clientSettingsInvalidation === "function" ? ["clientSettingChanged"] : [];
-      for (const hook of [...Object.keys(SESSION_INVALIDATION_MAP), "updateToken", "updateSetting", ...clientSettingHooks]) {
+      // A world setting saved for the first time raises createSetting; a system that asks is refreshed for it too.
+      const createSettingHooks = systemIntegration.settingsInvalidateOnCreate === true ? ["createSetting"] : [];
+      for (const hook of [...Object.keys(SESSION_INVALIDATION_MAP), "updateToken", "updateSetting", ...clientSettingHooks, ...createSettingHooks]) {
         scope.hook(hook, (...args) => {
           count(`hook.received.${hook}`);
           if (["createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage", "updateJournalEntry"].includes(hook)) {
@@ -634,7 +636,7 @@ export function sessionInvalidationForHook(hook, document, changes = {}, systemI
     const systemInvalidation = systemIntegration.clientSettingsInvalidation?.(String(document ?? "")) ?? null;
     return Object.freeze(systemInvalidation ? { hook, ...systemInvalidation } : { hook, domains: Object.freeze([]) });
   }
-  if (hook === "updateSetting") {
+  if (hook === "updateSetting" || hook === "createSetting") {
     const key = String(document?.key ?? document?.id ?? "");
     const namespace = String(document?.namespace ?? "");
     const fullKey = key.includes(".") ? key : namespace && key ? `${namespace}.${key}` : key;

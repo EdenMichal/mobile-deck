@@ -86,12 +86,16 @@ test("a Fear or countdown change refreshes the combat domain, and so does this u
     assert.ok(invalidation.domains.includes("combat"), key);
   }
   assert.deepEqual([...sessionInvalidationForHook("clientSettingChanged", "daggerheart.Appearance", {}, daggerheartIntegration).domains], ["combat"]);
+  // A setting saved for the first time (createSetting) refreshes like a change.
+  assert.ok(sessionInvalidationForHook("createSetting", { key: "daggerheart.SpotlightRequestQueue" }, {}, daggerheartIntegration).domains.includes("combat"));
+  assert.equal(daggerheartIntegration.settingsInvalidateOnCreate, true);
   assert.deepEqual([...sessionInvalidationForHook("clientSettingChanged", "core.language", {}, daggerheartIntegration).domains], []);
   // Other systems leave client settings alone.
   for (const id of ["dnd5e", "pf2e"]) {
     const integration = selectSystemIntegration(id);
     assert.equal(integration.clientSettingsInvalidation, undefined, id);
     assert.equal(integration.table, undefined, id);
+    assert.equal(integration.settingsInvalidateOnCreate, undefined, id);
     assert.deepEqual([...sessionInvalidationForHook("clientSettingChanged", "daggerheart.Appearance", {}, integration).domains], []);
   }
   assert.equal(daggerheartIntegration.table.snapshot, tableSnapshot);

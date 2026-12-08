@@ -465,6 +465,8 @@
   .ve-mobile-app[data-form-factor] .ve-system-prompt-host[hidden] { display: none !important; }
   .ve-mobile-app[data-form-factor] .ve-system-prompt-layer { z-index: calc(var(--ve-layer-modal, 5000) + 10) !important; }
   .ve-mobile-app[data-form-factor] .ve-system-prompt-layer.ve-daggerheart-layer {
+    /* The prompt mounts outside the character screen, which is where the sheet's accent is set. */
+    --ve-character-accent: var(--ve-red-bright, #cf2347);
     & .ve-dh-prompt { --ve-dh-prompt-accent: var(--ve-dh-armor, #9fb6d8); }
     & .ve-dh-reaction-prompt { --ve-dh-prompt-accent: var(--ve-character-accent, #e0b64f); }
     & .ve-dh-prompt-head { min-width: 0 !important; display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; gap: 2px 10px !important; }

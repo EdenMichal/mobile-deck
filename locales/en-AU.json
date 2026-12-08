@@ -3168,7 +3168,16 @@
           "HealingApplied": "Healing applied.",
           "GmAppliesDamage": "The GM applies the damage from the chat.",
           "GmAppliesHealing": "The GM applies the healing from the chat."
-        }
+        },
+        "Blocked": {
+          "uses": "No uses left",
+          "hope": "Not enough Hope",
+          "stress": "Not enough Stress",
+          "hitPoints": "Not enough Hit Points",
+          "armor": "No Armor Slots left",
+          "quantity": "None left"
+        },
+        "UsesLeft": "{count} left"
       },
       "HoldsSpotlight": "This character already has the spotlight.",
       "NoSpotlight": "Nobody has the spotlight.",

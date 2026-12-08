@@ -328,3 +328,21 @@ test("result fields pass each handler's outcome to the renderer and nothing else
   assert.deepEqual(actions.resultFields(ACTOR_COMMANDS.ROLL_ABILITY, { message: { id: "msg9" } }), {});
   assert.deepEqual(actions.resultFields(ACTOR_COMMANDS.OPEN_ITEM_SHEET, null), {});
 });
+
+test("actionBlock gives the first reason an action cannot be used, in the gateway's order", async () => {
+  const { actionBlock } = await import("../src/foundry/systems/daggerheart/action-facts.mjs");
+  const { actor } = setup();
+  const potion = actor.items.get("potion");
+  const facts = (costs, uses = null) => ({ costs, uses });
+  const cost = (key, value, item = false) => ({ key, label: key, value, item });
+  assert.equal(actionBlock(actor, potion, facts([])), "");
+  assert.equal(actionBlock(actor, potion, facts([], { value: 2, max: 2 })), "uses");
+  assert.equal(actionBlock(actor, potion, facts([cost("hope", 4), cost("stress", 9)], { value: 2, max: 2 })), "uses", "uses come first");
+  assert.equal(actionBlock(actor, potion, facts([cost("hope", 3)])), "");
+  assert.equal(actionBlock(actor, potion, facts([cost("hope", 3)]), 1), "hope", "experiences count when the gateway passes them");
+  assert.equal(actionBlock(actor, potion, facts([cost("hitPoints", 5)])), "hitPoints");
+  assert.equal(actionBlock(actor, potion, facts([cost("armor", 3)])), "armor");
+  assert.equal(actionBlock(actor, potion, facts([cost("quantity", 4, true)])), "quantity");
+  assert.equal(actionBlock(actor, potion, facts([cost("quantity", 3, true)])), "");
+  assert.equal(actionBlock(actor, potion, facts([cost("hope", 9, true)])), "", "an item's own cost is not the actor's Hope");
+});

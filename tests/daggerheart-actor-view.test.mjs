@@ -161,7 +161,7 @@ test("weapons come equipped primary first, then equipped secondary, then the res
     id: "bow", name: "Longbow", img: "bow.webp", equipped: false, secondary: false,
     burden: "twoHanded", burdenLabel: "Two-Handed", trait: "agility", traitLabel: "Agility",
     range: "veryFar", rangeLabel: "Very Far", damage: "1d8 + 3", damageTypes: ["physical"], tier: 1,
-    actions: [{ id: "bowAtk", name: "Attack", type: "attack", unavailable: false }]
+    actions: [{ id: "bowAtk", name: "Attack", type: "attack", unavailable: false, blocked: "", uses: null }]
   });
   assert.deepEqual(weapons[1].actions.map(action => action.id), ["dagAtk", "dagAct"], "the attack leads the weapon's own actions");
 });
@@ -214,11 +214,34 @@ test("features are grouped by origin, and a subclass feature waits for its tier"
   ]);
   assert.deepEqual(groups[0].items[0], {
     id: "f-hope", name: "Hold Them Off", img: "hope.webp", description: "<p>Spend 3 Hope.</p>", form: "action", identifier: "hope",
-    multiclass: false, actions: [{ id: "holdAct", name: "Hold Them Off", type: "effect", unavailable: false }], resource: null
+    multiclass: false, actions: [{ id: "holdAct", name: "Hold Them Off", type: "effect", unavailable: false, blocked: "", uses: null }], resource: null
   });
   assert.deepEqual(groups[4].items[0].resource.dice, [{ index: "0", value: 4, used: false }, { index: "1", value: 2, used: true }]);
   actor.items.get("sub1").system.featureState = 2;
   assert.deepEqual(viewOf(actor).daggerheart.features[1].items.map(item => item.id), ["f-found", "f-spec"]);
+});
+
+test("an action record says when it is spent or cannot be paid, by the gateway's own rule", () => {
+  const actor = fakeCharacter();
+  const hold = actor.items.get("f-hope").system.actions[0];
+  const drink = actor.items.get("potion").system.actions[0];
+  const action = (record, group, id) => record.daggerheart[group].flatMap(entry => entry.items ?? [entry]).find(item => item.id === id).actions[0];
+  Object.assign(hold, { cost: [], uses: { value: 1, max: "1" } });
+  drink.cost = [{ key: "quantity", value: 1, itemId: "potion" }];
+  actor.items.get("potion").system.quantity = 0;
+  let record = viewOf(actor);
+  assert.deepEqual(action(record, "features", "f-hope"), { id: "holdAct", name: "Hold Them Off", type: "effect", unavailable: false, blocked: "uses", uses: { value: 1, max: 1 } });
+  assert.equal(record.daggerheart.inventory.consumables[0].actions[0].blocked, "quantity");
+  // Hope 3 of 5, Stress 1 of 6: a cost one past either is blocked, exactly enough is not.
+  Object.assign(hold, { cost: [{ key: "hope", value: 4 }], uses: { value: 0, max: "2" } });
+  assert.deepEqual(action(viewOf(actor), "features", "f-hope").blocked, "hope");
+  hold.cost = [{ key: "stress", value: 6 }];
+  assert.equal(action(viewOf(actor), "features", "f-hope").blocked, "stress");
+  hold.cost = [{ key: "stress", value: 5 }, { key: "hope", value: 3 }];
+  assert.deepEqual(action(viewOf(actor), "features", "f-hope"), { id: "holdAct", name: "Hold Them Off", type: "effect", unavailable: false, blocked: "", uses: { value: 0, max: 2 } });
+  // An item tracker cost is the system's to check.
+  hold.cost = [{ key: "resource", value: 9, itemId: "f-hope" }];
+  assert.equal(action(viewOf(actor), "features", "f-hope").blocked, "");
 });
 
 test("consumables and loot carry their quantities", () => {

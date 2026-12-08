@@ -254,6 +254,23 @@ test("action buttons are disabled for a user who may not use items, on every tab
   assert.deepEqual(all(listed.screen, ".ve-dh-action-button").map((button) => Boolean(button.disabled)), [true, false, true, true]);
 });
 
+test("a spent or unaffordable action is disabled with the reason, and limited uses show what is left", async () => {
+  const actor = wren((_record, daggerheart) => {
+    const hold = daggerheart.features[0].items[0].actions[0];
+    Object.assign(hold, { blocked: "uses", uses: { value: 1, max: 1 } });
+    Object.assign(daggerheart.inventory.consumables[0].actions[0], { blocked: "quantity" });
+    Object.assign(daggerheart.domainCards.loadout[0].actions[0], { uses: { value: 1, max: 3 } });
+  });
+  const { screen, calls } = sheet(actor, { tab: "actions" });
+  const button = (id) => all(screen, ".ve-dh-action-button").find((entry) => entry.dataset.actionId === id);
+  assert.deepEqual([button("holdAct").disabled, button("holdAct").textContent, button("holdAct").dataset.blocked], [true, "Hold Them OffNo uses left", "uses"]);
+  assert.equal(button("holdAct").getAttribute("aria-label"), "Use Hold Them Off (Hold Them Off). No uses left");
+  assert.deepEqual([button("drinkAct").disabled, button("drinkAct").textContent], [true, "DrinkNone left"]);
+  assert.deepEqual([Boolean(button("trackAct").disabled), button("trackAct").textContent], [false, "Track2 left"]);
+  await fire(button("holdAct"), "click");
+  assert.deepEqual(calls, []);
+});
+
 test("the cards tab lists the loadout with its limit and the vault", () => {
   const { screen } = sheet(wren(), { tab: "cards" });
   const sections = all(one(screen, ".ve-dh-cards"), ".ve-sheet-collection-section");

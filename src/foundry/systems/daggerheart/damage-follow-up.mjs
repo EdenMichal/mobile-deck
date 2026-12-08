@@ -31,7 +31,7 @@ function writableTargets(targets, game) {
  * @property {boolean} rolled            The damage or healing is already on the message.
  * @property {boolean} canRollDamage     This user may roll it now.
  * @property {boolean} canApplyDamage    This user may apply it now; otherwise the GM does.
- * @property {boolean} hasRoll           The action rolled against its targets, so `hit` means something.
+ * @property {boolean} hasRoll           The action's roll was judged against its targets, so `hit` means something.
  * @property {{ name: string, img: string, hit: boolean | null }[]} targets
  */
 
@@ -42,6 +42,10 @@ export function damageFollowUp(message, actor, game = globalThis.game) {
   const rolled = hasResult(system.damage);
   const mine = messageFromActor(message, actor) && canRevealDaggerheartMessage(message, game);
   const hasRoll = system.hasRoll === true;
+  // Only a roll against a difficulty or a target is judged (dice/d20Roll.mjs postEvaluate). A plain
+  // dice set is not, and the system leaves each of its targets marked as missed.
+  const rolls = collectionValues(message?.rolls);
+  const judged = hasRoll && !(rolls.length > 0 && typeof rolls[0]?.options?.roll?.success !== "boolean");
   const targets = collectionValues(system.targets);
   // Both getters read derived data that a message without targets never prepares.
   const read = key => { try { return system[key]; } catch { return null; } };
@@ -58,9 +62,9 @@ export function damageFollowUp(message, actor, game = globalThis.game) {
     // Applying writes through the GM, so without one the request would be dropped silently.
     canApplyDamage: usable && rolled && !pendingSave && gmConnected(game) && typeof message.onApplyDamage === "function"
       && writableTargets(hitTargets, game).length > 0,
-    hasRoll,
+    hasRoll: judged,
     targets: Object.freeze(targets.slice(0, 20).map(target => Object.freeze({
-      name: text(target?.name).slice(0, 100), img: text(target?.img), hit: hasRoll && typeof target?.hit === "boolean" ? target.hit : null
+      name: text(target?.name).slice(0, 100), img: text(target?.img), hit: judged && typeof target?.hit === "boolean" ? target.hit : null
     })))
   });
 }

@@ -491,7 +491,11 @@ test("the follow-up state says what can be rolled, who was hit and who applies i
     // Healing without a roll: everyone targeted counts, and nobody is marked hit or missed.
     const healing = actionMessage(actor, {}, { hasRoll: false, hasDamage: false, hasHealing: true });
     assert.deepEqual([damageFollowUp(healing, actor).kind, damageFollowUp(healing, actor).targets.map(target => target.hit)], ["healing", [null, null]]);
-    // Nothing to deal, another actor's message, or an action that is gone: nothing to roll.
+    // A judged roll says who was hit; a plain dice set leaves the system's "missed" marks meaningless.
+    const judged = damageFollowUp(actionMessage(actor, { rolls: [{ options: { roll: { success: true } } }] }), actor);
+    assert.deepEqual([judged.hasRoll, judged.targets.map(target => target.hit)], [true, [true, false]]);
+    const diceSet = damageFollowUp(actionMessage(actor, { rolls: [{ options: { roll: { total: 4 } } }] }, { hasDamage: false }), actor);
+    assert.deepEqual([diceSet.hasRoll, diceSet.targets.map(target => target.hit)], [false, [null, null]]);
     assert.equal(damageFollowUp(actionMessage(actor, {}, { hasDamage: false }), actor).canRollDamage, false);
     assert.equal(damageFollowUp(actionMessage(actor, {}, { source: { actor: "Actor.other", item: "bow" } }), actor).canRollDamage, false);
     assert.equal(damageFollowUp(actionMessage(actor, {}, { action: null }), actor).canRollDamage, false);

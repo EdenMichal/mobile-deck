@@ -349,7 +349,12 @@
     /* The cards sit in a list shaped like the native chat log, so the system's own card styles apply. */
     & > .ve-dh-card-list { margin: 0 !important; padding: 0 !important; display: block !important; height: auto !important; overflow: visible !important; list-style: none !important; }
     & .ve-dh-inert { pointer-events: none !important; cursor: default !important; }
-    & :is(button, a).ve-dh-inert:is(.duality-action-damage, .damage-button, .action-areas, .button-target-selection, .roll-all-save-button) { display: none !important; }
+    & .ve-dh-inert:is(.duality-action-damage, .damage-button, .action-areas, .button-target-selection, .roll-all-save-button),
+    & .target-selector:has(.button-target-selection.ve-dh-inert) { display: none !important; }
+    /* The system's own card button, which still works here: its dark label on gold, at a touch size.
+       A touch screen keeps the hover state after a tap, so that state looks the same. */
+    & button.duality-action-effect, & button.duality-action-effect:hover { min-height: 44px !important; background: var(--golden, #f3c267) !important; color: var(--dark-blue, #18162e) !important; font-weight: 600 !important; }
+    & button.duality-action-effect:active { filter: brightness(0.88) !important; }
     & :is(.target-save, .duality-roll-button, .enriched-damage-button).ve-dh-inert { opacity: 0.55 !important; }
   }
   .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-action-session:has(> .ve-dh-follow-up:not([hidden])) { grid-template-rows: auto minmax(0, 1fr) auto auto !important; }

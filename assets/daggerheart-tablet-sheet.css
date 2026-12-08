@@ -27,6 +27,9 @@
     & .ve-sheet-stats-rail .ve-dh-resources { grid-template-columns: minmax(0, 1fr) !important; }
     & .ve-sheet-stats-rail .ve-dh-traits { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 
+    /* Four vitals share the column, and "Thresholds" would touch the sides of its cell. */
+    & .ve-sheet-stats-rail .ve-dh-vital > small { font-size: 9px !important; letter-spacing: 0 !important; }
+
     /* Long names stop at two lines, as in the other sheets' columns; the heading's title holds the full name. */
     & .ve-sheet-stats-rail .ve-sheet-identity-copy h2 {
       display: -webkit-box !important;

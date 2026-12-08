@@ -3239,7 +3239,10 @@
         "NarrativeCountdown": "Сюжетный",
         "EncounterCountdown": "Боевой",
         "Looping": "Повторяется"
-      }
+      },
+      "ChatNeedsScene": "Для этого нужна сцена.",
+      "ChatRollFromSheet": "Сделайте этот бросок со своего листа.",
+      "ChatRollFailed": "Не удалось сделать этот бросок."
     },
     "ItemCreate": {
       "Button": "Создать предмет",

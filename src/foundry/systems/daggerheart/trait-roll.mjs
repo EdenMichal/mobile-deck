@@ -74,3 +74,29 @@ async function settleResources(actor, updates, experienceCount) {
   }
   await applyOwnResources(actor, queuedResources(updates));
 }
+
+/** A headless fate roll: one Hope or Fear die, posted to chat with no dialog, as the system's
+ * enrichedFateRoll builds it (enrichers/FateRollEnricher.mjs) with `dialog.configure` off.
+ * Resolves to `{ dice, value, fateDie }` from the roll, or null when nothing was rolled.
+ * `actor` may be null: the roll is then not tied to a character, as a native button with no target. */
+export async function rollFate(actor, { fateType = "Hope", title = "", headerTitle = "" } = {}) {
+  const type = String(fateType).toLowerCase() === "fear" ? "Fear" : String(fateType).toLowerCase() === "hope" ? "Hope" : "";
+  if (!type) invalid();
+  const FateRoll = globalThis.CONFIG?.Dice?.daggerheart?.FateRoll;
+  if (typeof FateRoll?.build !== "function") unavailable();
+  const config = await FateRoll.build({
+    event: {},
+    title: title || label("DAGGERHEART.GENERAL.fateRoll", "Fate Roll"),
+    headerTitle: headerTitle || label(`DAGGERHEART.GENERAL.${type.toLowerCase()}`, type),
+    roll: {},
+    hasRoll: true,
+    fateType: type,
+    skips: { reaction: true },
+    dialog: { configure: false },
+    data: { experiences: {}, traits: {}, fateType: type },
+    source: { actor: actor?.uuid ?? null }
+  });
+  const fate = config?.roll?.fate;
+  if (!fate || !Number.isFinite(Number(fate.value))) return null;
+  return Object.freeze({ dice: String(fate.dice ?? ""), value: Math.trunc(Number(fate.value)), fateDie: String(fate.fateDie ?? type) });
+}

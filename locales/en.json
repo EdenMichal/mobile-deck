@@ -3239,7 +3239,10 @@
         "NarrativeCountdown": "Narrative",
         "EncounterCountdown": "Encounter",
         "Looping": "Loops"
-      }
+      },
+      "ChatNeedsScene": "This needs the scene.",
+      "ChatRollFromSheet": "Roll this from your sheet.",
+      "ChatRollFailed": "That roll could not be made."
     },
     "ItemCreate": {
       "Button": "Create item",

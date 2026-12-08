@@ -576,6 +576,59 @@ test("the action card loses the parts that need the canvas and reports the damag
   assert.equal(host.children.length, 1);
 });
 
+test("the action cards sit in a chat log list, where the system's card styles apply", async () => {
+  const { actor } = setup({ activeGM: { id: "gm1" } });
+  const card = fakeCard([]);
+  actionMessage(actor, { renderHTML: async () => card });
+  const classes = new Set();
+  const list = { className: "", children: [], replaceChildren(...nodes) { this.children = nodes; } };
+  const host = { children: [], ownerDocument: { createElement: tag => (tag === "ol" ? list : null) },
+    classList: { add: (...names) => names.forEach(name => classes.add(name)) }, replaceChildren(...nodes) { this.children = nodes; } };
+  const disposers = [];
+  const scope = { disposed: false, own(dispose) { disposers.push(dispose); }, hook() {} };
+  await createDaggerheartActionSessionGateway({ getGame: () => game }).mount(host, { actorSourceUuid: "Actor.hero", itemId: "bow", rootMessageId: "msgA" }, scope);
+  // `.daggerheart.chat-sidebar .chat-log .chat-message` is the selector the system's stylesheet uses.
+  for (const name of ["daggerheart", "chat-sidebar", "ve-native-cards"]) assert.ok(classes.has(name), name);
+  assert.deepEqual(host.children, [list]);
+  assert.ok(list.className.split(" ").includes("chat-log"));
+  assert.deepEqual(list.children, [card]);
+  for (const dispose of disposers) dispose();
+  assert.deepEqual(host.children, []);
+});
+
+test("a card's Formula, Damage and Target parts open on a tap and stay open when the card is redrawn", async () => {
+  const { actor } = setup({ activeGM: { id: "gm1" } });
+  const EXPAND = "[data-action=\"expandRoll\"]";
+  const part = () => { const names = new Set(); return { names, classList: { add: name => names.add(name), contains: name => names.has(name), toggle: name => (names.has(name) ? names.delete(name) : names.add(name)) } }; };
+  const card = parts => ({ parts, classList: { add() {} }, querySelectorAll: selector => (selector === EXPAND ? parts : []) });
+  let drawn = card([part(), part(), part()]);
+  const message = actionMessage(actor, { renderHTML: async () => drawn });
+  const list = { children: [], replaceChildren(...nodes) { this.children = nodes; }, querySelectorAll: selector => this_parts(selector) };
+  const this_parts = selector => (selector === EXPAND ? list.children.flatMap(child => child.parts) : []);
+  const host = { ownerDocument: { createElement: () => list }, classList: { add() {} }, replaceChildren() {}, contains: () => true };
+  const listeners = {};
+  const hooks = {};
+  const scope = { disposed: false, own() {}, hook(name, handler) { hooks[name] = handler; }, listen(target, type, handler) { if (target === host) listeners[type] = handler; } };
+  await createDaggerheartActionSessionGateway({ getGame: () => game }).mount(host, { actorSourceUuid: "Actor.hero", itemId: "bow", rootMessageId: "msgA" }, scope);
+  const [formula, damage, target] = drawn.parts;
+  // A tap anywhere inside a part reaches it; a tap elsewhere in the card does nothing.
+  listeners.click({ target: { closest: selector => (selector === EXPAND ? target : null) } });
+  listeners.click({ target: { closest: () => null } });
+  assert.deepEqual([formula, damage, target].map(entry => entry.names.has("expanded")), [false, false, true]);
+  listeners.click({ target: { closest: selector => (selector === EXPAND ? formula : null) } });
+  // Inside an open part a tap on a die or a target row leaves it open; its heading closes it.
+  listeners.click({ target: { closest: selector => (selector === EXPAND ? target : null) } });
+  assert.deepEqual([formula, damage, target].map(entry => entry.names.has("expanded")), [true, false, true]);
+  listeners.click({ target: { closest: selector => (selector === EXPAND ? target : selector === ".roll-part-header" ? {} : null) } });
+  assert.deepEqual([formula, damage, target].map(entry => entry.names.has("expanded")), [true, false, false]);
+  // Rolling the damage updates the message; the new card opens the same parts.
+  drawn = card([part(), part(), part()]);
+  await hooks.updateChatMessage(message);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(list.children, [drawn]);
+  assert.deepEqual(drawn.parts.map(entry => entry.names.has("expanded")), [true, false, false]);
+});
+
 // ---- Locks and result fields ----
 
 test("fingerprints keep actions and damage rolls apart, and repeat taps together", () => {

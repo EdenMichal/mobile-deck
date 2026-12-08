@@ -346,6 +346,8 @@
   /* ---- Action card. The modal can mount beside the screen, so these stand on their own classes. ---- */
   /* The system's card parts that need the canvas are inert copies. Its damage buttons give way to ours. */
   .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-action-session-messages.daggerheart.ve-native-cards {
+    /* The cards sit in a list shaped like the native chat log, so the system's own card styles apply. */
+    & > .ve-dh-card-list { margin: 0 !important; padding: 0 !important; display: block !important; height: auto !important; overflow: visible !important; list-style: none !important; }
     & .ve-dh-inert { pointer-events: none !important; cursor: default !important; }
     & :is(button, a).ve-dh-inert:is(.duality-action-damage, .damage-button, .action-areas, .button-target-selection, .roll-all-save-button) { display: none !important; }
     & :is(.target-save, .duality-roll-button, .enriched-damage-button).ve-dh-inert { opacity: 0.55 !important; }

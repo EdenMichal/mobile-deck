@@ -127,7 +127,7 @@ test("the action session hosts the system's own rendered cards under ve-native-c
   const result = await daggerheartIntegration.services.actionSession({ getGame: () => game })
     .mount(host, { actorSourceUuid: "Actor.hero", itemId: "bow", rootMessageId: "m1", messageIds: ["m2", "m3"] }, scope);
   assert.deepEqual(result, { ok: true });
-  assert.deepEqual([...host.classes], ["chat-popout", "themed", "daggerheart", "ve-native-cards"]);
+  assert.deepEqual([...host.classes], ["chat-popout", "themed", "daggerheart", "chat-sidebar", "ve-native-cards"]);
   assert.deepEqual(host.children, [card]);
   assert.deepEqual(card.classes, ["ve-action-session-message"]);
   assert.deepEqual(scope.hooks.map(([name]) => name).slice(0, 3), ["createChatMessage", "updateChatMessage", "deleteChatMessage"]);

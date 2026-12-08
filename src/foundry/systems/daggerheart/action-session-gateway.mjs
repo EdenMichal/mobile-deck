@@ -9,8 +9,29 @@ import { damageFollowUp } from "./damage-follow-up.mjs";
 // draws its own from the follow-up state.
 const INERT_PARTS = [
   ".roll-target", ".token-target-container", ".target-save", ".roll-all-save-button", ".button-target-selection",
-  ".action-areas", ".duality-action-damage", ".damage-button", ".duality-roll-button", ".enriched-damage-button"
+  ".action-areas", ".duality-action-damage", ".damage-button", ".duality-roll-button", ".enriched-damage-button",
+  // A die in an opened part asks to be rerolled when tapped.
+  ".reroll-button"
 ].join(", ");
+// The card's Formula, Damage and Target parts. Core's chat log opens and closes them (ChatLog
+// expandRoll); a card hosted outside the log has nobody listening, so the host does it.
+const EXPANDABLE = "[data-action=\"expandRoll\"]";
+
+function togglePart(host, event) {
+  const part = event?.target?.closest?.(EXPANDABLE);
+  if (!part || host.contains?.(part) === false) return;
+  // An open part closes from its heading only: its dice and target rows are there to be read.
+  if (part.classList?.contains("expanded") && !event.target.closest(".roll-part-header")) return;
+  part.classList?.toggle("expanded");
+}
+
+// Which parts are open, by position, so a redrawn card keeps them open.
+const openParts = list => Array.from(list.querySelectorAll?.(EXPANDABLE) ?? []).map(part => part.classList?.contains("expanded") === true);
+function reopenParts(elements, open) {
+  if (!open.some(Boolean)) return;
+  const parts = elements.flatMap(card => Array.from(card.querySelectorAll?.(EXPANDABLE) ?? []));
+  parts.forEach((part, index) => { if (open[index]) part.classList?.add("expanded"); });
+}
 
 // A copy has none of the system's listeners. It stays in the card, marked for the styles to dim or hide.
 function neutralise(card) {
@@ -23,6 +44,15 @@ function neutralise(card) {
     if ("disabled" in copy) copy.disabled = true;
     part.replaceWith(copy);
   }
+}
+
+// The list the cards are drawn into: the host's own `ol.chat-log`, or the host where no document is at hand.
+function cardList(host) {
+  const list = host?.ownerDocument?.createElement?.("ol");
+  if (!list) return host;
+  list.className = "chat-log plain ve-dh-card-list";
+  host.replaceChildren(list);
+  return list;
 }
 
 /** Host Daggerheart's rendered cards. renderHTML runs the system's own renderChatMessageHTML
@@ -48,7 +78,11 @@ export function createDaggerheartActionSessionGateway({ getGame = () => globalTh
       try { host.__veDaggerheartFollowUp?.(followUp); }
       catch (error) { console.warn("Mobile Deck | Daggerheart follow-up failed", error); }
     };
-    const clear = () => { host.replaceChildren(); publish(null); };
+    // The system styles its cards under `.daggerheart.chat-sidebar .chat-log .chat-message`, the
+    // native chat log's own structure. Outside it a card falls back to core's parchment with the
+    // system's light text on top, so the cards sit in a list of that shape inside the host.
+    const list = cardList(host);
+    const clear = () => { list.replaceChildren(); publish(null); };
     const render = async () => {
       if (!current()) { clear(); return; }
       const elements = [];
@@ -67,16 +101,17 @@ export function createDaggerheartActionSessionGateway({ getGame = () => globalTh
         if (state.kind || state.targets.length) followUp = state;
       }
       if (!current()) return;
-      host.replaceChildren(...elements);
+      reopenParts(elements, openParts(list));
+      list.replaceChildren(...elements);
       onCompactVisibility(elements.length > 0);
       publish(followUp);
     };
     // Serialize rerender requests so message updates cannot overlap or replace newer results.
     const schedule = () => { queue = queue.then(render).catch(error => console.warn("Mobile Deck | Daggerheart card rendering failed", error)); return queue; };
-    // ve-native-cards opts the host out of the dnd5e card styling; the system scopes its
-    // own chat styles under `.daggerheart .chat-message`, so the host carries that class.
-    host.classList.add("chat-popout", "themed", "daggerheart", "ve-native-cards");
+    // ve-native-cards opts the host out of the dnd5e card styling.
+    host.classList.add("chat-popout", "themed", "daggerheart", "chat-sidebar", "ve-native-cards");
     scope.own(() => host.replaceChildren());
+    scope.listen?.(host, "click", event => togglePart(host, event));
     scope.hook("createChatMessage", message => {
       if (session?.itemId && belongs(message)) { ids.add(message.id); void schedule(); }
     });

@@ -21,6 +21,8 @@ import { bindCharacterHeaderScroll } from "./character-header-scroll.mjs";
 import { createSceneTabGesture } from "./scene-tab-gesture.mjs";
 import { createControlsGuide } from "./controls-guide.mjs";
 import { createControlsInvitation } from "./controls-invitation.mjs";
+import { createSystemPromptHost } from "./system-prompt-host.mjs";
+import { characterSheetFor } from "../features/characters/system-sheets.mjs";
 import { visibleCompanionRoute } from "../kernel/tablet-layout.mjs";
 
 const SCREENS = Object.freeze({
@@ -255,9 +257,18 @@ export function createAppFrame({ store, commands, policy, scope, mobileBackGatew
   nav.append(layoutToggles, rotateSuggestion, navRoutes, navSideToggle);
   nav.append(pauseNotice);
 
+  // A game system's prompt (Daggerheart's armor and reaction prompts) above every route; its
+  // renderers come from the world's system sheet entry.
+  const systemPromptHost = createSystemPromptHost({
+    scope,
+    commands,
+    resolveRenderer: kind => characterSheetFor(store.state.snapshot?.world?.systemId)?.prompts?.[kind] ?? null,
+    onChange: () => closeWatcherBack.sync()
+  });
   const backDispatcher = createVeBackDispatcher({
     getState: () => store.state,
     commands,
+    blocked: () => !systemPromptHost.element.hidden,
     nativeApplications: {
       topmost: () => nativeApplications?.settings?.topmost?.() ?? nativeApplications?.admissions?.topmost?.(),
       closeTopmost: () => nativeApplications?.settings?.topmost?.()
@@ -266,7 +277,7 @@ export function createAppFrame({ store, commands, policy, scope, mobileBackGatew
     getRoot: () => root.ownerDocument ?? root
   });
   // Describe admitted native application layers for the shared Back/CloseWatcher stack.
-  const nativeBackLayers = () => [...(nativeApplications?.admissions?.layers ?? []), ...(nativeApplications?.settings?.layers ?? []), ...(!controlsGuide.element.hidden ? ["controls-guide"] : [])];
+  const nativeBackLayers = () => [...(nativeApplications?.admissions?.layers ?? []), ...(nativeApplications?.settings?.layers ?? []), ...(!controlsGuide.element.hidden ? ["controls-guide"] : []), ...(!systemPromptHost.element.hidden ? ["system-prompt"] : [])];
   const closeWatcherBack = createVeCloseWatcherBack({
     scope,
     getLayers: () => veCloseWatcherLayers(store.state, { splitActive: activeSplitScreen, nativeLayers: nativeBackLayers() }),
@@ -293,6 +304,7 @@ export function createAppFrame({ store, commands, policy, scope, mobileBackGatew
     nav
   );
   root.append(combatControlsHost);
+  root.append(systemPromptHost.element);
   root.append(reconnectBlocker.element);
   root.append(modeTransitionBlocker.element);
   root.append(graphicsRecovery.element);
@@ -1006,6 +1018,8 @@ export function createAppFrame({ store, commands, policy, scope, mobileBackGatew
     },
     unmount,
     openControlsGuide: anchor => controlsGuide.show(anchor),
+    // A system prompt answered on whatever tab is open; resolves undefined when it goes unanswered.
+    showSystemPrompt: (request, options) => systemPromptHost.show(request, options),
     refreshControlsInvitation: () => controlsInvitation.reconcile(),
     readSceneInteractionState,
     watchSceneInteraction,

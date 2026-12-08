@@ -1303,6 +1303,11 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
     },
     openControlsGuide: anchor => frame?.openControlsGuide?.(anchor),
     refreshControlsInvitation: () => frame?.refreshControlsInvitation?.(),
+    // A game system's prompt over whatever tab is open. Without a mobile frame there is nobody to
+    // ask, so it resolves undefined and the caller falls back to the system's own dialog.
+    showSystemPrompt(request, options) {
+      return typeof frame?.showSystemPrompt === "function" ? frame.showSystemPrompt(request, options) : Promise.resolve(undefined);
+    },
     snapshot() {
       return store.state.snapshot ? structuredClone(store.state.snapshot) : null;
     }

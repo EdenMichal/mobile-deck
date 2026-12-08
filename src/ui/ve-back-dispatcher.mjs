@@ -12,11 +12,14 @@ export function createVeBackDispatcher({
   getState,
   commands,
   nativeApplications = null,
-  getRoot = () => null
+  getRoot = () => null,
+  // A surface that must be answered with its own buttons (a game system's prompt) holds Back.
+  blocked = () => false
 }) {
   // Choose one highest-priority dismiss/navigation action without executing it during inspection.
   const next = () => {
     const state = getState?.() ?? {};
+    if (blocked?.()) return ["blocked"];
     const guide = getRoot?.()?.querySelector?.(".ve-controls-guide:not([hidden])");
     if (guide) return ["controls-guide", () => closeTransient(guide)];
     const admitted = nativeApplications?.topmost?.();

@@ -741,6 +741,12 @@ if (isGamePage) {
         isActive: () => kernel?.active === true && readPolicy().active,
         selectedActorUuid: () => kernel?.selectedActorSourceUuid?.() ?? ""
       })?.install(scope);
+      // A system's party rest (Daggerheart's GM-triggered rest) shown as Mobile Deck's own rest
+      // prompt for a character this player owns; the system's handler comes back with this scope.
+      systemIntegration.services.partyRest?.({
+        isActive: () => kernel?.active === true && readPolicy().active,
+        prompt: (request, options) => kernel ? kernel.showSystemPrompt(request, options) : Promise.resolve(undefined)
+      })?.install(scope);
       enableMobileJournalReader(scope, {
         isActive: () => kernel?.active === true && readPolicy().runtimeMode !== "desktop",
         openJournal: (journalId, target) => kernel.openJournalTarget(journalId, target),

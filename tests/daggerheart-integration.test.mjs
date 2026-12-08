@@ -48,8 +48,8 @@ test("Foundry before v14 is refused", () => {
 test("every service the shell requires is supplied, and the optional ones are left out", () => {
   const required = ["actorEditor", "biography", "templates", "tokenPlacement", "armorClass", "activeEffects", "actionSession", "quickbar", "hotbar"];
   // userQueries is optional for the shell: only Daggerheart answers its system's user queries.
-  assert.deepEqual(Object.keys(daggerheartIntegration.services).sort(), [...required, "userQueries", "chatGuards"].sort());
-  for (const name of [...required, "userQueries", "chatGuards"]) assert.equal(typeof daggerheartIntegration.services[name], "function", name);
+  assert.deepEqual(Object.keys(daggerheartIntegration.services).sort(), [...required, "userQueries", "chatGuards", "partyRest"].sort());
+  for (const name of [...required, "userQueries", "chatGuards", "partyRest"]) assert.equal(typeof daggerheartIntegration.services[name], "function", name);
   for (const name of ["builder", "partyRelay", "turnEconomy", "crafting", "itemDetails"]) {
     assert.equal(Object.hasOwn(daggerheartIntegration.services, name), false, name);
   }

@@ -2,7 +2,7 @@ import { readCustomHeaderImage } from "../../custom-header-image.mjs";
 import { daggerheartClassSlug, daggerheartClassThemeKey } from "../../../kernel/daggerheart-class-appearance.mjs";
 import { localizeFoundry } from "../../localization.mjs";
 import {
-  TRAIT_KEYS, collectionValues, currencyDenominations, currencyTitle, formulaNumber, isCharacter, label, loadoutState, number,
+  TRAIT_KEYS, collectionValues, currencyDenominations, damageFormula, currencyTitle, formulaNumber, isCharacter, label, loadoutState, number,
   resourceState, text
 } from "./system-data.mjs";
 import { actionBlock, actionFacts, actionId, actionUnavailable } from "./action-facts.mjs";
@@ -511,31 +511,6 @@ function damagePart(attack) {
   const parts = attack?.damage?.parts;
   if (!parts) return null;
   return parts.hitPoints ?? collectionValues(parts).find(part => part && typeof part === "object") ?? null;
-}
-
-/** The dice a weapon rolls, written the way the system's own label is (DHActionDiceData.getFormula
- * with `@prof` and friends replaced): the multiplier is the number of dice. */
-function damageFormula(value, actor) {
-  if (!value || typeof value !== "object") return "";
-  if (value.custom?.enabled) return text(value.custom.formula).trim();
-  const dice = text(value.dice).trim();
-  if (!dice) return "";
-  let count = 1;
-  // The cast and tier getters read other documents and a world setting, and may throw.
-  try { count = Math.trunc(number(multiplierValue(value, actor?.system ?? {}))) || 1; } catch { count = 1; }
-  const bonus = Math.trunc(number(value.bonus));
-  return `${count}${dice}${bonus ? (bonus < 0 ? ` - ${Math.abs(bonus)}` : ` + ${bonus}`) : ""}`;
-}
-
-function multiplierValue(value, system) {
-  switch (text(value.multiplier, "prof")) {
-    case "flat": return value.flatMultiplier ?? 1;
-    case "cast": return system.spellcastModifier ?? 1;
-    case "tier": return system.tier ?? 1;
-    case "prof": return system.proficiency ?? 1;
-    // Cost scaling and roll results are only known when the action is used.
-    default: return 1;
-  }
 }
 
 /** Subclass features exist on the character from the start; the subclass's featureState says

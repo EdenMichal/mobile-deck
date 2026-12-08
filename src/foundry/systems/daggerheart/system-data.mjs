@@ -155,3 +155,28 @@ export function rollAutomation(game = globalThis.game) {
     return (game?.user?.isGM === true ? roll?.gm : roll?.players) === true;
   } catch { return false; }
 }
+
+/** The dice a weapon rolls, written the way the system's own label is (DHActionDiceData.getFormula
+ * with `@prof` and friends replaced): the multiplier is the number of dice. */
+export function damageFormula(value, actor) {
+  if (!value || typeof value !== "object") return "";
+  if (value.custom?.enabled) return text(value.custom.formula).trim();
+  const dice = text(value.dice).trim();
+  if (!dice) return "";
+  let count = 1;
+  // The cast and tier getters read other documents and a world setting, and may throw.
+  try { count = Math.trunc(number(multiplierValue(value, actor?.system ?? {}))) || 1; } catch { count = 1; }
+  const bonus = Math.trunc(number(value.bonus));
+  return `${count}${dice}${bonus ? (bonus < 0 ? ` - ${Math.abs(bonus)}` : ` + ${bonus}`) : ""}`;
+}
+
+function multiplierValue(value, system) {
+  switch (text(value.multiplier, "prof")) {
+    case "flat": return value.flatMultiplier ?? 1;
+    case "cast": return system.spellcastModifier ?? 1;
+    case "tier": return system.tier ?? 1;
+    case "prof": return system.proficiency ?? 1;
+    // Cost scaling and roll results are only known when the action is used.
+    default: return 1;
+  }
+}

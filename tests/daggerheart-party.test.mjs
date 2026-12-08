@@ -204,7 +204,7 @@ test("a member's record: stash by type then name, gold in the world's denominati
   assert.deepEqual([record.canMove, record.partyOwner, record.needsGm, record.gmOnline], [true, false, true, false]);
   assert.deepEqual(record.gold.denominations.map(coin => [coin.key, coin.label, coin.value]), [["handfuls", "Handfuls", 3], ["bags", "Purses", 0], ["chests", "Chests", 0]], "Coins is off; a negative balance reads 0");
   assert.deepEqual(record.items.map(item => [item.type, item.name, item.quantity, item.summary]), [
-    ["weapon", "Longsword", 1, "Agility · Melee · d8+3"],
+    ["weapon", "Longsword", 1, "Agility · Melee · 1d8 + 3"],
     ["armor", "Chainmail", 1, "Score 4 · Thresholds 7 / 15"],
     ["consumable", "Minor Health Potion", 3, ""],
     ["loot", "Amber", 1, ""]
@@ -376,7 +376,7 @@ test("gold refuses more than the source holds, a disabled denomination and an em
   const company = party({ gold: { coins: 0, handfuls: 1, bags: 0, chests: 0 } });
   install([wren, company]);
   await assert.rejects(transferPartyGold(wren, { partySourceUuid: "Actor.party", direction: "withdraw", amounts: { handfuls: 2 } }),
-    error => refuses("STALE_STATE")(error) && error.message === "The Company only has 1 handfuls.");
+    error => refuses("STALE_STATE")(error) && error.message === "The Company only has 1 handful.");
   await assert.rejects(transferPartyGold(wren, { partySourceUuid: "Actor.party", direction: "deposit", amounts: { coins: 1 } }), refuses("INVALID_INPUT"), "Coins is switched off in this world");
   await assert.rejects(transferPartyGold(wren, { partySourceUuid: "Actor.party", direction: "deposit", amounts: {} }), error => refuses("INVALID_INPUT")(error) && /how much gold/.test(error.message));
   await assert.rejects(transferPartyGold(wren, { partySourceUuid: "Actor.party", direction: "lend", amounts: { handfuls: 1 } }), refuses("INVALID_INPUT"));

@@ -18,7 +18,7 @@ import { createKeyedQueue, planCurrencyTransfer } from "../../../kernel/party-st
 import {
   PARTY_ITEM_TYPES, STACKS, chooseDaggerheartParty, findStack, goldText, isPartyItemType, partyAccessFor, planTransferBatch
 } from "../../../kernel/daggerheart-party-rules.mjs";
-import { collectionValues, currencyDenominations, currencyTitle, isCharacter, label, number, resourceState, text } from "./system-data.mjs";
+import { collectionValues, currencyDenominations, currencyTitle, damageFormula, isCharacter, label, number, resourceState, text } from "./system-data.mjs";
 
 const PREFIX = "VEMOBILE.DAGGERHEART.Party";
 const t = (key, fallback, data) => localizeFoundry(`${PREFIX}.${key}`, fallback, data);
@@ -370,7 +370,10 @@ function goldPlan(plan, source, coins) {
   if (plan.ok) return plan;
   if (plan.code === "INSUFFICIENT") {
     const coin = coins.find(entry => entry.key === plan.denomination);
-    throw partyError("STALE_STATE", "Errors.NotEnoughGold", "{source} only has {available} {denomination}.", { source: source.name, available: plan.available, denomination: (coin?.label ?? plan.denomination).toLocaleLowerCase() });
+    const denomination = (coin?.label ?? plan.denomination).toLocaleLowerCase();
+    // goldText says "1 handful", not "1 handfuls"; it leaves out zero amounts.
+    const amount = plan.available > 0 ? goldText({ [plan.denomination]: plan.available }, coins) : `0 ${denomination}`;
+    throw partyError("STALE_STATE", "Errors.NotEnoughGold", "{source} only has {amount}.", { source: source.name, amount, available: plan.available, denomination });
   }
   if (plan.code === "EMPTY") throw partyError("INVALID_INPUT", "Errors.NoAmount", "Enter how much gold to move.");
   throw partyError("INVALID_INPUT", "Errors.GoldAmount", "Gold amounts must be whole numbers of 0 or more.");
@@ -436,9 +439,8 @@ function itemSummary(item) {
   const trait = text(system.rules?.attack?.roll?.trait ?? attack.roll?.trait);
   const range = text(attack.range);
   const value = attack.damage?.parts?.hitPoints?.value ?? collectionValues(attack.damage?.parts).find(part => part?.value)?.value ?? null;
-  const bonus = Math.trunc(number(value?.bonus));
-  const damage = value?.custom?.enabled ? text(value.custom.formula).trim()
-    : text(value?.dice).trim() ? `${text(value.dice).trim()}${bonus ? (bonus < 0 ? `-${Math.abs(bonus)}` : `+${bonus}`) : ""}` : "";
+  // Written as the character sheet writes it; with no wielder, proficiency counts as 1.
+  const damage = damageFormula(value, null);
   return [
     trait ? label(`DAGGERHEART.CONFIG.Traits.${trait}.name`, TRAIT_FALLBACKS[trait] ?? trait) : "",
     range ? label(`DAGGERHEART.CONFIG.Range.${range}.name`, RANGE_FALLBACKS[range] ?? range) : "",

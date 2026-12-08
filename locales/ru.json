@@ -3171,7 +3171,20 @@
         }
       },
       "HoldsSpotlight": "Этот персонаж уже в центре внимания.",
-      "NoSpotlight": "Никто не в центре внимания."
+      "NoSpotlight": "Никто не в центре внимания.",
+      "Combat": {
+        "HasSpotlight": "В центре внимания",
+        "WantsSpotlight": "Просит внимания",
+        "QueuePlace": "{place} из {count} в очереди",
+        "RequestSpotlight": "Попросить внимания",
+        "CancelRequest": "Отменить просьбу",
+        "RequestFor": "Попросить внимания для {name}",
+        "GiveSpotlight": "Передать внимание",
+        "GiveSpotlightTo": "Передать внимание {name}",
+        "ClearSpotlight": "Снять внимание",
+        "NoSpotlight": "Никто не в центре внимания",
+        "ActionTokens": "Жетоны действий: {count} из {max}"
+      }
     },
     "ItemCreate": {
       "Button": "Создать предмет",

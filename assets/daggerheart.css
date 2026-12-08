@@ -404,4 +404,60 @@
     &:nth-child(3) > i { color: #7d5fe0 !important; }
     &:nth-child(3) > strong { color: #fff !important; }
   }
+
+  /* ---- Combat tab, spotlight systems: who holds or wants the spotlight, the ask and the hand-over.
+     The rows carry is-spotlight only for a spotlight system, so a turn-order system is untouched. ---- */
+  .ve-mobile-app[data-form-factor] .ve-combat-list > li.is-spotlight {
+    grid-template-columns: 50px minmax(0, 1fr) auto !important;
+    row-gap: 7px !important;
+    & > .ve-combat-row-controls { grid-column: 3 !important; }
+    & > .ve-combat-spotlight-actions { grid-column: 2 / -1 !important; display: flex !important; flex-wrap: wrap !important; gap: 6px !important; }
+    &.has-spotlight-actions > .ve-combat-portrait { grid-row: span 2 !important; align-self: start !important; }
+    & .ve-combat-name { gap: 2px !important; }
+    & .ve-combat-name > small.ve-combat-spotlight-state { display: flex !important; align-items: center !important; gap: 5px !important; min-width: 0 !important; color: var(--ve-subtle) !important; font-size: 0.72rem !important; font-weight: 700 !important; }
+    & .ve-combat-spotlight-state > span { min-width: 0 !important; overflow-wrap: anywhere !important; }
+    & .ve-combat-spotlight-state.is-holder { color: var(--ve-gold) !important; }
+    & .ve-combat-spotlight-state.is-requesting { color: var(--ve-text) !important; }
+    & .ve-combat-spotlight-state.is-requesting > i { color: var(--ve-gold) !important; }
+    & .ve-combat-action-tokens { display: flex !important; gap: 4px !important; color: var(--ve-gold) !important; font-size: 0.74rem !important; }
+    & .ve-combat-action-tokens > i.is-spent { opacity: 0.25 !important; }
+    & .ve-combat-spotlight-actions > button {
+      min-height: 42px !important;
+      margin: 0 !important;
+      padding: 6px 14px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 7px !important;
+      border: 1px solid var(--ve-border) !important;
+      border-radius: 999px !important;
+      color: var(--ve-text) !important;
+      background: var(--ve-surface-up) !important;
+      font-size: 0.8rem !important;
+      font-weight: 750 !important;
+      line-height: 1.1 !important;
+    }
+    & .ve-combat-spotlight-actions > button > i { color: var(--ve-gold) !important; }
+    & .ve-combat-spotlight-actions > button.ve-combat-spotlight-request.is-active { border-color: color-mix(in srgb, var(--ve-gold) 70%, var(--ve-border)) !important; background: color-mix(in srgb, var(--ve-gold) 16%, var(--ve-surface-up)) !important; }
+    & .ve-combat-spotlight-actions > button:disabled { opacity: 0.55 !important; }
+    & .ve-combat-spotlight-actions > button:focus-visible { outline: 2px solid var(--ve-gold) !important; outline-offset: 2px !important; }
+  }
+  .ve-mobile-app[data-form-factor] .ve-combat-list > li.is-spotlight.is-requesting:not(.is-current) {
+    border-color: color-mix(in srgb, var(--ve-gold) 45%, var(--ve-border)) !important;
+    border-style: dashed !important;
+  }
+  .ve-mobile-app[data-form-factor] .ve-gm-combat-controls > .ve-gm-combat-spacer { min-width: 0 !important; }
+  .ve-mobile-app[data-form-factor] .ve-scene-combatant.is-requesting .ve-scene-combatant-requesting {
+    position: absolute !important;
+    z-index: 2 !important;
+    inset: -4px -4px auto auto !important;
+    width: 18px !important;
+    height: 18px !important;
+    display: grid !important;
+    place-items: center !important;
+    border-radius: 50% !important;
+    color: #1d1606 !important;
+    background: var(--ve-gold) !important;
+    font-size: 0.6rem !important;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.45) !important;
+  }
 }

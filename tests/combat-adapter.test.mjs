@@ -308,3 +308,112 @@ test("the Scene carousel keeps its collapse control but drops the round, initiat
   assert.equal(withClass(spot, "ve-scene-combat-round")[0].getAttribute("title"), null);
   assert.equal(withClass(spot, "ve-scene-combatant")[0].children.filter((child) => child.tagName === "STRONG").length, 0);
 });
+
+// ---- Spotlight rows (Daggerheart) ----
+
+const textOf = (element) => [element.textContent, ...(element.children ?? []).map(textOf)].join("");
+const spotlightRow = (id, name, extra = {}) => ({
+  id, name, sceneId: "sceneA", actorId: id, tokenId: "", img: "", initiative: null, current: false, defeated: false, owned: false,
+  canRollInitiative: false, canFocus: false, canTarget: false,
+  spotlightRequested: false, spotlightRequestOrder: 0, canRequestSpotlight: false, actionTokens: null, ...extra
+});
+function spotlightRecord({ queue = false, tokens = null, rows } = {}) {
+  return {
+    spotlight: { holderId: "", requestQueue: queue, actionTokens: tokens },
+    id: "combat1", instanceRevision: 1, sceneId: "sceneA", currentScene: false, started: true, round: 3, turn: null,
+    currentCombatantId: "", initiativeDecimals: 0, canEndTurn: false, usesInitiative: false, turnControls: "spotlight", showsRound: false,
+    combatants: rows ?? [
+      spotlightRow("c-wolf", "Wolf"),
+      spotlightRow("c-ash", "Ash", { spotlightRequested: true, spotlightRequestOrder: 2 }),
+      spotlightRow("c-wren", "Wren", { owned: true, canRequestSpotlight: true, spotlightRequested: true, spotlightRequestOrder: 1 }),
+      spotlightRow("c-hero", "Hero", { current: true })
+    ]
+  };
+}
+const gmSpotlightControls = (extra = {}) => ({
+  isGM: true, combatId: "combat1", sceneId: "sceneA", combatInstanceRevision: 1, started: true, round: 3, turn: 0, currentCombatantId: "c-hero",
+  canStart: false, canRollAll: false, canRollNPCs: false, canEnd: true, canPrevious: false, canNext: false,
+  usesInitiative: false, turnControls: "spotlight", showsRound: false, canGiveSpotlight: true, canClearSpotlight: true, ...extra
+});
+const rowsOf = (screen) => withClass(screen, "ve-combat-list")[0].children;
+const nameOf = (row) => withClass(row, "ve-combat-name")[0].children[0].textContent;
+
+test("spotlight rows: the holder first, the queue next when the world keeps one, then the rest", () => {
+  const render = (record) => renderCombat({ state: { snapshot: { combat: record } }, commands: {}, scope });
+  assert.deepEqual(rowsOf(render(spotlightRecord())).map(nameOf), ["Hero", "Wolf", "Ash", "Wren"]);
+  assert.deepEqual(rowsOf(render(spotlightRecord({ queue: true }))).map(nameOf), ["Hero", "Wren", "Ash", "Wolf"]);
+  const states = rowsOf(render(spotlightRecord({ queue: true }))).map((row) => withClass(row, "ve-combat-spotlight-state").map(textOf).join(""));
+  assert.deepEqual(states, ["Has the spotlight", "Wants the spotlight · 1 of 2 in the queue", "Wants the spotlight · 2 of 2 in the queue", ""]);
+  // Without the queue the place is not shown, as the GM's tracker does not show one either.
+  assert.ok(rowsOf(render(spotlightRecord())).every((row) => !textOf(row).includes("in the queue")));
+});
+
+test("the request button is on the owner's own row only, pressed while the ask stands", async () => {
+  const calls = [];
+  const commands = { requestSpotlight: async (...args) => calls.push(args) };
+  const screen = renderCombat({ state: { snapshot: { combat: spotlightRecord() } }, commands, scope });
+  const buttons = withClass(screen, "ve-combat-spotlight-request");
+  assert.equal(buttons.length, 1);
+  assert.equal(buttons[0].getAttribute("aria-pressed"), "true");
+  assert.equal(textOf(buttons[0]), "Cancel request");
+  assert.equal(buttons[0].getAttribute("aria-label"), "Ask for the spotlight for Wren");
+  const idle = spotlightRecord({ rows: [spotlightRow("c-wren", "Wren", { owned: true, canRequestSpotlight: true })] });
+  const fresh = withClass(renderCombat({ state: { snapshot: { combat: idle } }, commands, scope }), "ve-combat-spotlight-request")[0];
+  assert.equal(fresh.getAttribute("aria-pressed"), "false");
+  assert.equal(textOf(fresh), "Request spotlight");
+  // No GM controls in the snapshot: no hand-over buttons.
+  assert.equal(withClass(screen, "ve-combat-spotlight-give").length, 0);
+});
+
+test("the GM gets a Give button on every row but the holder's, and Clear in the bar's third slot", () => {
+  const commands = { giveSpotlight: async () => {}, clearSpotlight: async () => {} };
+  const controls = gmSpotlightControls();
+  const screen = renderCombat({ state: { snapshot: { combat: spotlightRecord(), combatControls: controls } }, commands, scope });
+  const give = rowsOf(screen).map((row) => withClass(row, "ve-combat-spotlight-give").length);
+  assert.deepEqual(give, [0, 1, 1, 1]);
+  assert.equal(withClass(screen, "ve-combat-spotlight-give")[0].getAttribute("aria-label"), "Give the spotlight to Wolf");
+  // Without the flag (another combat, or not started) nothing is offered.
+  const refused = renderCombat({ state: { snapshot: { combat: spotlightRecord(), combatControls: gmSpotlightControls({ canGiveSpotlight: false }) } }, commands, scope });
+  assert.equal(withClass(refused, "ve-combat-spotlight-give").length, 0);
+
+  const bar = (extra) => withClass(renderGmCombatControls({ controls: gmSpotlightControls(extra), commands, scope }), "ve-gm-combat-control");
+  assert.deepEqual(bar().map((button) => button.className.split(" ").at(-1)), ["ve-gm-combat-center", "ve-gm-combat-clear-spotlight"]);
+  assert.equal(bar()[1].getAttribute("aria-disabled"), "false");
+  assert.equal(bar({ canClearSpotlight: false, turn: null, currentCombatantId: "" })[1].getAttribute("aria-disabled"), "true");
+  assert.deepEqual(bar({ started: false, canEnd: false, canStart: true }).map((button) => button.className.split(" ").at(-1)), ["ve-gm-combat-center"]);
+  const children = renderGmCombatControls({ controls: gmSpotlightControls(), commands, scope }).children;
+  assert.ok(children[0].classList.contains("ve-gm-combat-spacer"), "the centre stays centred");
+});
+
+test("action tokens are drawn read-only while the variant rule is on", () => {
+  const record = spotlightRecord({ tokens: 3, rows: [spotlightRow("c-wren", "Wren", { actionTokens: 2 }), spotlightRow("c-wolf", "Wolf")] });
+  const screen = renderCombat({ state: { snapshot: { combat: record } }, commands: {}, scope });
+  const tokens = withClass(screen, "ve-combat-action-tokens");
+  assert.equal(tokens.length, 1);
+  assert.equal(tokens[0].getAttribute("aria-label"), "2 of 3 action tokens");
+  assert.deepEqual(tokens[0].children.map((bolt) => bolt.classList.contains("is-spent")), [false, false, true]);
+});
+
+test("a turn-order system draws none of the spotlight parts", () => {
+  const commands = { requestSpotlight: async () => {}, giveSpotlight: async () => {}, clearSpotlight: async () => {} };
+  const snapshot = gatewayFor(fakeCombat(), dnd5eIntegration, { isGM: true }).snapshot();
+  const controls = gatewayFor(fakeCombat(), dnd5eIntegration, { isGM: true }).controlsSnapshot();
+  const screen = renderCombat({ state: { snapshot: { combat: snapshot, combatControls: controls } }, commands, scope });
+  for (const name of ["ve-combat-spotlight-state", "ve-combat-spotlight-request", "ve-combat-spotlight-give", "ve-combat-action-tokens", "ve-combat-spotlight-actions"]) {
+    assert.equal(withClass(screen, name).length, 0, name);
+  }
+  assert.ok(rowsOf(screen).every((row) => !row.className.includes("spotlight") && !row.className.includes("requesting")));
+  assert.deepEqual(rowsOf(screen).map(nameOf), ["Hero", "Goblin"], "turn order unchanged");
+  const gm = withClass(renderGmCombatControls({ controls, commands, scope }), "ve-gm-combat-control").map((button) => button.className.split(" ").at(-1));
+  assert.deepEqual(gm, ["ve-gm-combat-previous", "ve-gm-combat-center", "ve-gm-combat-next"]);
+  const carousel = renderSceneCombatCarousel({ combat: snapshot, commands, scope });
+  assert.equal(withClass(carousel, "ve-scene-combatant-requesting").length, 0);
+});
+
+test("the Scene carousel marks a request with the hand badge and nothing to press", () => {
+  const carousel = renderSceneCombatCarousel({ combat: spotlightRecord(), commands: {}, scope });
+  const marked = withClass(carousel, "ve-scene-combatant").filter((entry) => entry.classList.contains("is-requesting"));
+  assert.equal(marked.length, 2);
+  assert.equal(withClass(carousel, "ve-scene-combatant-requesting").length, 2);
+  assert.equal(withClass(carousel, "ve-combat-spotlight-request").length, 0);
+});

@@ -3171,7 +3171,20 @@
         }
       },
       "HoldsSpotlight": "This character already has the spotlight.",
-      "NoSpotlight": "Nobody has the spotlight."
+      "NoSpotlight": "Nobody has the spotlight.",
+      "Combat": {
+        "HasSpotlight": "Has the spotlight",
+        "WantsSpotlight": "Wants the spotlight",
+        "QueuePlace": "{place} of {count} in the queue",
+        "RequestSpotlight": "Request spotlight",
+        "CancelRequest": "Cancel request",
+        "RequestFor": "Ask for the spotlight for {name}",
+        "GiveSpotlight": "Give spotlight",
+        "GiveSpotlightTo": "Give the spotlight to {name}",
+        "ClearSpotlight": "Clear spotlight",
+        "NoSpotlight": "Nobody has the spotlight",
+        "ActionTokens": "{count} of {max} action tokens"
+      }
     },
     "ItemCreate": {
       "Button": "Create item",

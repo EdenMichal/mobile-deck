@@ -27,6 +27,19 @@ test("resolveActiveCombat keeps Foundry's game.combat when it has one", () => {
   assert.equal(resolveActiveCombat({ combat: viewed, combats: [fakeCombat()] }), viewed);
 });
 
+test("resolveActiveCombat passes over a stale combat when no scene is in view", () => {
+  // With the canvas off Foundry lists only the combats without a scene and shows the first one,
+  // even after it ended; the running combat is linked to the scene the GM views.
+  const stale = fakeCombat({ id: "stale", active: false });
+  const running = fakeCombat({ id: "running" });
+  assert.equal(resolveActiveCombat({ combat: stale, combats: [running, stale], scenes: { current: null } }), running);
+  assert.equal(resolveActiveCombat({ combat: stale, combats: [running, stale] }), running);
+  // Nothing else is active: the viewed combat is still the one to show.
+  assert.equal(resolveActiveCombat({ combat: stale, combats: [stale], scenes: { current: null } }), stale);
+  // A client that views a scene keeps the combat its own tracker shows.
+  assert.equal(resolveActiveCombat({ combat: stale, combats: [running, stale], scenes: { current: { id: "sceneA" } } }), stale);
+});
+
 test("resolveActiveCombat falls back to the active combat when game.combat is null", () => {
   const inactive = fakeCombat({ id: "old", active: false });
   const waiting = fakeCombat({ id: "waiting", started: false });

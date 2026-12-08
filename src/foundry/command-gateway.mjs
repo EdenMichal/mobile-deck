@@ -1,7 +1,7 @@
 import { localizeFoundry } from "./localization.mjs";
 import { ACTOR_COMMANDS } from "../kernel/command-names.mjs";
 import { SCENE_RETURN_COMMANDS } from "../kernel/action-scene-return.mjs";
-import { rollBreakdown } from "../kernel/roll-breakdown.mjs";
+import { rollBreakdown, rollDescription } from "../kernel/roll-breakdown.mjs";
 import { actorSourceUuid, resolveActorSource, speakerMatchesActor, validSourceUuid } from "./character-source.mjs";
 import { CommandError, canOwn, assertSession, identifier } from "./command-support.mjs";
 import { selectSystemIntegration, assertSystemIntegration } from "./system-integration.mjs";
@@ -27,6 +27,8 @@ export function createFoundryCommandGateway({
   const { handlers } = actions;
   // Check message visibility under the active system's rules; command authority is checked separately.
   const revealMessage = message => messages.canReveal ? messages.canReveal(message, getGame()) : canRevealMessage(message);
+  // Optional: a system whose rolls carry more than a total says so here.
+  const describeRoll = typeof messages.describeRoll === "function" ? (roll, message) => messages.describeRoll(roll, message) : null;
 
   return Object.freeze({
     // Native toasts own dismissal and accessibility. Treat sheet feedback as
@@ -106,7 +108,7 @@ export function createFoundryCommandGateway({
       let templateUsage = null;
       let announcedActionSession = null;
       let acceptanceAnnounced = false;
-      const diceWaiter = name === ACTOR_COMMANDS.USE_ITEM ? null : createDiceSoNiceWaiter(game, getHooks);
+      const diceWaiter = name === ACTOR_COMMANDS.USE_ITEM ? null : createDiceSoNiceWaiter(game, getHooks, describeRoll);
       try {
         const actor = resolveActorSource(sourceUuid, { game });
         if (!actor) throw new CommandError("TARGET_MISSING", localizeFoundry("VEMOBILE.Character.BiographyGateway.TheSelectedActorIsNoLongerAvailable", "The selected actor is no longer available."));
@@ -209,7 +211,7 @@ export function createFoundryCommandGateway({
         const returnedMessage = returnedId ? uniqueMessages([...messageDocuments(game), ...(actionCapture?.messages ?? [])])
           .find(message => messageIdentifier(message) === returnedId) : null;
         if (returnedMessage) announceAccepted(returnedMessage, { returned: true });
-        let rollResult = resultFromRollOutput(output, canRevealActionMessage) ?? resultFromNewMessage(game, existingMessageIds, actor, game.user.id, canRevealActionMessage);
+        let rollResult = resultFromRollOutput(output, canRevealActionMessage, describeRoll) ?? resultFromNewMessage(game, existingMessageIds, actor, game.user.id, canRevealActionMessage, describeRoll);
         if (!actionItem && rollResult && output) {
           const message = uniqueMessages([...messageDocuments(game), ...(actionCapture?.messages ?? [])])
             .find(message => !existingMessageIds.has(messageIdentifier(message))
@@ -243,7 +245,7 @@ export function createFoundryCommandGateway({
 }
 
 
-function createDiceSoNiceWaiter(game, getHooks) {
+function createDiceSoNiceWaiter(game, getHooks, describeRoll = null) {
   // Dice So Nice completion is optional presentation timing; this scoped waiter
   // enriches a roll result without making the native roll depend on the module.
   let active = false;
@@ -292,10 +294,10 @@ function createDiceSoNiceWaiter(game, getHooks) {
           timerId = setTimeout(finish, 12000);
         });
       }
-      const returned = resultFromRollOutput(output);
+      const returned = resultFromRollOutput(output, canRevealMessage, describeRoll);
       const message = messageDocuments(currentGame).find((candidate) => messageIdentifier(candidate) === messageId);
       const refreshed = Array.from(message?.rolls ?? [])
-        .map((roll) => rollResultRecord(roll, message))
+        .map((roll) => rollResultRecord(roll, message, describeRoll))
         .find(Boolean);
       return refreshed ?? (returned?.messageId === messageId ? returned : result);
     },
@@ -307,19 +309,19 @@ function createDiceSoNiceWaiter(game, getHooks) {
 }
 
 // Normalize a native roll result into the command result record.
-function resultFromRollOutput(output, canReveal = canRevealMessage) {
+function resultFromRollOutput(output, canReveal = canRevealMessage, describeRoll = null) {
   const rolls = Array.isArray(output) ? output : [];
   for (const roll of rolls) {
     const message = roll?.parent;
     if (!message || !canReveal(message)) continue;
-    const result = rollResultRecord(roll, message);
+    const result = rollResultRecord(roll, message, describeRoll);
     if (result) return result;
   }
   return null;
 }
 
 // Find the newly created message associated with the command’s native action.
-function resultFromNewMessage(game, existingIds, actor, userId, canReveal = canRevealMessage) {
+function resultFromNewMessage(game, existingIds, actor, userId, canReveal = canRevealMessage, describeRoll = null) {
   const messages = messageDocuments(game).filter((message) => {
     const id = messageIdentifier(message);
     if (!id || existingIds.has(id) || !canReveal(message)) return false;
@@ -329,7 +331,7 @@ function resultFromNewMessage(game, existingIds, actor, userId, canReveal = canR
   });
   for (const message of messages.reverse()) {
     for (const roll of Array.from(message?.rolls ?? [])) {
-      const result = rollResultRecord(roll, message);
+      const result = rollResultRecord(roll, message, describeRoll);
       if (result) return result;
     }
   }
@@ -337,17 +339,26 @@ function resultFromNewMessage(game, existingIds, actor, userId, canReveal = canR
 }
 
 // Serialize a native Roll into its formula, total, and display-safe result fields.
-function rollResultRecord(roll, message) {
+export function rollResultRecord(roll, message, describeRoll = null) {
   const total = Number(roll?.total);
   if (!Number.isFinite(total)) return null;
   const formula = String(roll?.formula ?? roll?._formula ?? "").trim();
   const breakdown = rollBreakdown(roll);
+  const description = describeRoll ? describedRoll(describeRoll, roll, message) : null;
   return Object.freeze({
     total,
     messageId: messageIdentifier(message),
     ...(formula ? { formula: formula.slice(0, 160) } : {}),
-    ...(breakdown.length ? { breakdown: Object.freeze(breakdown) } : {})
+    ...(breakdown.length ? { breakdown: Object.freeze(breakdown) } : {}),
+    ...(description ? { description } : {})
   });
+}
+
+// The description only dresses a roll that has already happened, so a system
+// hook that throws costs the description and never the result.
+function describedRoll(describeRoll, roll, message) {
+  try { return rollDescription(describeRoll(roll, message)); }
+  catch { return null; }
 }
 
 // Read current Foundry chat message documents as an ordered list.

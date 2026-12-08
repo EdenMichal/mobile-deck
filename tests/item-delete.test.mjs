@@ -3,7 +3,7 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { ACTOR_COMMANDS } from "../src/kernel/command-names.mjs";
+import { ACTOR_COMMANDS, isSheetGatedCommand } from "../src/kernel/command-names.mjs";
 import { canDeleteItem, containedItemCount, deleteActorItem } from "../src/foundry/systems/dnd5e/item-delete-actions.mjs";
 import { itemDeleteCopy, itemDeleteMenuAction } from "../src/features/characters/systems/dnd5e/item-delete.mjs";
 import { dnd5eActorActions } from "../src/foundry/systems/dnd5e/actor-actions.mjs";
@@ -112,8 +112,8 @@ test("the command is wired: a handler, its own lock per item, and the result fie
 
 test("the kernel only runs Delete for the character on screen", () => {
   const kernel = fs.readFileSync(new URL("../src/kernel/app-kernel.mjs", import.meta.url), "utf8");
-  const guard = kernel.match(/if \(\[(ACTOR_COMMANDS\.ADD_EXPERIENCE[^\]]+)\]\.includes\(name\)/u)?.[1] ?? "";
-  assert.match(guard, /ACTOR_COMMANDS\.DELETE_ITEM/u);
+  assert.match(kernel, /if \(isSheetGatedCommand\(name\)\)/u);
+  assert.equal(isSheetGatedCommand(ACTOR_COMMANDS.DELETE_ITEM), true);
 });
 
 const commands = { localize: (key, fallback) => fallback };

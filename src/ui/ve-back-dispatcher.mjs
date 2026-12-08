@@ -1,4 +1,5 @@
 import { routeVisible } from "../kernel/tablet-layout.mjs";
+import { characterSheetFor } from "../features/characters/system-sheets.mjs";
 
 const ROUTE_HISTORY_LIMIT = 16;
 
@@ -119,15 +120,12 @@ export function popRouteHistory(history = []) {
 }
 
 /** The sheet tab Back returns to before leaving the character, or "".
- * PF2e names its overview sub-tab Character and returns there from any other tab.
- * D&D5e returns from its secondary pages to their parent tab: Party → Inventory,
- * Abilities and Effects → Overview. */
+ * Each system's sheet entry states its own rule: PF2e returns to its Character
+ * tab from any other tab, D&D5e from its secondary pages to their parent tab
+ * (Party → Inventory, Abilities and Effects → Overview). */
 export function characterBackTab(state = {}) {
   if (state.route !== "characters" || !state.characterTab || state.characterTab === "overview") return "";
-  const system = state.snapshot?.world?.systemId;
-  if (system === "pf2e") return "overview";
-  if (system === "dnd5e") return { party: "inventory", abilities: "overview", effects: "overview" }[state.characterTab] ?? "";
-  return "";
+  return characterSheetFor(state.snapshot?.world?.systemId)?.backTab(state.characterTab) ?? "";
 }
 
 /** Whether Back has an in-sheet tab to return to (see characterBackTab). */

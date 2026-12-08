@@ -7,7 +7,8 @@ import { createSceneInteractionReadiness, sceneInteractionIsReady } from "./scen
 import { createCombatSceneActions } from "./combat-scene-actions.mjs";
 import { createTemplatePlacementController } from "./template-placement-session.mjs";
 import { createNativeTokenPlacementController } from "./native-token-placement-session.mjs";
-import { ACTOR_COMMANDS } from "./command-names.mjs";
+import { ACTOR_COMMANDS, isSheetGatedCommand, sheetGatedCommandTab } from "./command-names.mjs";
+import { rollDescription } from "./roll-breakdown.mjs";
 import { createActionSceneReturn } from "./action-scene-return.mjs";
 import { routeVisible, tabletLayoutMode } from "./tablet-layout.mjs";
 import { readerClosed, readerSwipeTarget } from "./journal-navigation.mjs";
@@ -272,6 +273,7 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
         }).filter(Boolean).slice(0, 12)
         : [];
       if (!label || !Number.isFinite(total)) return;
+      const description = rollDescription(payload?.description);
       const id = ++rollResultSequence;
       store.dispatch({ type: "show-roll-result", result: Object.freeze({
         id,
@@ -280,7 +282,8 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
         total,
         pending: Boolean(payload?.pending),
         ...(formula ? { formula } : {}),
-        ...(breakdown.length ? { breakdown: Object.freeze(breakdown) } : {})
+        ...(breakdown.length ? { breakdown: Object.freeze(breakdown) } : {}),
+        ...(description ? { description } : {})
       }) });
       return id;
     },
@@ -303,13 +306,15 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
             : null;
         }).filter(Boolean).slice(0, 12)
         : [];
+      const description = rollDescription(payload?.description);
       store.dispatch({ type: "update-roll-result", result: Object.freeze({
         ...store.state.rollResult,
         label,
         total,
         pending: false,
         ...(formula ? { formula } : {}),
-        ...(breakdown.length ? { breakdown: Object.freeze(breakdown) } : {})
+        ...(breakdown.length ? { breakdown: Object.freeze(breakdown) } : {}),
+        ...(description ? { description } : {})
       }) });
     },
     dismissRollResult: (id) => store.dispatch({ type: "dismiss-roll-result", id }),
@@ -814,11 +819,11 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
       const visibleSource = store.state.route === "characters" ? store.state.selectedActorSourceUuid
         : store.state.route === "scene" ? store.state.snapshot?.scene?.quickbarActorSourceUuid || store.state.selectedActorSourceUuid : "";
       if (sourceUuid && sourceUuid !== visibleSource) return Promise.reject(new Error(localizedText(localize, "VEMOBILE.Interface.AppKernel.TheSelectedActorSourceChangedBeforeThisActionCould", "The selected Actor source changed before this action could run.")));
-      if ([ACTOR_COMMANDS.ADD_EXPERIENCE, ACTOR_COMMANDS.UPDATE_CURRENCY, ACTOR_COMMANDS.SET_SPELL_SLOT_VALUE, ACTOR_COMMANDS.SET_ITEM_EQUIPPED, ACTOR_COMMANDS.SET_ITEM_ATTUNED, ACTOR_COMMANDS.SET_ITEM_FAVORITE, ACTOR_COMMANDS.SET_SPELL_PREPARED, ACTOR_COMMANDS.EDIT_PF2E_SPELL_PREPARATION, ACTOR_COMMANDS.EDIT_PF2E_PLAY, ACTOR_COMMANDS.EDIT_PF2E_INVENTORY, ACTOR_COMMANDS.EDIT_PF2E_EFFECT, ACTOR_COMMANDS.EDIT_PF2E_PERSISTENT_DAMAGE, ACTOR_COMMANDS.EDIT_PF2E_SPELLS, ACTOR_COMMANDS.EDIT_PF2E_CRAFTING, ACTOR_COMMANDS.EDIT_PF2E_SOCIETY, ACTOR_COMMANDS.OPEN_ITEM_SHEET, ACTOR_COMMANDS.CREATE_ITEM, ACTOR_COMMANDS.DELETE_ITEM, ACTOR_COMMANDS.TRANSFER_PARTY_ITEM, ACTOR_COMMANDS.TRANSFER_PARTY_CURRENCY].includes(name)
-        || name === ACTOR_COMMANDS.UPDATE_BIOGRAPHY_SECTION || name === ACTOR_COMMANDS.UPDATE_IDENTITY || name === ACTOR_COMMANDS.SET_EXHAUSTION_LEVEL) {
+      if (isSheetGatedCommand(name)) {
         const sourceUuid = String(payload?.actorSourceUuid ?? "");
+        const requiredTab = sheetGatedCommandTab(name);
         if (store.state.route !== "characters" || store.state.selectedActorSourceUuid !== sourceUuid
-          || ([ACTOR_COMMANDS.UPDATE_BIOGRAPHY_SECTION, ACTOR_COMMANDS.UPDATE_IDENTITY].includes(name) && store.state.characterTab !== "biography") || (name === ACTOR_COMMANDS.EDIT_PF2E_CRAFTING && store.state.characterTab !== "crafting") || (name === ACTOR_COMMANDS.EDIT_PF2E_SOCIETY && store.state.characterTab !== "society")) {
+          || (requiredTab && store.state.characterTab !== requiredTab)) {
           return Promise.reject(new Error(localizedText(localize, "VEMOBILE.Interface.AppKernel.TheSelectedCharacterSourceChangedBeforeThisActionCould", "The selected character source changed before this action could run.")));
         }
       }

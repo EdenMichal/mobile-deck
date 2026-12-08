@@ -5420,7 +5420,7 @@ body.ve-mobile-running.ve-mobile-scene-active.ve-mobile-native-measurement-activ
  * surfaces (character accent on the controls); the shared mapping in the
  * Chat section turns them into Foundry/D&D5e tokens on each message. PF2e
  * cards have their own block in pf2e.css. */
-.ve-action-session-messages:not(.pf2e) {
+.ve-action-session-messages:not(.ve-native-cards) {
   --ve-card-accent: var(--ve-character-accent, var(--ve-red-bright));
   --ve-card-text: var(--ve-text);
   --ve-card-subtle: var(--ve-subtle);
@@ -5437,7 +5437,7 @@ body.ve-mobile-running.ve-mobile-scene-active.ve-mobile-native-measurement-activ
 
 /* D&D5e's `:is(.chat-popout, #chat-log, .chat-log) .message` (1-1-0) owns
  * the card box, hence the !important on its padding, border and surface. */
-.ve-action-session-messages:not(.pf2e) > .chat-message {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message {
   padding: 10px !important;
   border: 1px solid var(--ve-card-line) !important;
   border-radius: 14px 6px 14px 6px !important;
@@ -5447,15 +5447,15 @@ body.ve-mobile-running.ve-mobile-scene-active.ve-mobile-native-measurement-activ
   text-shadow: none;
 }
 
-.ve-mobile-app[data-theme="light"] .ve-action-session-messages:not(.pf2e) > .chat-message {
+.ve-mobile-app[data-theme="light"] .ve-action-session-messages:not(.ve-native-cards) > .chat-message {
   box-shadow: 0 6px 16px rgb(70 49 42 / 0.10);
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .chat-card .description {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .chat-card .description {
   border-radius: 10px 4px 10px 4px;
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .card-buttons button {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .card-buttons button {
   min-height: 44px;
   margin: 0;
   padding: 6px 12px;
@@ -5474,38 +5474,38 @@ body.ve-mobile-running.ve-mobile-scene-active.ve-mobile-native-measurement-activ
   transition: background-color 140ms ease-out, border-color 140ms ease-out;
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .card-buttons button:active {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .card-buttons button:active {
   border-color: var(--ve-card-accent);
   background: var(--ve-card-control-pressed);
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .card-buttons button:focus-visible {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .card-buttons button:focus-visible {
   outline: 2px solid var(--ve-card-accent);
   outline-offset: 2px;
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .card-buttons button:disabled {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .card-buttons button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .card-buttons button > :is(i, dnd5e-icon) {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .card-buttons button > :is(i, dnd5e-icon) {
   flex: none;
   font-size: 1.05em;
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .pills .pill {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .pills .pill {
   padding: 4px 7px;
   border-radius: 6px;
   font-size: 0.68rem;
   letter-spacing: 0.04em;
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .message-metadata a {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .message-metadata a {
   color: var(--ve-subtle);
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .message-content a:is(.content-link, .inline-roll) {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .message-content a:is(.content-link, .inline-roll) {
   padding: 0 4px;
   border: 1px solid var(--ve-card-line);
   border-radius: 4px;
@@ -5514,37 +5514,37 @@ body.ve-mobile-running.ve-mobile-scene-active.ve-mobile-native-measurement-activ
   text-decoration: none;
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .message-content a:is(.content-link, .inline-roll) > i {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .message-content a:is(.content-link, .inline-roll) > i {
   color: inherit;
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .dice-roll :is(.dice-formula, .dice-total) {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .dice-roll :is(.dice-formula, .dice-total) {
   border-color: var(--ve-card-line);
   border-radius: 8px;
   box-shadow: none;
   text-shadow: none;
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .dice-roll .dice-formula,
-.ve-action-session-messages:not(.pf2e) > .chat-message .dice-roll .dice-total:not(.success, .failure, .critical, .fumble) {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .dice-roll .dice-formula,
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .dice-roll .dice-total:not(.success, .failure, .critical, .fumble) {
   color: var(--ve-text);
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .dice-roll .dice-total:is(.critical, .success:not(.fumble)) {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .dice-roll .dice-total:is(.critical, .success:not(.fumble)) {
   border-color: var(--ve-roll-success);
   color: var(--ve-roll-success);
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .dice-roll .dice-total:is(.fumble, .failure:not(.critical)) {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .dice-roll .dice-total:is(.fumble, .failure:not(.critical)) {
   border-color: var(--ve-roll-failure);
   color: var(--ve-roll-failure);
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .dice-roll .dice-total::before {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .dice-roll .dice-total::before {
   border-left-color: var(--ve-card-line);
 }
 
-.ve-action-session-messages:not(.pf2e) > .chat-message .dice-tooltip {
+.ve-action-session-messages:not(.ve-native-cards) > .chat-message .dice-tooltip {
   color: var(--ve-text);
 }
 
@@ -6048,6 +6048,21 @@ details.ve-action-session-compact-result {
   font-weight: 500;
   line-height: 0.95;
   text-shadow: 0 5px 16px rgb(0 0 0 / 0.35);
+}
+
+/* A system's own word for the result ("With Hope"). The layer carries
+   data-roll-tone for a system stylesheet that wants to colour it. */
+.ve-roll-result-outcome {
+  max-width: 100%;
+  margin: -2px 0 6px;
+  overflow: hidden;
+  color: var(--ve-text);
+  font-size: 0.86rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ve-roll-result-pending {
@@ -8743,7 +8758,7 @@ details.ve-action-session-compact-result {
  * re-declares its palette on every `.dnd5e2.chat-message` under the log's
  * theme-light, so values on an ancestor never reach the card. The
  * !important guards against desktop themes, as in the block above. */
-:is(body.system-dnd5e .ve-native-chat-screen > #chat.ve-native-chat :is(#chat-log, .chat-log), .ve-action-session-messages:not(.pf2e)) > :is(.chat-message, .message) {
+:is(body.system-dnd5e .ve-native-chat-screen > #chat.ve-native-chat :is(#chat-log, .chat-log), .ve-action-session-messages:not(.ve-native-cards)) > :is(.chat-message, .message) {
   --color-text-primary: var(--ve-card-text) !important;
   --color-text-secondary: var(--ve-card-subtle) !important;
   --color-text-tertiary: var(--ve-card-subtle) !important;
@@ -8772,7 +8787,7 @@ details.ve-action-session-compact-result {
 /* Core and D&D5e declare the control tokens on each button and field
  * (`.themed.theme-light button`, `input, select`), so inherited values
  * lose there: set them on the controls themselves (damage/effect trays). */
-:is(body.system-dnd5e .ve-native-chat-screen > #chat.ve-native-chat :is(#chat-log, .chat-log), .ve-action-session-messages:not(.pf2e)) > :is(.chat-message, .message) :is(button, a.button) {
+:is(body.system-dnd5e .ve-native-chat-screen > #chat.ve-native-chat :is(#chat-log, .chat-log), .ve-action-session-messages:not(.ve-native-cards)) > :is(.chat-message, .message) :is(button, a.button) {
   --button-background-color: var(--ve-card-control) !important;
   --button-border-color: var(--ve-card-control-line) !important;
   --button-text-color: var(--ve-card-control-text) !important;
@@ -8782,14 +8797,14 @@ details.ve-action-session-compact-result {
   --button-focus-outline-color: var(--ve-card-focus) !important;
 }
 
-:is(body.system-dnd5e .ve-native-chat-screen > #chat.ve-native-chat :is(#chat-log, .chat-log), .ve-action-session-messages:not(.pf2e)) > :is(.chat-message, .message) :is(input, select, textarea) {
+:is(body.system-dnd5e .ve-native-chat-screen > #chat.ve-native-chat :is(#chat-log, .chat-log), .ve-action-session-messages:not(.ve-native-cards)) > :is(.chat-message, .message) :is(input, select, textarea) {
   --input-background-color: var(--ve-card-inset) !important;
   --input-text-color: var(--ve-card-text) !important;
   --input-border-color: var(--ve-card-line) !important;
 }
 
 /* D&D5e lays a pale paper texture over every card; VE paints the surface. */
-:is(body.system-dnd5e .ve-native-chat-screen > #chat.ve-native-chat :is(#chat-log, .chat-log), .ve-action-session-messages:not(.pf2e)) > :is(.chat-message, .message)::before {
+:is(body.system-dnd5e .ve-native-chat-screen > #chat.ve-native-chat :is(#chat-log, .chat-log), .ve-action-session-messages:not(.ve-native-cards)) > :is(.chat-message, .message)::before {
   display: none;
 }
 

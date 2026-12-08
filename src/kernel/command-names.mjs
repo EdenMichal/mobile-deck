@@ -19,6 +19,11 @@ export const ACTOR_COMMANDS = Object.freeze({
   EDIT_PF2E_SPELLS: "actor.edit-pf2e-spells",
   EDIT_PF2E_CRAFTING: "actor.edit-pf2e-crafting",
   EDIT_PF2E_SOCIETY: "actor.edit-pf2e-society",
+  SET_DAGGERHEART_RESOURCE: "actor.set-daggerheart-resource",
+  MOVE_DAGGERHEART_DOMAIN_CARD: "actor.move-daggerheart-domain-card",
+  SET_DAGGERHEART_ITEM_QUANTITY: "actor.set-daggerheart-item-quantity",
+  ROLL_DAGGERHEART_DAMAGE: "actor.roll-daggerheart-damage",
+  APPLY_DAGGERHEART_DAMAGE: "actor.apply-daggerheart-damage",
   ROLL_TOOL: "actor.roll-tool",
   ROLL_INITIATIVE: "actor.roll-initiative",
   ROLL_DEATH_SAVE: "actor.roll-death-save",
@@ -45,3 +50,61 @@ export const ACTOR_COMMANDS = Object.freeze({
   TRANSFER_PARTY_ITEM: "actor.transfer-party-item",
   TRANSFER_PARTY_CURRENCY: "actor.transfer-party-currency"
 });
+
+// A gated command with no tab of its own runs from any tab of the sheet.
+const ANY_TAB = "";
+
+/** Commands that edit the sheet in view. The kernel runs one only while the
+ * Characters route shows the Actor it names, and a command mapped to a tab also
+ * needs that tab showing. A command left out skips that guard, so a system's
+ * sheet-editing commands belong in its group here. */
+export const SHEET_GATED_COMMANDS = Object.freeze({
+  shared: Object.freeze({
+    [ACTOR_COMMANDS.ADD_EXPERIENCE]: ANY_TAB,
+    [ACTOR_COMMANDS.UPDATE_CURRENCY]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_ITEM_EQUIPPED]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_ITEM_ATTUNED]: ANY_TAB,
+    [ACTOR_COMMANDS.OPEN_ITEM_SHEET]: ANY_TAB,
+    [ACTOR_COMMANDS.UPDATE_BIOGRAPHY_SECTION]: "biography"
+  }),
+  dnd5e: Object.freeze({
+    [ACTOR_COMMANDS.SET_SPELL_SLOT_VALUE]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_ITEM_FAVORITE]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_SPELL_PREPARED]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_EXHAUSTION_LEVEL]: ANY_TAB,
+    [ACTOR_COMMANDS.UPDATE_IDENTITY]: "biography",
+    [ACTOR_COMMANDS.CREATE_ITEM]: ANY_TAB,
+    [ACTOR_COMMANDS.DELETE_ITEM]: ANY_TAB,
+    [ACTOR_COMMANDS.TRANSFER_PARTY_ITEM]: ANY_TAB,
+    [ACTOR_COMMANDS.TRANSFER_PARTY_CURRENCY]: ANY_TAB
+  }),
+  pf2e: Object.freeze({
+    [ACTOR_COMMANDS.EDIT_PF2E_SPELL_PREPARATION]: ANY_TAB,
+    [ACTOR_COMMANDS.EDIT_PF2E_PLAY]: ANY_TAB,
+    [ACTOR_COMMANDS.EDIT_PF2E_INVENTORY]: ANY_TAB,
+    [ACTOR_COMMANDS.EDIT_PF2E_EFFECT]: ANY_TAB,
+    [ACTOR_COMMANDS.EDIT_PF2E_PERSISTENT_DAMAGE]: ANY_TAB,
+    [ACTOR_COMMANDS.EDIT_PF2E_SPELLS]: ANY_TAB,
+    [ACTOR_COMMANDS.EDIT_PF2E_CRAFTING]: "crafting",
+    [ACTOR_COMMANDS.EDIT_PF2E_SOCIETY]: "society"
+  }),
+  // Daggerheart also runs the shared edits above and DELETE_ITEM, which are gated in their own groups.
+  daggerheart: Object.freeze({
+    [ACTOR_COMMANDS.SET_DAGGERHEART_RESOURCE]: ANY_TAB,
+    [ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD]: ANY_TAB,
+    [ACTOR_COMMANDS.SET_DAGGERHEART_ITEM_QUANTITY]: ANY_TAB
+  })
+});
+
+// Command names are unique across systems, so the kernel checks one flat table.
+const SHEET_GATED_TABS = Object.freeze(Object.assign(Object.create(null), ...Object.values(SHEET_GATED_COMMANDS)));
+
+// Whether the command only runs while the Characters route shows its Actor.
+export function isSheetGatedCommand(name) {
+  return Object.hasOwn(SHEET_GATED_TABS, name);
+}
+
+// The tab a gated command also needs showing, or "" when any tab will do.
+export function sheetGatedCommandTab(name) {
+  return isSheetGatedCommand(name) ? SHEET_GATED_TABS[name] : "";
+}

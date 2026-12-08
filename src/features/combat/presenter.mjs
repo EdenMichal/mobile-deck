@@ -2,20 +2,21 @@ import { localizedText, localizedCount, localizedNumber } from "../../ui/localiz
 import { icon, node } from "../../ui/dom.mjs";
 import { LONG_PRESS_DURATION_MS, LONG_PRESS_MOVEMENT_THRESHOLD } from "../../ui/long-press.mjs";
 import { pulseHoldHaptic } from "../../ui/haptics.mjs";
-import { currentFirstCombatants } from "./model.mjs";
+import { combatPresentation, currentFirstCombatants } from "./model.mjs";
 import { tokenPortraitFit, tokenPortraitStyle } from "../../ui/token-portrait.mjs";
 
 // Render initiative state and current-user combat actions from published records.
 export function renderCombat({ state, commands, scope }) {
   const combat = state.snapshot?.combat;
   if (!combat) return emptyCombat(localizedText(commands.localize, "VEMOBILE.Interface.Presenter.NoActiveCombat", "No active combat"), localizedText(commands.localize, "VEMOBILE.Interface.Presenter.JoinAnEncounterToSeeItsTurnOrderHere", "Join an encounter to see its turn order here."));
+  const presentation = combatPresentation(combat);
   const status = node("p", { className: "ve-combat-status", attrs: { role: "status", "aria-live": "polite" } });
   const list = node("ol", {
     className: "ve-combat-list",
     attrs: { "aria-label": localizedText(commands.localize, "VEMOBILE.Interface.Presenter.CombatTurnOrder", "Combat turn order") },
-    children: combat.combatants.map((combatant) => combatantRow(combat, combatant, commands, status, scope))
+    children: combat.combatants.map((combatant) => combatantRow(combat, combatant, commands, status, scope, presentation))
   });
-  const endTurn = combat.canEndTurn ? node("button", {
+  const endTurn = presentation.turnOrderControls && combat.canEndTurn ? node("button", {
     className: "ve-combat-end-turn ve-scene-combat-end-turn",
     attrs: { type: "button", "aria-label": localizedText(commands.localize, "VEMOBILE.Interface.Presenter.EndTurn", "End Turn"), title: localizedText(commands.localize, "VEMOBILE.Interface.Presenter.EndTurn", "End Turn") },
     on: { /* Finish the current turn once and keep a rejected native action visible in this surviving combat control. */ click: async (event) => {
@@ -40,7 +41,7 @@ export function renderCombat({ state, commands, scope }) {
 
   return node("section", { className: "ve-combat-screen", children: [
     node("header", { className: "ve-combat-heading", children: [
-      node("span", { className: "ve-combat-round", children: [node("small", { text: localizedText(commands.localize, "VEMOBILE.Interface.Presenter.Round", "Round") }), node("strong", { text: combat.round || "—" })] }),
+      presentation.showsRound ? node("span", { className: "ve-combat-round", children: [node("small", { text: localizedText(commands.localize, "VEMOBILE.Interface.Presenter.Round", "Round") }), node("strong", { text: combat.round || "—" })] }) : null,
       node("div", { className: "ve-combat-heading-copy", children: [node("h2", { text: localizedText(commands.localize, "VEMOBILE.Interface.Presenter.Combat", "Combat") }), node("p", { text: combat.started ? localizedCount(commands.localize, "VEMOBILE.Combat.Count", { one: "{count} combatant", other: "{count} combatants" }, combat.combatants.length, commands.readLocale?.() ?? "en") : localizedText(commands.localize, "VEMOBILE.Interface.Presenter.WaitingToBegin", "Waiting to begin") })] }),
       endTurn
     ].filter(Boolean) }),
@@ -53,6 +54,10 @@ export function renderCombat({ state, commands, scope }) {
 export function renderGmCombatControls({ controls, commands, scope }) {
   if (!controls?.isGM) return null;
   const combatExists = Boolean(controls.combatId);
+  const presentation = combatPresentation(controls);
+  // Before the start this pair rolls initiative, afterwards it walks the turn order; a system
+  // without one of those gets no button there rather than one that does nothing.
+  const sideControls = controls.started ? presentation.turnOrderControls : presentation.usesInitiative;
   // Capture stable IDs and selected values; command execution rechecks authority.
   const request = () => ({
     combatId: controls.combatId,
@@ -91,7 +96,7 @@ export function renderGmCombatControls({ controls, commands, scope }) {
   const noCombat = localizedText(commands.localize, "VEMOBILE.Interface.AppFrame.NoActiveCombatForProgression", "No active combat");
   const waiting = localizedText(commands.localize, "VEMOBILE.Interface.AppFrame.StartCombatBeforeProgressing", "Start combat before changing turns");
   const noTurn = localizedText(commands.localize, "VEMOBILE.Interface.AppFrame.NoAppropriateCombatTurn", "No appropriate combat turn");
-  const previous = !controls.started ? button({
+  const previous = !sideControls ? null : !controls.started ? button({
     className: "ve-gm-combat-control ve-gm-combat-roll-all",
     visible: localizedText(commands.localize, "VEMOBILE.Combat.RollAll", "Roll All"),
     accessible: localizedText(commands.localize, "VEMOBILE.Combat.RollAll", "Roll All"),
@@ -118,7 +123,7 @@ export function renderGmCombatControls({ controls, commands, scope }) {
     reason: !combatExists ? noCombat : noTurn,
     invoke: controls.started ? commands.endCombat : commands.startCombat
   });
-  const next = !controls.started ? button({
+  const next = !sideControls ? null : !controls.started ? button({
     className: "ve-gm-combat-control ve-gm-combat-roll-npcs",
     visible: localizedText(commands.localize, "VEMOBILE.Combat.RollNPCs", "Roll NPCs"),
     accessible: localizedText(commands.localize, "VEMOBILE.Combat.RollNPCs", "Roll NPCs"),
@@ -145,6 +150,7 @@ export function renderGmCombatControls({ controls, commands, scope }) {
 // Render the compact initiative rail for combatants shown in the current Scene.
 export function renderSceneCombatCarousel({ combat, commands, scope, carouselState = createCombatCarouselUiState(), getSceneViewport = () => null }) {
   const collapsed = carouselState.synchronize(combat);
+  const presentation = combatPresentation(combat);
   const status = node("span", { className: "ve-scene-combat-status", attrs: { role: "status", "aria-live": "polite" } });
   const combatants = currentFirstCombatants(combat);
   const strip = node("div", {
@@ -165,7 +171,7 @@ export function renderSceneCombatCarousel({ combat, commands, scope, carouselSta
           attrs: { style: tokenPortraitStyle(entry.portrait), "data-token-fit": tokenPortraitFit(entry.portrait) },
           children: [node("img", { attrs: { src: entry.tokenImg || entry.img, alt: "", draggable: "false" } })]
         }) : icon("fa-user"),
-        entry.initiative === null ? null : node("strong", { text: formatInitiative(entry.initiative, combat.initiativeDecimals, commands.readLocale?.() ?? "en") }),
+        !presentation.usesInitiative || entry.initiative === null ? null : node("strong", { text: formatInitiative(entry.initiative, combat.initiativeDecimals, commands.readLocale?.() ?? "en") }),
         entry.defeated ? node("i", { className: "fa-solid fa-skull ve-scene-combatant-defeated", attrs: { "aria-hidden": "true" } }) : null
       ].filter(Boolean)
     }))
@@ -179,18 +185,19 @@ export function renderSceneCombatCarousel({ combat, commands, scope, carouselSta
     className: "ve-scene-combat-round",
     attrs: {
       type: "button",
-      title: localizedText(commands.localize, "VEMOBILE.Interface.Presenter.Round2", "Round {round}", { round: (combat.round) }),
+      title: presentation.showsRound ? localizedText(commands.localize, "VEMOBILE.Interface.Presenter.Round2", "Round {round}", { round: (combat.round) }) : undefined,
       "aria-label": collapsed ? localizedText(commands.localize, "VEMOBILE.Interface.Presenter.ExpandCombatCarousel", "Expand Combat Carousel") : localizedText(commands.localize, "VEMOBILE.Interface.Presenter.CollapseCombatCarousel", "Collapse Combat Carousel"),
       "aria-pressed": String(!collapsed),
       "data-ve-scene-control": true
     },
+    // The round button is also the collapse control, so it stays when the round is not shown.
     children: [
-      node("span", { className: "ve-scene-combat-round-label", text: localizedText(commands.localize, "VEMOBILE.Interface.Presenter.Round", "Round") }),
-      node("strong", { className: "ve-scene-combat-round-value", text: combat.round }),
+      presentation.showsRound ? node("span", { className: "ve-scene-combat-round-label", text: localizedText(commands.localize, "VEMOBILE.Interface.Presenter.Round", "Round") }) : null,
+      presentation.showsRound ? node("strong", { className: "ve-scene-combat-round-value", text: combat.round }) : null,
       node("i", { className: `fa-solid ${collapsed ? "fa-chevron-right" : "fa-chevron-left"} ve-scene-combat-round-chevron`, attrs: { "aria-hidden": "true" } })
     ]
   }, scope);
-  const endTurn = node("button", {
+  const endTurn = !presentation.turnOrderControls ? null : node("button", {
     className: "ve-scene-combat-end-turn",
     attrs: {
       type: "button",
@@ -219,7 +226,7 @@ export function renderSceneCombatCarousel({ combat, commands, scope, carouselSta
   }, scope);
   const carousel = node("aside", {
     className: "ve-scene-combat-carousel",
-    attrs: { "aria-label": localizedText(commands.localize, "VEMOBILE.Interface.Presenter.RoundCombatTurnOrder", "Round {round} combat turn order", { round: (combat.round) }), "data-ve-scene-control": true },
+    attrs: { "aria-label": presentation.showsRound ? localizedText(commands.localize, "VEMOBILE.Interface.Presenter.RoundCombatTurnOrder", "Round {round} combat turn order", { round: (combat.round) }) : localizedText(commands.localize, "VEMOBILE.Interface.Presenter.CombatTurnOrder", "Combat turn order"), "data-ve-scene-control": true },
     children: [
       round,
       viewport,
@@ -236,7 +243,7 @@ export function renderSceneCombatCarousel({ combat, commands, scope, carouselSta
     const chevron = round.querySelector(".ve-scene-combat-round-chevron");
     chevron?.classList.toggle("fa-chevron-left", !value);
     chevron?.classList.toggle("fa-chevron-right", value);
-    endTurn.hidden = value;
+    if (endTurn) endTurn.hidden = value;
     for (const combatant of strip.children) combatant.hidden = value && !combatant.classList.contains("is-current");
     if (!value) drag.reset();
   };
@@ -423,7 +430,7 @@ function clampCarouselRailOffset(offset, viewport, rail) {
 }
 
 // Render one combatant's initiative, health, and currently permitted controls.
-function combatantRow(combat, combatant, commands, status, scope) {
+function combatantRow(combat, combatant, commands, status, scope, presentation = combatPresentation(combat)) {
   // Prevent duplicate row actions and report failures while this row is mounted.
   const run = async (button, action) => {
     button.disabled = true;
@@ -440,7 +447,7 @@ function combatantRow(combat, combatant, commands, status, scope) {
     }
   };
   const controls = [];
-  if (combatant.canRollInitiative) controls.push(node("button", {
+  if (presentation.usesInitiative && combatant.canRollInitiative) controls.push(node("button", {
     className: "ve-combat-roll-initiative",
     attrs: { type: "button", "aria-label": localizedText(commands.localize, "VEMOBILE.Interface.Presenter.RollInitiativeFor", "Roll initiative for {name}", { name: (combatant.name) }), title: localizedText(commands.localize, "VEMOBILE.Interface.Presenter.RollInitiative", "Roll initiative") },
     on: { click: (event) => run(event.currentTarget, () => commands.rollCombatInitiative(combat.id, combatant.id)) },
@@ -466,7 +473,7 @@ function combatantRow(combat, combatant, commands, status, scope) {
         children: [node("img", { attrs: { src: combatant.tokenImg || combatant.img, alt: "" } })]
       }) : icon("fa-user")] }),
       node("div", { className: "ve-combat-name", children: [node("strong", { text: combatant.name }), combatant.defeated ? node("small", { text: localizedText(commands.localize, "VEMOBILE.Interface.Presenter.Defeated", "Defeated") }) : null].filter(Boolean) }),
-      combatant.initiative === null ? node("span", { className: "ve-combat-initiative is-empty", text: "—" }) : node("span", { className: "ve-combat-initiative", text: formatInitiative(combatant.initiative, combat.initiativeDecimals, commands.readLocale?.() ?? "en") }),
+      !presentation.usesInitiative ? null : combatant.initiative === null ? node("span", { className: "ve-combat-initiative is-empty", text: "—" }) : node("span", { className: "ve-combat-initiative", text: formatInitiative(combatant.initiative, combat.initiativeDecimals, commands.readLocale?.() ?? "en") }),
       controls.length ? node("div", { className: "ve-combat-row-controls", children: controls }) : null
     ].filter(Boolean)
   });

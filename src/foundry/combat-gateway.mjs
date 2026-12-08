@@ -1,5 +1,6 @@
 import { selectSystemIntegration } from "./system-integration.mjs";
 import { resolveActiveCombat } from "./active-combat.mjs";
+import { withTokenLayerStandIn } from "./token-layer-stand-in.mjs";
 import { localizeFoundry } from "./localization.mjs";
 import { cameraTargetForToken, tokenCenter, tokenPortraitRecord, toggleTokenTarget } from "./token-movement-gateway.mjs";
 import { MODULE_ID } from "./preferences.mjs";
@@ -26,6 +27,7 @@ export function createFoundryCombatGateway({
   trace = () => {},
   systemIntegration = selectSystemIntegration(getGame()?.system?.id ?? "dnd5e")
 } = {}) {
+  const combatAdapter = resolveCombatAdapter(systemIntegration.combat);
   let progressionActionBusy = false;
   let observedCombat = null;
   let combatInstanceRevision = 0;
@@ -61,11 +63,11 @@ export function createFoundryCombatGateway({
     const sceneId = combatSceneId(combat);
     const currentSceneId = String(getCanvas()?.scene?.id ?? game?.scenes?.current?.id ?? "");
     const turns = Array.from(combat.turns ?? []);
-    const currentId = String(combat.combatant?.id ?? turns[Number(combat.turn)]?.id ?? "");
+    const currentId = combatAdapter.currentCombatantId(combat);
     const order = { started: Boolean(combat.started), round: combat.round, turn: combat.turn, turnIds: turns.map((combatant) => String(combatant?.id ?? "")) };
     const combatants = turns
       .filter((combatant) => combatant?.visible !== false)
-      .map((combatant) => combatantRecord(combatant, currentId, game, currentSceneId, sceneId, order));
+      .map((combatant) => combatantRecord(combatant, currentId, game, currentSceneId, sceneId, order, combatAdapter));
     const currentScene = sceneId
       ? sceneId === currentSceneId
       : combatants.some((combatant) => combatant.sceneId === currentSceneId);
@@ -76,11 +78,12 @@ export function createFoundryCombatGateway({
       currentScene: Boolean(currentSceneId && currentScene),
       started: Boolean(combat.started),
       round: Math.max(0, Number(combat.round) || 0),
-      turn: Number.isInteger(Number(combat.turn)) ? Number(combat.turn) : null,
+      turn: combatAdapter.turn(combat),
       currentCombatantId: currentId,
       initiativeDecimals: systemIntegration.initiativeDecimals(game),
-      canEndTurn: canAdvanceCombatTurn(combat, game?.user),
-      combatants: Object.freeze(combatants)
+      canEndTurn: combatAdapter.turnOrder && canAdvanceCombatTurn(combat, game?.user),
+      combatants: Object.freeze(combatants),
+      ...combatAdapter.presentation
     });
   };
 
@@ -98,7 +101,7 @@ export function createFoundryCombatGateway({
       && combat.turn < turnCount
       && combat.combatant);
     const combatantCount = Number(combat?.combatants?.size ?? combat?.combatants?.length ?? 0);
-    const pending = Array.from(combat?.combatants ?? []).filter(canRollInitiative);
+    const pending = combatAdapter.usesInitiative ? Array.from(combat?.combatants ?? []).filter(canRollInitiative) : [];
     const canPrepare = Boolean(combat && !combat.started && canGmMutateCombat(combat, game?.user, "update", { round: 0 }));
     return Object.freeze({
       isGM: Boolean(game?.user?.isGM),
@@ -108,13 +111,14 @@ export function createFoundryCombatGateway({
       started: Boolean(combat?.started),
       round: combat ? Math.max(0, Number(combat.round) || 0) : null,
       turn: combat && Number.isInteger(combat.turn) ? combat.turn : null,
-      currentCombatantId: String(combat?.combatant?.id ?? combat?.turns?.[Number(combat?.turn)]?.id ?? ""),
+      currentCombatantId: combatAdapter.currentCombatantId(combat),
       canStart: Boolean(combat && !combat.started && combatantCount > 0 && canGmMutateCombat(combat, game?.user, "update", { round: 0 }) && typeof combat.startCombat === "function"),
       canRollAll: Boolean(canPrepare && pending.length && typeof combat.rollAll === "function"),
       canRollNPCs: Boolean(canPrepare && pending.some(combatant => combatant.isNPC) && typeof combat.rollNPC === "function"),
       canEnd: Boolean(combat?.started && canGmMutateCombat(combat, game?.user, "delete") && typeof combat.endCombat === "function" && typeof getEndCombatDialog()?.confirm === "function"),
-      canPrevious: Boolean(hasTurn && canGmMutateCombat(combat, game?.user, "update", { round: 0, turn: 0 }) && typeof combat?.previousTurn === "function"),
-      canNext: Boolean(hasTurn && canGmMutateCombat(combat, game?.user, "update", { round: 0, turn: 0 }) && typeof combat?.nextTurn === "function")
+      canPrevious: Boolean(combatAdapter.turnOrder && hasTurn && canGmMutateCombat(combat, game?.user, "update", { round: 0, turn: 0 }) && typeof combat?.previousTurn === "function"),
+      canNext: Boolean(combatAdapter.turnOrder && hasTurn && canGmMutateCombat(combat, game?.user, "update", { round: 0, turn: 0 }) && typeof combat?.nextTurn === "function"),
+      ...combatAdapter.presentation
     });
   };
 
@@ -125,7 +129,7 @@ export function createFoundryCombatGateway({
     progressionActionBusy = true;
     try {
       const { game, combat } = resolveGmCombat(expected, getGame, getConnectionGeneration, isMobileActive, getLifecycleToken, observeCombat);
-      const initialState = combatTurnState(combat);
+      const initialState = combatTurnState(combat, combatAdapter);
       assertExpectedCombatState(combat, expected, initialState, observeCombat);
       await action(combat, game, initialState);
       return Object.freeze({ ok: true, combatId: String(combat.id ?? "") });
@@ -152,6 +156,7 @@ export function createFoundryCombatGateway({
       if (!combat || String(combat.id ?? "") !== String(expected.combatId ?? "")) {
         throw new CombatError("STALE_COMBAT", localizeFoundry("VEMOBILE.Interface.CombatGateway.TheActiveCombatHasChanged", "The active combat has changed."));
       }
+      if (!combatAdapter.turnOrder) throw unavailableCombatAction();
       if (!canAdvanceCombatTurn(combat, game.user)) {
         throw new CombatError("FORBIDDEN", localizeFoundry("VEMOBILE.Interface.CombatGateway.YouCanNoLongerEndThisCombatTurn", "You can no longer end this combat turn."));
       }
@@ -160,7 +165,8 @@ export function createFoundryCombatGateway({
       }
       progressionActionBusy = true;
       try {
-        await combat.nextTurn();
+        // A module that wraps nextTurn may read the token layer, which a map-off client lacks.
+        await withTokenLayerStandIn(getCanvas(), () => combat.nextTurn());
         assertSession(game, expected, getConnectionGeneration);
         return Object.freeze({ ok: true, combatId: String(combat.id ?? "") });
       } catch (error) {
@@ -183,6 +189,7 @@ export function createFoundryCombatGateway({
     // Ask Foundry to roll initiative for all eligible combatants in the current combat.
     rollAllInitiative(expected = {}) {
       return runGmAction(async (combat, game) => {
+        if (!combatAdapter.usesInitiative) throw unavailableCombatAction();
         if (combat.started || !canGmMutateCombat(combat, game.user, "update", { round: 0 })) throw staleCombatAction();
         if (rollingInitiative.size) throw new CombatError("COMMAND_BUSY", localizeFoundry("VEMOBILE.Interface.CombatGateway.InitiativeIsAlreadyBeingRolledForThisCombatant", "Initiative is already being rolled for this combatant."));
         if (typeof combat.rollAll !== "function") throw unavailableCombatAction();
@@ -193,6 +200,7 @@ export function createFoundryCombatGateway({
     // Roll initiative for NPC combatants that still need it in the current combat.
     rollNPCInitiative(expected = {}) {
       return runGmAction(async (combat, game) => {
+        if (!combatAdapter.usesInitiative) throw unavailableCombatAction();
         if (combat.started || !canGmMutateCombat(combat, game.user, "update", { round: 0 })) throw staleCombatAction();
         if (rollingInitiative.size) throw new CombatError("COMMAND_BUSY", localizeFoundry("VEMOBILE.Interface.CombatGateway.InitiativeIsAlreadyBeingRolledForThisCombatant", "Initiative is already being rolled for this combatant."));
         if (typeof combat.rollNPC !== "function") throw unavailableCombatAction();
@@ -207,7 +215,7 @@ export function createFoundryCombatGateway({
       try {
         let confirmedDeletion = false;
         const combat = resolveGmCombat(expected, getGame, getConnectionGeneration, isMobileActive, getLifecycleToken, observeCombat).combat;
-        assertExpectedCombatState(combat, expected, combatTurnState(combat), observeCombat);
+        assertExpectedCombatState(combat, expected, combatTurnState(combat, combatAdapter), observeCombat);
         if (!combat.started || !canGmMutateCombat(combat, getGame()?.user, "delete")) throw staleCombatAction();
         const DialogV2 = getEndCombatDialog();
         if (typeof DialogV2?.confirm !== "function") throw unavailableCombatAction();
@@ -216,7 +224,7 @@ export function createFoundryCombatGateway({
           content: `<p>${getGame()?.i18n?.localize?.("COMBAT.EndConfirmation") ?? ""}</p>`,
           yes: { /* Re-resolve authority when the confirmation dialog later invokes this action. */ callback: async () => {
             const current = resolveGmCombat(expected, getGame, getConnectionGeneration, isMobileActive, getLifecycleToken, observeCombat).combat;
-            assertExpectedCombatState(current, expected, combatTurnState(current), observeCombat);
+            assertExpectedCombatState(current, expected, combatTurnState(current, combatAdapter), observeCombat);
             if (!current.started || !canGmMutateCombat(current, getGame()?.user, "delete") || typeof current.delete !== "function") throw staleCombatAction();
             await current.delete();
             confirmedDeletion = true;
@@ -235,18 +243,20 @@ export function createFoundryCombatGateway({
     // Move the current combat to its previous turn through the shared GM action guard.
     previousTurn(expected = {}) {
       return runGmAction(async (combat) => {
+        if (!combatAdapter.turnOrder) throw unavailableCombatAction();
         if (!combat.started || !hasAppropriateTurn(combat) || !canGmMutateCombat(combat, getGame()?.user, "update", { round: 0, turn: 0 })) throw unavailableTurnAction();
         if (typeof combat.previousTurn !== "function") throw unavailableCombatAction();
-        await combat.previousTurn();
+        await withTokenLayerStandIn(getCanvas(), () => combat.previousTurn());
       }, expected);
     },
 
     // Move the current combat to its next turn through the shared GM action guard.
     nextTurn(expected = {}) {
       return runGmAction(async (combat) => {
+        if (!combatAdapter.turnOrder) throw unavailableCombatAction();
         if (!combat.started || !hasAppropriateTurn(combat) || !canGmMutateCombat(combat, getGame()?.user, "update", { round: 0, turn: 0 })) throw unavailableTurnAction();
         if (typeof combat.nextTurn !== "function") throw unavailableCombatAction();
-        await combat.nextTurn();
+        await withTokenLayerStandIn(getCanvas(), () => combat.nextTurn());
       }, expected);
     },
 
@@ -265,6 +275,7 @@ export function createFoundryCombatGateway({
       if (!combatant || combatant.visible === false) {
         throw new CombatError("TARGET_MISSING", localizeFoundry("VEMOBILE.Interface.CombatGateway.TheCombatantIsNoLongerVisible", "The combatant is no longer visible."));
       }
+      if (!combatAdapter.usesInitiative) throw unavailableCombatAction();
       if (!canRollInitiative(combatant)) {
         throw new CombatError("FORBIDDEN", localizeFoundry("VEMOBILE.Interface.CombatGateway.YouCanNoLongerRollInitiativeForThisCombatant", "You can no longer roll initiative for this combatant."));
       }
@@ -388,12 +399,14 @@ async function pingCombatantToken(canvas, token, user) {
 }
 
 // Project a live Combatant into the serializable combat row, including current ownership and action availability.
-function combatantRecord(combatant, currentId, game, currentSceneId, linkedSceneId, order = null) {
+function combatantRecord(combatant, currentId, game, currentSceneId, linkedSceneId, order = null, combatAdapter = NATIVE_COMBAT) {
   const token = combatant.token;
   const sceneId = combatantSceneId(combatant, linkedSceneId);
   const onCurrentScene = Boolean(sceneId && sceneId === currentSceneId);
   const owned = combatantOwned(combatant, game?.user);
   return Object.freeze({
+    // The system's own fields go first so the shared ones below always win.
+    ...combatAdapter.combatantFields?.(combatant, game?.user),
     id: String(combatant.id ?? ""),
     sceneId,
     actorId: String(combatant.actorId ?? combatant.actor?.id ?? ""),
@@ -404,13 +417,13 @@ function combatantRecord(combatant, currentId, game, currentSceneId, linkedScene
     ...(token?._source?.texture?.src ?? token?.texture?.src ? {
       tokenImg: String(token._source?.texture?.src ?? token.texture.src)
     } : {}),
-    initiative: combatant.initiative !== null && combatant.initiative !== undefined && Number.isFinite(Number(combatant.initiative))
+    initiative: combatAdapter.usesInitiative && combatant.initiative !== null && combatant.initiative !== undefined && Number.isFinite(Number(combatant.initiative))
       ? Number(combatant.initiative)
       : null,
     current: String(combatant.id ?? "") === currentId,
     defeated: Boolean(combatant.isDefeated ?? combatant.defeated),
     owned,
-    canRollInitiative: canRollInitiative(combatant),
+    canRollInitiative: combatAdapter.usesInitiative && canRollInitiative(combatant),
     canFocus: Boolean(onCurrentScene && token && !token.hidden && token.object?.visible !== false),
     canTarget: Boolean(onCurrentScene && token && !token.hidden && token.object?.visible !== false),
     // What this owned combatant has spent this turn, for the Actions tab's turn tracker.
@@ -432,13 +445,59 @@ function canRollInitiative(combatant) {
   return Boolean(combatant?.isOwner && combatant.initiative === null);
 }
 
+// Normalize a system's optional `combat` adapter. A system without initiative
+// or a turn order (a spotlight) says so here; the flags it changes are published
+// on the combat records, and the ones it leaves alone stay unsaid.
+function resolveCombatAdapter(adapter = null) {
+  const usesInitiative = adapter?.usesInitiative !== false;
+  const turnOrder = adapter?.turnControls !== "spotlight";
+  const showsRound = adapter?.showsRound !== false;
+  const currentCombatantId = typeof adapter?.currentCombatantId === "function"
+    ? (combat) => String((combat ? adapter.currentCombatantId(combat) : "") ?? "")
+    : adapter ? strictCurrentCombatantId : nativeCurrentCombatantId;
+  return Object.freeze({
+    usesInitiative,
+    turnOrder,
+    currentCombatantId,
+    turn: adapter ? strictTurn : nativeTurn,
+    combatantFields: typeof adapter?.combatantFields === "function" ? adapter.combatantFields : null,
+    presentation: Object.freeze({
+      ...(usesInitiative ? {} : { usesInitiative: false }),
+      ...(turnOrder ? {} : { turnControls: "spotlight" }),
+      ...(showsRound ? {} : { showsRound: false })
+    })
+  });
+}
+
+// Systems without an adapter keep the reading they have always had: a null turn
+// (a combat that has not started) points at the first combatant.
+function nativeCurrentCombatantId(combat) {
+  return String(combat?.combatant?.id ?? Array.from(combat?.turns ?? [])[Number(combat?.turn)]?.id ?? "");
+}
+
+function nativeTurn(combat) {
+  return Number.isInteger(Number(combat?.turn)) ? Number(combat.turn) : null;
+}
+
+// With an adapter a null turn means nobody is current, because Number(null) is 0
+// and would otherwise hand the first combatant a turn nobody gave it.
+function strictCurrentCombatantId(combat) {
+  const fallback = Number.isInteger(combat?.turn) ? Array.from(combat.turns ?? [])[combat.turn] : null;
+  return String(combat?.combatant?.id ?? fallback?.id ?? "");
+}
+
+function strictTurn(combat) {
+  return Number.isInteger(combat?.turn) ? combat.turn : null;
+}
+
+const NATIVE_COMBAT = resolveCombatAdapter();
+
 // Derive the current turn and eligible combatants from the live Combat document.
-function combatTurnState(combat) {
-  const turns = Array.from(combat?.turns ?? []);
+function combatTurnState(combat, combatAdapter = NATIVE_COMBAT) {
   return Object.freeze({
     round: Math.max(0, Number(combat?.round) || 0),
     turn: Number.isInteger(combat?.turn) ? combat.turn : null,
-    currentCombatantId: String(combat?.combatant?.id ?? turns[Number(combat?.turn)]?.id ?? "")
+    currentCombatantId: combatAdapter.currentCombatantId(combat)
   });
 }
 

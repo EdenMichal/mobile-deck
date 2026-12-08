@@ -1,0 +1,46 @@
+/* Daggerheart tablet sheet styles. Loaded last, after daggerheart.css and ve-tablet-sheet.css.
+   Same layer and !important as daggerheart.css, with one more attribute to win.
+
+   Wide sheet: the generic two-column shell from ve-tablet-sheet.css with
+     aside.ve-sheet-stats-rail
+       .ve-dh-character-selector      identity, Hit Points, Stress and the four vitals (the header)
+       .ve-sheet-stats-rail-body
+         .ve-dh-resources-card        Hit Points, Stress, Hope and Armor trackers
+         .ve-dh-defenses-card         Evasion, Proficiency and the damage thresholds
+     div.ve-sheet-wide-main           tab bar over the content scroller; Overview opens with the six traits */
+
+@layer ve-mobile-style-authority {
+  /* A tablet pane that is not the wide sheet (portrait, Split, Side by side) has room for
+     two trackers side by side and all six traits in one row. */
+  .ve-mobile-app[data-ve-style-authority][data-form-factor="tablet"] .ve-character-screen.ve-daggerheart-character-screen:not([data-sheet-layout="wide"]) {
+    @container (min-width: 620px) {
+      & .ve-dh-resources { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 22px !important; }
+      & .ve-dh-resource:nth-child(2) { border-top: 0 !important; }
+      & .ve-dh-traits { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+      & .ve-dh-weapons { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    }
+  }
+
+  .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-character-screen.ve-daggerheart-character-screen[data-sheet-layout="wide"] {
+    /* The column is 340 to 380px wide: trackers stack. */
+    & .ve-sheet-stats-rail .ve-dh-resources { grid-template-columns: minmax(0, 1fr) !important; }
+    /* The main pane has room for all six traits in one row. */
+    & .ve-sheet-wide-main .ve-dh-traits { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+
+    /* Four vitals share the column, and "Thresholds" would touch the sides of its cell. */
+    & .ve-sheet-stats-rail .ve-dh-vital > small { font-size: 9px !important; letter-spacing: 0 !important; }
+
+    /* Long names stop at two lines, as in the other sheets' columns; the heading's title holds the full name. */
+    & .ve-sheet-stats-rail .ve-sheet-identity-copy h2 {
+      display: -webkit-box !important;
+      -webkit-box-orient: vertical !important;
+      -webkit-line-clamp: 2 !important;
+      overflow: hidden !important;
+      overflow-wrap: break-word !important;
+    }
+
+    /* The main column is wide enough for weapon cards side by side. */
+    & .ve-sheet-wide-main .ve-dh-weapons { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important; }
+    & .ve-sheet-wide-main > .ve-character-content-scroller { padding-bottom: 16px !important; }
+  }
+}

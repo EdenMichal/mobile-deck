@@ -40,6 +40,27 @@ export function rollBreakdown(roll) {
   return breakdown.slice(0, MAX_STEPS);
 }
 
+/** Bound what a system says about a roll (its messages.describeRoll hook) to the
+ * plain fields the result overlay shows: an outcome line, a tone for styling and
+ * a label per die, in the order the dice appear. Null when there is nothing to show. */
+export function rollDescription(value) {
+  if (!value || typeof value !== "object") return null;
+  const outcome = String(value.outcome ?? "").trim().slice(0, 60);
+  // The tone becomes an attribute value that CSS matches, so it stays one lowercase token.
+  const tone = /^[a-z][a-z0-9-]{0,23}$/u.test(String(value.tone ?? "")) ? String(value.tone) : "";
+  // An empty label leaves that die with its own, so labels keep their place in the list.
+  const dieLabels = Array.isArray(value.dieLabels)
+    ? value.dieLabels.slice(0, MAX_STEPS).map(label => String(label ?? "").trim().slice(0, 24))
+    : [];
+  const labelled = dieLabels.some(Boolean);
+  if (!outcome && !tone && !labelled) return null;
+  return Object.freeze({
+    ...(outcome ? { outcome } : {}),
+    ...(tone ? { tone } : {}),
+    ...(labelled ? { dieLabels: Object.freeze(dieLabels) } : {})
+  });
+}
+
 // "+", "-", "*" or "/" for an operator term, otherwise "".
 function operatorOf(term) {
   if (typeof term?.operator === "string" && term.operator.trim()) return term.operator.trim();

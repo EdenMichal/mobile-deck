@@ -4,12 +4,13 @@
 ![Foundry VTT 13 and 14](https://img.shields.io/badge/Foundry_VTT-13_%26_14-orange)
 ![D&D5e](https://img.shields.io/badge/System-D%26D5e-red)
 ![Pathfinder Second Edition](https://img.shields.io/badge/System-PF2e-5c6840)
+![Daggerheart beta](https://img.shields.io/badge/System-Daggerheart_beta-7b3fa0)
 ![Phone and Tablet](https://img.shields.io/badge/Phone_%26_Tablet-supported-blue)
 [![MIT License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 **Play your Foundry game from a phone or tablet.**
 
-Mobile Deck gives **D&D5e** and **Pathfinder Second Edition** a phone and tablet interface. Open your usual Foundry world in a browser and sign in. You can roll, cast spells, manage gear, read journals, follow chat and move tokens. Rolls and actions still go through your game system.
+Mobile Deck gives **D&D5e**, **Pathfinder Second Edition** and **Daggerheart** (beta) a phone and tablet interface. Open your usual Foundry world in a browser and sign in. You can roll, cast spells, manage gear, read journals, follow chat and move tokens. Rolls and actions still go through your game system.
 
 Mobile Deck is a fork of [VE Mobile](https://github.com/Silvestrae/ve-mobile) by Silvestrae. The phone and tablet interface is Silvestrae's work. This fork adds:
 
@@ -36,6 +37,7 @@ Mobile Deck is a separate module with its own ID, `mobile-deck`. It doesn't read
 - [Phone and tablet layouts](#phone-and-tablet-layouts)
 - [Dungeons & Dragons Fifth Edition](#dungeons--dragons-fifth-edition)
 - [Pathfinder Second Edition](#pathfinder-second-edition)
+- [Daggerheart](#daggerheart)
 - [Controls and shortcuts](#controls-and-shortcuts)
 - [Scene and token movement](#scene-and-token-movement)
 - [Chat, journals, and combat](#chat-journals-and-combat)
@@ -52,8 +54,9 @@ Mobile Deck is a separate module with its own ID, `mobile-deck`. It doesn't read
 | --- | --- |
 | **D&D5e** | Foundry 13 and D&D5e 5.3.2 |
 | **PF2e** | Foundry 14 and PF2e 8.6.1 |
+| **Daggerheart** (beta) | Foundry 14 and Daggerheart (Foundryborne) 2.2.1 |
 
-**PF2e needs Foundry v14 or later.** Mobile Deck doesn't support other game systems yet.
+**PF2e and Daggerheart need Foundry v14 or later.** Mobile Deck doesn't support other game systems yet.
 
 ## Devices and support
 
@@ -114,6 +117,24 @@ Use **Native configuration & edit** when you need the standard Foundry sheet.
 - Use the Crafting tab for formulas, crafting checks and supported alchemy. The Pathfinder Society tab covers character details, factions, reputation and boons.
 
 The actor chooser lists player characters. Mobile Deck doesn't cover PF2e character creation, advancement, Society reporting, or full staff preparation and charges yet. Some specialist class features and third-party mechanics may not work.
+
+## Daggerheart
+
+**Daggerheart is in beta, for existing player characters on the Foundryborne system and Foundry v14+.** This first release covers the character sheet and rolling. If a roll or a cost looks wrong, say what you expected on the standard Daggerheart sheet. [Report a Daggerheart issue](https://github.com/EdenMichal/mobile-deck/issues).
+
+### What you can do
+
+- Tap a trait on the Overview tab to roll it. Choose advantage or disadvantage, add experiences for a Hope each, or make it a reaction roll. The result shows the Hope and Fear dice and says whether you rolled with Hope, with Fear or a Critical.
+- Tap the pips to mark Hit Points, Stress and armor slots, and to gain or spend Hope.
+- Attack with a weapon or use an action from a domain card, feature or item. Mobile Deck asks who you're aiming at and lists the combat, the scene's tokens and your party, so it works with the map off. The system's roll card opens with a **Roll damage** button.
+- Move domain cards between your loadout and vault. Recalling a card asks for its Stress cost, and the loadout stops at its limit.
+- Equip weapons and armor, change quantities, edit gold and delete items. Edit the Biography tab's text.
+
+Damage follows your world's rules for who applies it. By default that's the GM, and the card says so.
+
+### Not in the beta yet
+
+The Combat tab doesn't show the spotlight yet. Rests, downtime and death moves still need the standard sheet, and so do character creation and levelling up. Party inventory, beastform and companions aren't covered. The Fear tracker and countdowns don't show on the phone.
 
 ## Controls and shortcuts
 

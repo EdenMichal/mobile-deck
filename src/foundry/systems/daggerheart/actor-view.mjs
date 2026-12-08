@@ -6,6 +6,7 @@ import {
   resourceState, text
 } from "./system-data.mjs";
 import { actionBlock, actionFacts, actionId, actionUnavailable } from "./action-facts.mjs";
+import { conditionChoices } from "./conditions.mjs";
 
 /**
  * The Daggerheart part of a selected character's record (`record.daggerheart`).
@@ -38,6 +39,8 @@ import { actionBlock, actionFacts, actionId, actionUnavailable } from "./action-
  * @property {DaggerheartFeatureGroup[]} features     Always five groups in this order: class, subclass, ancestry, community, other.
  * @property {{ consumables: DaggerheartStack[], loot: DaggerheartStack[] }} inventory
  * @property {DaggerheartCondition[]} conditions      Status ids the actor has now (`actor.statuses`).
+ * @property {import("./conditions.mjs").DaggerheartConditionChoice[]} conditionChoices
+ *   Vulnerable, Hidden and Restrained, always in that order, with whether each is on and what locks it.
  * @property {DaggerheartEffect[]} effects            Every effect that applies to the actor, its Items' included.
  * @property {number} scars                Each scar lowers the Hope maximum by one.
  * @property {{ state: "" | "deathMove" | "unconscious" | "dead" | "defeated", allHitPointsMarked: boolean }} death
@@ -333,6 +336,7 @@ function daggerheartRecord(actor, items) {
       loot: items.filter(item => item.type === "loot").map(stackRecord(actor)).sort(byName)
     },
     conditions: statuses.map(id => ({ id, label: label(`DAGGERHEART.CONFIG.Condition.${id}.name`, humanize(id)) })),
+    conditionChoices: conditionChoices(actor),
     effects: effectRecords(actor),
     scars: Math.max(0, Math.trunc(number(system.scars))),
     death: {

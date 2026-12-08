@@ -11,6 +11,7 @@ import { ACTOR_COMMANDS } from "../../../kernel/command-names.mjs";
 import { canOwn } from "../../command-support.mjs";
 import { actionFacts, resolveAction } from "./action-facts.mjs";
 import { updateBiography } from "./character-edits.mjs";
+import { setCondition } from "./conditions.mjs";
 import { applyDamage, rollDamage } from "./damage-follow-up.mjs";
 import { canDeleteItem, deleteItem, moveDomainCard, openItemSheet, setItemEquipped, setItemQuantity, updateGold } from "./inventory-controls.mjs";
 import { useItemAction } from "./item-actions.mjs";
@@ -27,6 +28,7 @@ const handlers = Object.freeze({
   [ACTOR_COMMANDS.ROLL_DAGGERHEART_DAMAGE]: rollDamage,
   [ACTOR_COMMANDS.APPLY_DAGGERHEART_DAMAGE]: applyDamage,
   [ACTOR_COMMANDS.SET_DAGGERHEART_RESOURCE]: setResource,
+  [ACTOR_COMMANDS.SET_DAGGERHEART_CONDITION]: setCondition,
   [ACTOR_COMMANDS.SET_ITEM_EQUIPPED]: setItemEquipped,
   [ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD]: moveDomainCard,
   [ACTOR_COMMANDS.SET_DAGGERHEART_ITEM_QUANTITY]: setItemQuantity,
@@ -69,6 +71,8 @@ function capabilitiesForActor(actor, user) {
     // Experiences are read-only in this phase.
     editExperiences: false,
     nativeEditor: character,
+    // Vulnerable, Hidden and Restrained. Other statuses are shown, not set.
+    toggleCondition: character && typeof actor.toggleStatusEffect === "function",
     rest: false
   });
 }
@@ -87,6 +91,7 @@ export const daggerheartActorActions = Object.freeze({
     if (name === ACTOR_COMMANDS.USE_ITEM) return `${sourceUuid}:${name}:${payload.itemId ?? ""}:${payload.actionId ?? ""}`;
     if (DAMAGE_COMMANDS.includes(name)) return `${sourceUuid}:${name}:${payload.messageId ?? ""}`;
     if (name === ACTOR_COMMANDS.SET_DAGGERHEART_RESOURCE) return `${sourceUuid}:${name}:${payload.resource ?? ""}`;
+    if (name === ACTOR_COMMANDS.SET_DAGGERHEART_CONDITION) return `${sourceUuid}:${name}:${payload.condition ?? ""}`;
     if (name === ACTOR_COMMANDS.UPDATE_BIOGRAPHY_SECTION) return `${sourceUuid}:${name}:${payload.section ?? ""}`;
     if (ITEM_COMMANDS.includes(name)) return `${sourceUuid}:${name}:${payload.itemId ?? ""}`;
     return `${sourceUuid}:${name}`;
@@ -117,6 +122,8 @@ export const daggerheartActorActions = Object.freeze({
     switch (name) {
       case ACTOR_COMMANDS.SET_DAGGERHEART_RESOURCE:
         return { resource: output.resource, value: output.value, max: output.max, previous: output.previous };
+      case ACTOR_COMMANDS.SET_DAGGERHEART_CONDITION:
+        return { condition: output.condition, active: output.active, changed: output.changed };
       case ACTOR_COMMANDS.SET_ITEM_EQUIPPED:
         return { itemId: output.itemId, equipped: output.equipped, unequipped: output.unequipped };
       case ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD:

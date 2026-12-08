@@ -3178,7 +3178,16 @@
           "quantity": "None left"
         },
         "UsesLeft": "{count} left",
-        "RecallStressFull": "Not enough Stress to recall. Move it without cost at a rest."
+        "RecallStressFull": "Not enough Stress to recall. Move it without cost at a rest.",
+        "Conditions": {
+          "FromStress": "From max Stress",
+          "LockedBy": "From {source}",
+          "SetElsewhere": "Set elsewhere",
+          "Leftover": "Left over, tap to clear",
+          "Locked": "{condition}, locked: {reason}",
+          "Failed": "Could not change {condition}.",
+          "About": "About {condition}"
+        }
       },
       "HoldsSpotlight": "This character already has the spotlight.",
       "NoSpotlight": "Nobody has the spotlight.",
@@ -3242,7 +3251,9 @@
       },
       "ChatNeedsScene": "This needs the scene.",
       "ChatRollFromSheet": "Roll this from your sheet.",
-      "ChatRollFailed": "That roll could not be made."
+      "ChatRollFailed": "That roll could not be made.",
+      "ConditionLocked": "{condition} comes from {source} and cannot be cleared here.",
+      "ConditionSetElsewhere": "{condition} was set outside this sheet and cannot be cleared here."
     },
     "ItemCreate": {
       "Button": "Create item",

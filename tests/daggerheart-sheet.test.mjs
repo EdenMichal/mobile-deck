@@ -103,7 +103,10 @@ test("the overview shows trackers, defenses, traits, experiences and conditions"
   assert.equal(band.getAttribute("aria-label"), "Damage thresholds: Minor 1–7, Major 8–14, Severe 15+");
   assert.deepEqual(texts(panel, ".ve-dh-trait strong"), ["+2", "-1", "+1", "+1", "+0", "+0"]);
   assert.deepEqual(texts(panel, ".ve-dh-experiences li"), ["Royal Forester+2", "Never LostIn the wild.+2"]);
-  assert.deepEqual(texts(panel, ".ve-dh-conditions span"), ["Vulnerable"]);
+  // The fixture's Vulnerable has no effect behind it here, so it is shown on and locked.
+  assert.deepEqual(all(panel, ".ve-dh-condition-chip").map((chip) => [chip.dataset.condition, chip.textContent, chip.getAttribute("aria-pressed")]),
+    [["vulnerable", "VulnerableSet elsewhere", "true"], ["hidden", "Hidden", "false"], ["restrained", "Restrained", "false"]]);
+  assert.deepEqual(texts(panel, ".ve-dh-conditions span"), []);
   assert.equal(all(screen, ".ve-dh-death-banner").length, 0);
   assert.equal(all(screen, ".ve-dh-notice").length, 0);
 });
@@ -193,6 +196,45 @@ test("trait buttons are disabled without the capability, trait by trait", async 
   assert.deepEqual(none.calls, []);
   const some = sheet(wren((record) => { record.capabilities.rollTrait = ["agility", "presence"]; }));
   assert.deepEqual(all(some.screen, ".ve-dh-trait").map((button) => Boolean(button.disabled)), [false, true, true, true, false, true]);
+});
+
+test("condition chips toggle Vulnerable, Hidden and Restrained; a locked one is disabled with the reason", async () => {
+  const choice = (id, label, extra = {}) => ({ id, label, description: `${label} text.`, img: "", active: false, locked: false, lock: "", lockedBy: "", leftover: false, ...extra });
+  const actor = wren((record, daggerheart) => {
+    record.capabilities.toggleCondition = true;
+    daggerheart.conditionChoices = [choice("vulnerable", "Vulnerable", { active: true, locked: true, lock: "stress" }),
+      choice("hidden", "Hidden", { active: true }), choice("restrained", "Restrained", { active: true, locked: true, lock: "effect", lockedBy: "Entangle" })];
+    daggerheart.conditions = [{ id: "vulnerable", label: "Vulnerable" }, { id: "hidden", label: "Hidden" }, { id: "prone", label: "Prone" }];
+  });
+  const { screen, calls } = sheet(actor);
+  const chips = all(screen, ".ve-dh-condition-chip");
+  assert.deepEqual(chips.map((chip) => [chip.dataset.condition, chip.textContent, Boolean(chip.disabled)]),
+    [["vulnerable", "VulnerableFrom max Stress", true], ["hidden", "Hidden", false], ["restrained", "RestrainedFrom Entangle", true]]);
+  assert.equal(chips[2].getAttribute("aria-label"), "Restrained, locked: From Entangle");
+  assert.deepEqual(texts(screen, ".ve-dh-conditions span"), ["Prone"], "other statuses stay read-only pills");
+  await fire(chips[1], "click");
+  assert.deepEqual(calls, [{ name: ACTOR_COMMANDS.SET_DAGGERHEART_CONDITION, payload: { actorSourceUuid: actor.sourceUuid, condition: "hidden", active: false } }]);
+  const info = all(screen, ".ve-dh-condition-info")[1];
+  await fire(info, "click");
+  const about = one(screen, ".ve-dh-condition-about");
+  assert.deepEqual([about.hidden, about.textContent], [false, "Hidden text."]);
+  await fire(info, "click");
+  assert.equal(about.hidden, true);
+
+  const leftover = sheet(wren((record, daggerheart) => {
+    record.capabilities.toggleCondition = true;
+    daggerheart.conditionChoices = [choice("vulnerable", "Vulnerable", { active: true, leftover: true }), choice("hidden", "Hidden"), choice("restrained", "Restrained")];
+  }));
+  const chip = all(leftover.screen, ".ve-dh-condition-chip")[0];
+  assert.deepEqual([chip.textContent, Boolean(chip.disabled)], ["VulnerableLeft over, tap to clear", false]);
+  await fire(chip, "click");
+  assert.deepEqual(leftover.calls[0].payload, { actorSourceUuid: actor.sourceUuid, condition: "vulnerable", active: false });
+
+  const reader = sheet(wren((record, daggerheart) => {
+    record.capabilities.toggleCondition = false;
+    daggerheart.conditionChoices = [choice("vulnerable", "Vulnerable"), choice("hidden", "Hidden"), choice("restrained", "Restrained")];
+  }));
+  assert.ok(all(reader.screen, ".ve-dh-condition-chip").every((button) => button.disabled));
 });
 
 test("the death state shows as a banner on the overview", () => {

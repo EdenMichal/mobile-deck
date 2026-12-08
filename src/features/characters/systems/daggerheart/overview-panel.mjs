@@ -126,11 +126,63 @@ function experiencesCard(actor, commands) {
   }) })], { className: "ve-dh-experiences-card" });
 }
 
-function conditionsCard(actor, commands) {
-  const conditions = actor.daggerheart?.conditions ?? [];
-  if (!conditions.length) return null;
+// Why a condition chip cannot be turned off, or that it is a leftover the player may clear.
+function conditionNote(choice, commands) {
+  if (choice.locked) return choice.lock === "stress" ? t(commands, "Conditions.FromStress", "From max Stress")
+    : choice.lockedBy ? t(commands, "Conditions.LockedBy", "From {source}", { source: choice.lockedBy }) : t(commands, "Conditions.SetElsewhere", "Set elsewhere");
+  return choice.leftover ? t(commands, "Conditions.Leftover", "Left over, tap to clear") : "";
+}
+
+/** Vulnerable, Hidden and Restrained as toggle chips, each with its description a tap away. A chip
+ * something else keeps on is drawn on and disabled, with the reason. */
+function conditionChips(actor, commands, scope) {
+  const choices = actor.daggerheart?.conditionChoices ?? [];
+  if (!choices.length) return [];
+  const allowed = can(actor, "toggleCondition");
+  const about = node("p", { className: "ve-dh-condition-about", attrs: { hidden: true, "aria-live": "polite" } });
+  const chips = choices.map((choice) => {
+    const note = conditionNote(choice, commands);
+    const toggle = node("button", {
+      className: `ve-dh-condition-chip${choice.active ? " is-active" : ""}${choice.locked ? " is-locked" : ""}${choice.leftover ? " is-leftover" : ""}`,
+      attrs: { type: "button", disabled: !allowed || choice.locked, "aria-pressed": String(choice.active),
+        "aria-label": choice.locked ? t(commands, "Conditions.Locked", "{condition}, locked: {reason}", { condition: choice.label, reason: note }) : note ? `${choice.label}, ${note}` : choice.label },
+      dataset: { condition: choice.id },
+      on: { click: (event) => issueCommand({
+        button: event.currentTarget, actor, command: ACTOR_COMMANDS.SET_DAGGERHEART_CONDITION,
+        payload: { condition: choice.id, active: !choice.active }, commands, scope,
+        failure: t(commands, "Conditions.Failed", "Could not change {condition}.", { condition: choice.label })
+      }) },
+      children: [
+        choice.img ? node("img", { attrs: { src: choice.img, alt: "", loading: "lazy" } }) : icon(choice.active ? "fa-circle-check" : "fa-circle"),
+        node("span", { text: choice.label }),
+        note ? node("small", { text: note }) : null
+      ]
+    }, scope);
+    const info = choice.description ? node("button", {
+      className: "ve-dh-condition-info", attrs: { type: "button", "aria-label": t(commands, "Conditions.About", "About {condition}", { condition: choice.label }) },
+      dataset: { condition: choice.id },
+      on: { click: () => {
+        const showing = !about.hidden && about.dataset.condition === choice.id;
+        about.hidden = showing;
+        about.dataset.condition = showing ? "" : choice.id;
+        about.textContent = showing ? "" : choice.description;
+      } },
+      children: [icon("fa-circle-info")]
+    }, scope) : null;
+    return node("div", { className: "ve-dh-condition", dataset: { condition: choice.id }, children: [toggle, info] });
+  });
+  return [node("div", { className: "ve-dh-condition-chips", attrs: { role: "group", "aria-label": t(commands, "ConditionsTitle", "Conditions") }, children: chips }), about];
+}
+
+function conditionsCard(actor, commands, scope) {
+  const choiceIds = new Set((actor.daggerheart?.conditionChoices ?? []).map((choice) => choice.id));
+  // Every other status (the defeated states, prone and the rest) is shown, not set.
+  const others = (actor.daggerheart?.conditions ?? []).filter((condition) => !choiceIds.has(condition.id));
+  const chips = conditionChips(actor, commands, scope);
+  if (!chips.length && !others.length) return null;
   return sheetCard(t(commands, "ConditionsTitle", "Conditions"), "fa-triangle-exclamation", [
-    node("div", { className: "ve-trait-pills ve-dh-conditions", children: conditions.map((condition) => node("span", { dataset: { condition: condition.id }, text: condition.label })) })
+    ...chips,
+    others.length ? node("div", { className: "ve-trait-pills ve-dh-conditions", children: others.map((condition) => node("span", { dataset: { condition: condition.id }, text: condition.label })) }) : null
   ], { className: "ve-dh-conditions-card" });
 }
 
@@ -155,7 +207,7 @@ const SECTION_CARDS = Object.freeze({
   defenses: (actor, commands) => defensesCard(actor, commands),
   traits: (actor, commands, scope) => actor.daggerheart?.traits?.length ? traitsCard(actor, commands, scope) : null,
   experiences: (actor, commands) => experiencesCard(actor, commands),
-  conditions: (actor, commands) => conditionsCard(actor, commands)
+  conditions: (actor, commands, scope) => conditionsCard(actor, commands, scope)
 });
 
 export function overviewPanel(actor, commands, scope, layout = SHEET_LAYOUT_STANDARD) {

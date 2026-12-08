@@ -8,6 +8,8 @@ import { mountLayer } from "./editors.mjs";
 import { can, number, shared, t } from "./controls.mjs";
 
 let sequence = 0;
+// Longer than about three lines on a phone: clamped, with a More toggle.
+const LONG_DESCRIPTION = 140;
 
 function failed(commands, actor, error, fallback) {
   notifyCharacter(commands, actor.sourceUuid, characterErrorMessage(commands, error, fallback), "error");
@@ -56,21 +58,45 @@ export function openDeathMoveSheet(actor, commands, scope, { clear = 0 } = {}) {
     const cancel = (stepScope) => button(stepScope, shared(commands, "VEMOBILE.Scene.Template.Cancel", "Cancel"), { dataset: { deathStep: "cancel" }, click: dismiss });
     const closeButton = (stepScope) => button(stepScope, t(commands, "DeathMove.Close", "Close"), { dataset: { deathStep: "close" }, click: close });
     let selected = moves[0]?.id ?? "";
+    // Moves whose full description the player opened; kept while the choice is redrawn.
+    const expanded = new Set();
 
     const choose = () => show("choose", (stepScope) => {
-      const rows = moves.map((move) => node("button", {
-        className: `ve-dh-death-option${move.id === selected ? " is-selected" : ""}`,
-        attrs: { type: "button", role: "radio", "aria-checked": String(move.id === selected) }, dataset: { move: move.id },
-        on: { click: () => { selected = move.id; choose(); } },
-        children: [
-          move.img ? node("img", { attrs: { src: move.img, alt: "" } }) : icon("fa-skull"),
-          node("span", { children: [
-            node("strong", { text: move.name }),
-            plain(move.description) ? node("small", { text: plain(move.description) }) : null,
-            move.automated === false ? node("small", { className: "ve-dh-death-manual", text: t(commands, "DeathMove.NotAutomated", "This world resolves it by hand. Only the roll is made.") }) : null
-          ].filter(Boolean) })
-        ]
-      }, stepScope));
+      const rows = moves.map((move) => {
+        const about = plain(move.description);
+        const aboutId = `ve-dh-death-about-${id}-${move.id}`;
+        const long = about.length > LONG_DESCRIPTION;
+        const open = long && expanded.has(move.id);
+        const option = node("button", {
+          className: `ve-dh-death-option${move.id === selected ? " is-selected" : ""}`,
+          attrs: { type: "button", role: "radio", "aria-checked": String(move.id === selected) }, dataset: { move: move.id },
+          on: { click: () => { selected = move.id; choose(); } },
+          children: [
+            move.img ? node("img", { attrs: { src: move.img, alt: "" } }) : icon("fa-skull"),
+            node("span", { children: [
+              node("strong", { text: move.name }),
+              about ? node("small", { className: "ve-dh-death-about", attrs: { id: aboutId }, text: about }) : null,
+              move.automated === false ? node("small", { className: "ve-dh-death-manual", text: t(commands, "DeathMove.NotAutomated", "This world resolves it by hand. Only the roll is made.") }) : null
+            ].filter(Boolean) })
+          ]
+        }, stepScope);
+        // The rulebook text runs long: three lines, and the rest a tap away.
+        const more = long ? node("button", {
+          className: "ve-dh-death-more", attrs: { type: "button", "aria-expanded": String(open), "aria-controls": aboutId,
+            "aria-label": t(commands, "DeathMove.MoreLabel", "Full text of {move}", { move: move.name }) },
+          dataset: { more: move.id },
+          on: { click: (event) => {
+            const now = !expanded.has(move.id);
+            if (now) expanded.add(move.id); else expanded.delete(move.id);
+            const button = event.currentTarget;
+            button.setAttribute("aria-expanded", String(now));
+            button.textContent = now ? t(commands, "DeathMove.Less", "Less") : t(commands, "DeathMove.More", "More");
+            button.closest?.(".ve-dh-death-choice")?.classList.toggle("is-expanded", now);
+          } },
+          text: open ? t(commands, "DeathMove.Less", "Less") : t(commands, "DeathMove.More", "More")
+        }, stepScope) : null;
+        return node("div", { className: `ve-dh-death-choice${open ? " is-expanded" : ""}`, dataset: { move: move.id }, children: [option, more].filter(Boolean) });
+      });
       return [
         title(t(commands, "DeathMove.Title", "Choose your death move")),
         node("div", { className: "ve-dh-death-options", attrs: { role: "radiogroup", "aria-labelledby": titleId }, children: rows }),

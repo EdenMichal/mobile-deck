@@ -3208,7 +3208,10 @@
           "Clear": "Clear marks",
           "Marked": "{count} marked",
           "ChooseClear": "Clear up to {count} marks",
-          "Scars": "Scars {count}"
+          "Scars": "Scars {count}",
+          "More": "More",
+          "Less": "Less",
+          "MoreLabel": "Full text of {move}"
         },
         "Rest": {
           "ShortRest": "Short rest",

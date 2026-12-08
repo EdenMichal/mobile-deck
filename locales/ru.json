@@ -3208,7 +3208,10 @@
           "Clear": "Снять отметки",
           "Marked": "Отмечено: {count}",
           "ChooseClear": "Снимите до {count} отметок",
-          "Scars": "Шрамы: {count}"
+          "Scars": "Шрамы: {count}",
+          "More": "Ещё",
+          "Less": "Свернуть",
+          "MoreLabel": "Полный текст: {move}"
         },
         "Rest": {
           "ShortRest": "Короткий отдых",

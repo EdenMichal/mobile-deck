@@ -783,6 +783,36 @@ test("the death move sheet stays open when the character changes while the move 
   assert.equal(one(panel, ".ve-dh-death-outcome").textContent, "You have avoided a new scar.");
 });
 
+test("a long death move description is clamped behind a More toggle that keeps its state", async () => {
+  const long = "Your character avoids death and faces the consequences. ".repeat(4);
+  const view = sheet(dying((_record, daggerheart) => {
+    daggerheart.death.moves[0].description = `<p>${long}</p>`;
+    daggerheart.death.moves[1].description = "<p>Roll your Duality Dice.</p>";
+  }));
+  await fire(one(view.screen, ".ve-dh-death-move-open"), "click");
+  const panel = one(view.screen, ".ve-dh-death-sheet");
+  const more = () => all(panel, ".ve-dh-death-more");
+  assert.deepEqual(more().map((button) => button.dataset.more), ["avoidDeath"], "only the long description gets a toggle");
+  const toggle = more()[0];
+  const about = one(panel, ".ve-dh-death-choice[data-move=avoidDeath] .ve-dh-death-about");
+  assert.equal(toggle.getAttribute("aria-controls"), about.getAttribute("id"));
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(toggle.textContent, "More");
+  assert.equal(toggle.getAttribute("aria-label"), "Full text of Avoid Death");
+  assert.equal(all(panel, ".ve-dh-death-option .ve-dh-death-more").length, 0, "the toggle is not nested in the radio button");
+  await fire(toggle, "click");
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  assert.equal(toggle.textContent, "Less");
+  assert.ok(one(panel, ".ve-dh-death-choice[data-move=avoidDeath]").classList.contains("is-expanded"));
+  // Choosing another move redraws the list: the opened text stays open.
+  await fire(one(panel, ".ve-dh-death-option[data-move=riskItAll]"), "click");
+  assert.equal(more()[0].getAttribute("aria-expanded"), "true");
+  assert.equal(one(panel, ".ve-dh-death-option[data-move=riskItAll]").getAttribute("aria-checked"), "true");
+  await fire(more()[0], "click");
+  assert.equal(more()[0].getAttribute("aria-expanded"), "false");
+  assert.equal(one(panel, ".ve-dh-death-choice[data-move=avoidDeath]").classList.contains("is-expanded"), false);
+});
+
 test("a death move not yet taken closes with the chance, and a move the world does not automate says so", async () => {
   const view = sheet(dying((_record, daggerheart) => { daggerheart.death.moves[2].automated = false; }));
   await fire(one(view.screen, ".ve-dh-death-move-open"), "click");

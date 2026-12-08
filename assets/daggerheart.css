@@ -352,6 +352,13 @@
     & .ve-dh-death-sheet .ve-modal-actions { grid-template-columns: minmax(0, 1fr) !important; }
     & .ve-dh-death-sheet button:disabled { opacity: 0.5 !important; }
     & .ve-dh-death-options { display: grid !important; gap: 6px !important; }
+    & .ve-dh-death-sheet[data-step="choose"] { overflow: hidden !important; grid-template-rows: auto minmax(0, 1fr) auto !important; }
+    & .ve-dh-death-sheet[data-step="choose"] .ve-dh-death-options { min-height: 0 !important; overflow-y: auto !important; overscroll-behavior: contain !important; }
+    & .ve-dh-death-choice { min-width: 0 !important; display: grid !important; gap: 0 !important; }
+    & .ve-dh-death-about { display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 3 !important; overflow: hidden !important; }
+    & .ve-dh-death-choice.is-expanded .ve-dh-death-about { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
+    & button.ve-dh-death-more { justify-self: end !important; width: auto !important; height: auto !important; min-height: 32px !important; margin: 0 !important; padding: 4px 12px !important; border: 0 !important; color: var(--ve-character-accent) !important; background: transparent !important; font-size: 0.74rem !important; font-weight: 800 !important; }
+    & button.ve-dh-death-more:focus-visible { outline: 2px solid var(--ve-character-accent) !important; outline-offset: -2px !important; }
     & button.ve-dh-death-option { height: auto !important; min-height: 56px !important; margin: 0 !important; padding: 9px 11px !important; display: grid !important; grid-template-columns: 32px minmax(0, 1fr) !important; align-items: start !important; gap: 10px !important; border: 1px solid var(--ve-border) !important; border-radius: 11px !important; color: var(--ve-text) !important; background: var(--ve-surface) !important; text-align: start !important; }
     & button.ve-dh-death-option > img { width: 32px !important; height: 32px !important; border: 0 !important; border-radius: 6px !important; }
     & button.ve-dh-death-option > i { width: 32px !important; padding-top: 4px !important; color: var(--ve-dh-hp) !important; font-size: 1.1rem !important; text-align: center !important; }

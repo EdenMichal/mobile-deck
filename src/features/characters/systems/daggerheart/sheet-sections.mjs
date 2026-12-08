@@ -3,25 +3,26 @@
 import { SHEET_LAYOUT_WIDE } from "../../sheet-layout.mjs";
 
 // Cards below the identity header in the stats column, in order: the four resource trackers,
-// Evasion with Proficiency and the damage thresholds, then the six traits.
+// then Evasion with Proficiency and the damage thresholds. The traits stay in the Overview tab,
+// where all six fit on screen without scrolling the column.
 export function daggerheartStatsRailSections(actor) {
   const daggerheart = actor?.daggerheart;
   if (!actor || actor.collective || !daggerheart) return [];
   const sections = [];
   if (daggerheart.resources) sections.push("resources");
   sections.push("defenses");
-  if (daggerheart.traits?.length) sections.push("traits");
   return sections;
 }
 
-// Overview tab sections. In wide mode the trackers, defenses and traits are already in the stats column.
+// Overview tab sections. The traits lead because they are what a player taps to roll.
+// In wide mode the trackers and defenses are already in the stats column.
 export function daggerheartOverviewSections(layout) {
   return layout === SHEET_LAYOUT_WIDE
-    ? ["death", "experiences", "conditions"]
-    : ["death", "resources", "defenses", "traits", "experiences", "conditions"];
+    ? ["death", "traits", "experiences", "conditions"]
+    : ["death", "traits", "resources", "defenses", "experiences", "conditions"];
 }
 
-// No tab is left empty by the column: the Overview keeps experiences and conditions.
+// No tab is left empty by the column: the Overview keeps traits, experiences and conditions.
 export function daggerheartRailPages() {
   return {};
 }

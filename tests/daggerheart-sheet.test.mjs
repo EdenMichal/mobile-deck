@@ -583,7 +583,7 @@ test("an editor closes when another character takes the sheet", async () => {
   assert.equal(all(screen, ".ve-dh-gold-editor").length, 0);
 });
 
-test("the wide tablet layout moves the header, trackers, defenses and traits into the stats column", async () => {
+test("the wide tablet layout moves the header, trackers and defenses into the stats column", async () => {
   const landscape = { formFactor: "tablet", orientation: "landscape", splitScreen: false };
   Object.assign(globalThis, { innerWidth: 1194, innerHeight: 834 });
   const actor = wren();
@@ -594,10 +594,11 @@ test("the wide tablet layout moves the header, trackers, defenses and traits int
   assert.deepEqual([rail.className, main.className], ["ve-sheet-stats-rail", "ve-sheet-wide-main"]);
   assert.deepEqual(rail.children.map((child) => child.className), ["ve-character-selector ve-dh-character-selector", "ve-sheet-stats-rail-body"]);
   assert.deepEqual(rail.children[1].children.map((card) => card.className),
-    ["ve-sheet-card ve-dh-resources-card", "ve-sheet-card ve-dh-defenses-card", "ve-sheet-card ve-dh-traits-card"]);
+    ["ve-sheet-card ve-dh-resources-card", "ve-sheet-card ve-dh-defenses-card"]);
   assert.deepEqual(main.children.map((child) => child.className), ["ve-sheet-tabs ve-dh-tabs", "ve-character-content-scroller"]);
   const overview = one(main, ".ve-dh-overview");
-  assert.deepEqual(overview.children.map((card) => card.className), ["ve-sheet-card ve-dh-experiences-card", "ve-sheet-card ve-dh-conditions-card"]);
+  assert.deepEqual(overview.children.map((card) => card.className),
+    ["ve-sheet-card ve-dh-traits-card", "ve-sheet-card ve-dh-experiences-card", "ve-sheet-card ve-dh-conditions-card"]);
   assert.equal(all(screen, ".ve-dh-resource").length, 4, "the trackers appear once");
 
   await fire(all(tracker(rail, "hope"), ".ve-dh-pip")[4], "click");

@@ -158,9 +158,9 @@ test("Foundry enrichers keep their label", () => {
   assert.deepEqual(plainTextBlocks("<p>Deal [[/r 2d8 + 1]]{heavy damage}. @Template[type:cone]</p>"), ["Deal heavy damage."]);
 });
 
-test("the stats column holds the trackers, the defenses and the traits", () => {
+test("the stats column holds the trackers and the defenses", () => {
   const actor = { type: "character", daggerheart: { resources: { hitPoints: marks(0, 6) }, traits: [{ key: "agility" }] } };
-  assert.deepEqual(daggerheartStatsRailSections(actor), ["resources", "defenses", "traits"]);
+  assert.deepEqual(daggerheartStatsRailSections(actor), ["resources", "defenses"]);
   assert.deepEqual(daggerheartStatsRailSections({ type: "character", daggerheart: { traits: [] } }), ["defenses"]);
   assert.deepEqual(daggerheartStatsRailSections({ type: "adversary", daggerheart: null }), []);
   assert.deepEqual(daggerheartStatsRailSections({ type: "party", collective: {}, daggerheart: actor.daggerheart }), []);
@@ -168,8 +168,8 @@ test("the stats column holds the trackers, the defenses and the traits", () => {
 });
 
 test("the wide Overview leaves out what the stats column shows and no tab is hidden", () => {
-  assert.deepEqual(daggerheartOverviewSections("standard"), ["death", "resources", "defenses", "traits", "experiences", "conditions"]);
-  assert.deepEqual(daggerheartOverviewSections("wide"), ["death", "experiences", "conditions"]);
+  assert.deepEqual(daggerheartOverviewSections("standard"), ["death", "traits", "resources", "defenses", "experiences", "conditions"]);
+  assert.deepEqual(daggerheartOverviewSections("wide"), ["death", "traits", "experiences", "conditions"]);
   assert.deepEqual(daggerheartRailPages(), {});
   assert.deepEqual(daggerheartRailTabs(), []);
 });

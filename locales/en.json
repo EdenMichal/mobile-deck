@@ -3237,7 +3237,8 @@
           "SeeChat": "{move}: rolled. See the chat.",
           "GmApplies": "{move} on {target}: rolled {amount}. The GM applies it.",
           "Gained": "{move}: gained {amount}.",
-          "Cleared": "{move}: cleared {amount}."
+          "Cleared": "{move}: cleared {amount}.",
+          "OfRolled": "{amount} (rolled {rolled})"
         }
       },
       "HoldsSpotlight": "This character already has the spotlight.",

@@ -29,9 +29,15 @@ export function restSummary(output, commands) {
     const amounts = rolled.map((entry) => `${number(commands, entry.total)} ${resourceName(commands, entry.resource)}`).join(", ");
     if (move.target && move.target !== "self") return t(commands, "Rest.GmApplies", "{move} on {target}: rolled {amount}. The GM applies it.", { move: name, target: move.target, amount: amounts });
     if (!move.applied) return t(commands, "Rest.SeeChat", "{move}: rolled. See the chat.", { move: name });
+    // What really changed, with the roll beside it when the marks or the maximum held it back.
+    const changed = rolled.map((entry) => {
+      const amount = Number.isFinite(entry.amount) ? entry.amount : entry.total;
+      const text = `${number(commands, amount)} ${resourceName(commands, entry.resource)}`;
+      return amount === entry.total ? text : t(commands, "Rest.OfRolled", "{amount} (rolled {rolled})", { amount: text, rolled: number(commands, entry.total) });
+    }).join(", ");
     return rolled.every((entry) => entry.resource === "hope")
-      ? t(commands, "Rest.Gained", "{move}: gained {amount}.", { move: name, amount: amounts })
-      : t(commands, "Rest.Cleared", "{move}: cleared {amount}.", { move: name, amount: amounts });
+      ? t(commands, "Rest.Gained", "{move}: gained {amount}.", { move: name, amount: changed })
+      : t(commands, "Rest.Cleared", "{move}: cleared {amount}.", { move: name, amount: changed });
   });
 }
 
@@ -143,6 +149,8 @@ export function restSheet({ rest, type, actorName = "", commands, scope, run, fi
 
   const showSummary = (output) => {
     const lines = restSummary(output, commands);
+    // The rest is taken: no more choosing.
+    instructions.remove?.();
     const done = node("button", { className: "ve-modal-button is-primary", attrs: { type: "button" }, dataset: { rest: "done" }, on: { click: finish },
       children: [node("span", { text: t(commands, "Rest.Done", "Done") })] }, scope);
     body.replaceChildren(node("section", { className: "ve-dh-rest-summary", attrs: { "aria-live": "polite" }, children: [
@@ -181,6 +189,7 @@ export function restSheet({ rest, type, actorName = "", commands, scope, run, fi
   refreshers.push(() => { restButton.disabled = state.pending || !complete(); });
   const actions = node("div", { className: "ve-modal-actions ve-dh-rest-actions", children: [restButton, cancelButton] });
 
+  const instructions = node("p", { className: "ve-dh-rest-instructions", text: t(commands, "Rest.Choose", "Choose your rest moves.") });
   const sheet = node("div", {
     className: "ve-item-create-confirm ve-dh-rest-sheet", dataset: { restType: type },
     attrs: { role: "dialog", "aria-modal": "true", "aria-labelledby": `ve-dh-rest-title-${id}` },
@@ -188,7 +197,7 @@ export function restSheet({ rest, type, actorName = "", commands, scope, run, fi
       node("header", { className: "ve-dh-rest-head", children: [
         actorName ? node("small", { text: actorName }) : null,
         node("h3", { attrs: { id: `ve-dh-rest-title-${id}` }, text: title }),
-        node("p", { text: t(commands, "Rest.Choose", "Choose your rest moves.") })
+        instructions
       ].filter(Boolean) }),
       body,
       actions

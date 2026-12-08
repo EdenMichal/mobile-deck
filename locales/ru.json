@@ -3237,7 +3237,8 @@
           "SeeChat": "{move}: брошено. Смотрите чат.",
           "GmApplies": "{move} для {target}: выпало {amount}. Применяет ведущий.",
           "Gained": "{move}: получено {amount}.",
-          "Cleared": "{move}: снято {amount}."
+          "Cleared": "{move}: снято {amount}.",
+          "OfRolled": "{amount} (выпало {rolled})"
         }
       },
       "HoldsSpotlight": "Этот персонаж уже в центре внимания.",

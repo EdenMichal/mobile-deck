@@ -947,6 +947,42 @@ test("the rest sheet counts picks, asks for the action and target, and rests whe
   assert.equal(all(view.screen, ".ve-dh-rest-sheet").length, 0);
 });
 
+test("the rest summary says what each move really changed, with the roll when the marks held it back", async () => {
+  const { restSummary } = await import("../src/features/characters/systems/daggerheart/rest-sheet.mjs");
+  const commands = { locale: "en", localize: (_key, fallback) => fallback };
+  const self = (name, rolled) => ({ name, action: name, target: "self", rolled, applied: true });
+  assert.deepEqual(restSummary({ moves: [
+    self("Clear Stress", [{ resource: "stress", total: 5, amount: 3 }]),
+    self("Tend to Wounds", [{ resource: "hitPoints", total: 4, amount: 4 }]),
+    self("Clear Stress", [{ resource: "stress", total: 2, amount: 0 }]),
+    self("Prepare", [{ resource: "hope", total: 2, amount: 1 }]),
+    self("Repair Armor", [{ resource: "armor", total: 3 }]),
+    { name: "Tend to Wounds", action: "Tend to Wounds", target: "Ash", rolled: [{ resource: "hitPoints", total: 3 }], applied: false }
+  ] }, commands), [
+    "Clear Stress: cleared 3 Stress (rolled 5).",
+    "Tend to Wounds: cleared 4 Hit Points.",
+    "Clear Stress: cleared 0 Stress (rolled 2).",
+    "Prepare: gained 1 Hope (rolled 2).",
+    "Repair Armor: cleared 3 Armor.",
+    "Tend to Wounds on Ash: rolled 3 Hit Points. The GM applies it."
+  ]);
+});
+
+test("the rest sheet drops its instructions once the summary shows", async () => {
+  const output = { type: "short", moves: [{ name: "Project", action: "", target: "self", rolled: [], applied: false }, { name: "Project", action: "", target: "self", rolled: [], applied: false }] };
+  const view = sheet(resting(), { execute: async () => output });
+  await fire(all(view.screen, ".ve-dh-rest-open")[0], "click");
+  const panel = one(view.screen, ".ve-dh-rest-sheet");
+  assert.equal(one(panel, ".ve-dh-rest-head p").textContent, "Choose your rest moves.");
+  await fire(restStep(panel, "shortRest.project", "1"), "click");
+  await fire(restStep(panel, "shortRest.project", "1"), "click");
+  await fire(all(panel, "button").find((button) => button.dataset.rest === "take"), "click");
+  await settle();
+  assert.equal(all(panel, ".ve-dh-rest-summary").length, 1);
+  assert.equal(all(panel, ".ve-dh-rest-head p").length, 0);
+  assert.equal(one(panel, ".ve-dh-rest-head h3").textContent, "Short rest");
+});
+
 test("a move picked twice can be taken back, and a refused rest says why in the sheet", async () => {
   const view = sheet(resting(), { execute: async () => { throw refusal("Choose every rest move before you rest."); } });
   await fire(all(view.screen, ".ve-dh-rest-open")[0], "click");

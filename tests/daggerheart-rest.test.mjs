@@ -127,9 +127,27 @@ test("a short rest runs the system's Downtime with the short-rest fix, then each
   assert.deepEqual(log.filter((entry) => entry.changes).map((entry) => entry.changes), [{ "system.resources.stress.value": 2 }, { "system.resources.stress.value": 0 }]);
   assert.equal(actor.system.resources.stress.value, 0);
   assert.deepEqual(output, { type: "short", moves: [
-    { name: "Clear Stress", action: "Clear Stress", target: "self", rolled: [{ resource: "stress", total: 2 }], applied: true },
-    { name: "Clear Stress", action: "Clear Stress", target: "self", rolled: [{ resource: "stress", total: 2 }], applied: true }
+    { name: "Clear Stress", action: "Clear Stress", target: "self", rolled: [{ resource: "stress", total: 2, amount: 2 }], applied: true },
+    { name: "Clear Stress", action: "Clear Stress", target: "self", rolled: [{ resource: "stress", total: 2, amount: 2 }], applied: true }
   ] });
+});
+
+test("each healing roll on yourself reports what it really changed, after the moves before it", async () => {
+  // Stress 4 marked, two rolls of 5: the first clears 4, the second has nothing left. Hope gains up to its maximum.
+  const { take, actor } = setup({ activeGM: { id: "gm" }, totals: { hitPoints: 3, stress: 5, hope: 4 } });
+  actor.system.resources.hope.value = actor.system.resources.hope.max - 1;
+  const output = await take({ type: "short", moves: [{ category: "shortRest", key: "clearStress" }, { category: "shortRest", key: "clearStress" }] });
+  assert.deepEqual(output.moves.map((move) => move.rolled), [[{ resource: "stress", total: 5, amount: 4 }], [{ resource: "stress", total: 5, amount: 0 }]]);
+  const hope = await setup({ totals: { hitPoints: 3, stress: 2, hope: 4 } });
+  hope.actor.system.resources.hope.value = hope.actor.system.resources.hope.max - 1;
+  const gained = await hope.take({ type: "short", moves: [{ category: "shortRest", key: "prepare", actionIndex: 0 }, { category: "shortRest", key: "clearStress" }] });
+  assert.deepEqual(gained.moves.map((move) => move.rolled), [[{ resource: "hope", total: 4, amount: 1 }], [{ resource: "stress", total: 2, amount: 2 }]]);
+});
+
+test("a roll on an ally reports no amount: the GM applies it", async () => {
+  const { take } = setup();
+  const output = await take({ type: "short", moves: [{ category: "shortRest", key: "tendToWounds", targetUuid: "Actor.ally" }, { category: "shortRest", key: "clearStress" }] });
+  assert.deepEqual(output.moves[0].rolled, [{ resource: "hitPoints", total: 3 }]);
 });
 
 test("a friendly move on an ally is rolled and left for the GM; on yourself it goes through the GM when one is online", async () => {

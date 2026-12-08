@@ -14,7 +14,7 @@
 import { applyOwnResources } from "./roll-support.mjs";
 import {
   SYSTEM_ID, appClassesSupported, collectionValues, fail, gmConnected, homebrewSettings, invalid, isCharacter,
-  literal, number, text, unavailable
+  literal, number, resourceState, text, unavailable
 } from "./system-data.mjs";
 
 export const REST_TYPES = Object.freeze(["short", "long"]);
@@ -180,8 +180,28 @@ async function resolveActor(uuid) {
 
 const randomId = () => globalThis.foundry?.utils?.randomID?.() ?? Math.random().toString(36).slice(2, 18).padEnd(16, "0");
 
+// The character's marks before the rest's healing lands, so each move can say what it really
+// changed: a roll of 5 on 3 marked Stress clears 3. Read once, before anything is applied, because
+// healing through the GM lands later than the next move runs.
+function markState(actor) {
+  return new Map(Object.keys(HEALING_SIGN).map(key => [key, resourceState(actor, key)]).filter(([, state]) => state).map(([key, state]) => [key, { ...state }]));
+}
+
+// What each healing roll on the character changes, given the marks the earlier moves left.
+function appliedAmounts(rolled, marks) {
+  return rolled.map(entry => {
+    const state = marks.get(entry.resource);
+    const sign = HEALING_SIGN[entry.resource];
+    if (!state || !sign) return entry;
+    const total = Math.max(0, entry.total);
+    const amount = sign < 0 ? Math.min(total, state.value) : Math.min(total, Math.max(0, state.max - state.value));
+    state.value += sign * amount;
+    return Object.freeze({ ...entry, amount });
+  });
+}
+
 // One move's action, run as the card's button would (chatLog.mjs actionUseButton), with no dialog.
-async function runMove(actor, chosen, game) {
+async function runMove(actor, chosen, game, marks = markState(actor)) {
   const name = literal(chosen.move?.name, chosen.key);
   const own = !chosen.targetUuid || chosen.targetUuid === actor.uuid;
   const result = { name, action: "", target: own ? "self" : "", rolled: [], applied: false };
@@ -206,6 +226,8 @@ async function runMove(actor, chosen, game) {
   result.rolled = Object.entries(rolledDamage()).map(([resource, part]) => Object.freeze({ resource, total: Math.trunc(number(part?.total)) }));
   const healing = config.hasHealing === true || message.system?.hasHealing === true;
   if (!own || !healing) return Object.freeze(result);
+  const rolled = result.rolled;
+  result.rolled = appliedAmounts(rolled, marks);
   const gm = gmConnected(game);
   if (appliesOnRoll(game) && gm) result.applied = true;
   else if (gm && typeof message.onApplyDamage === "function") {
@@ -213,7 +235,7 @@ async function runMove(actor, chosen, game) {
     result.applied = true;
   } else {
     // No GM to write through: the character's own resources, directly.
-    await applyOwnResources(actor, result.rolled.filter(entry => Object.hasOwn(HEALING_SIGN, entry.resource))
+    await applyOwnResources(actor, rolled.filter(entry => Object.hasOwn(HEALING_SIGN, entry.resource))
       .map(entry => ({ key: entry.resource, value: HEALING_SIGN[entry.resource] * entry.total })));
     result.applied = true;
   }
@@ -221,7 +243,8 @@ async function runMove(actor, chosen, game) {
 }
 
 /** ACTOR_COMMANDS.TAKE_DAGGERHEART_REST: `{ type: "short" | "long", moves: [{ category, key, actionIndex?, targetUuid? }] }`.
- * Every choice must be used. Returns `{ type, moves: [{ name, action, target, rolled: [{ resource, total }], applied }] }`. */
+ * Every choice must be used. Returns `{ type, moves: [{ name, action, target, rolled: [{ resource, total, amount? }], applied }] }`.
+ * `amount` is what healing on the character itself really changed (a roll of 5 on 3 marks clears 3). */
 export async function takeRest(actor, payload, context) {
   const game = globalThis.game;
   const type = payload?.type;
@@ -237,6 +260,7 @@ export async function takeRest(actor, payload, context) {
   context?.assertCurrent?.();
   running.add(key);
   try {
+    const marks = markState(actor);
     const dialog = new Downtime(actor, type === "short");
     dialog.shortRest = dialog.shortrest;
     for (const entry of chosen) {
@@ -246,7 +270,7 @@ export async function takeRest(actor, payload, context) {
     }
     await Downtime.takeDowntime.call(dialog);
     const moves = [];
-    for (const entry of chosen) moves.push(await runMove(actor, entry, game));
+    for (const entry of chosen) moves.push(await runMove(actor, entry, game, marks));
     return Object.freeze({ type, moves: Object.freeze(moves) });
   } finally {
     running.delete(key);

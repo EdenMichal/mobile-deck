@@ -3184,6 +3184,51 @@
         "ClearSpotlight": "Clear spotlight",
         "NoSpotlight": "Nobody has the spotlight",
         "ActionTokens": "{count} of {max} action tokens"
+      },
+      "Prompts": {
+        "Armor": {
+          "Title": "Incoming damage",
+          "Incoming": "{label}: mark {count} Hit Points",
+          "Slots": "Armor Slots",
+          "SlotOf": "{source}: slot {slot} of {max}",
+          "Stress": "Stress",
+          "ExtraSlotStress": "Mark 1 Stress to use another slot",
+          "StressReduction": "Mark {cost} Stress: {from} becomes {to}",
+          "StressReductionAny": "Mark {cost} Stress: lower the damage by one",
+          "Outcome": "You will mark {hp} Hit Points, {armor} Armor Slots and {stress} Stress.",
+          "OutcomeNone": "You will mark no Hit Points, {armor} Armor Slots and {stress} Stress.",
+          "Confirm": "Confirm",
+          "TakeDamage": "Take the damage",
+          "TimeLeft": "{seconds} s left",
+          "TimedOut": "Time ran out. You took the full damage.",
+          "LimitSwitch": "Limit Armor Slots marked",
+          "LimitHint": "Up to {count} per hit.",
+          "LimitReached": "No more Armor Slots can be marked.",
+          "NotEnoughStress": "Not enough Stress left for that.",
+          "DoesNotApply": "That does not apply to the damage now.",
+          "AlreadyNone": "The damage is already none."
+        },
+        "Reaction": {
+          "Title": "Reaction roll",
+          "Against": "{trait} against {difficulty}",
+          "NoDifficulty": "{trait} roll, with no difficulty set",
+          "Roll": "Roll",
+          "NotNow": "Not now",
+          "Result": "{total} {label}",
+          "Success": "Success.",
+          "Failure": "Failure.",
+          "Close": "Close"
+        }
+      },
+      "Table": {
+        "Title": "Fear and countdowns",
+        "Fear": "Fear",
+        "FearOf": "Fear: {value} of {max}",
+        "Countdowns": "Countdowns",
+        "CountdownProgress": "{current} / {start}",
+        "NarrativeCountdown": "Narrative",
+        "EncounterCountdown": "Encounter",
+        "Looping": "Loops"
       }
     },
     "ItemCreate": {

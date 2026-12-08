@@ -12,32 +12,47 @@ const TRAIT_FALLBACKS = Object.freeze({ agility: "Agility", strength: "Strength"
  * lists this actor's experience ids, one Hope each (default none); `reaction` rolls without
  * generating Hope or Fear (default false). */
 export async function rollTrait(actor, payload, context) {
-  const trait = payload?.ability;
+  const result = await rollDuality(actor, {
+    trait: payload?.ability,
+    advantage: payload?.advantage ?? 0,
+    experiences: payload?.experiences ?? [],
+    reaction: payload?.reaction ?? false
+  }, context);
+  // A system hook refused the roll.
+  if (!result) return null;
+  // The gateway reads the new message for the result overlay; `message` names it when the system returns one.
+  return Object.freeze({ message: result.message ?? null });
+}
+
+/** One headless duality roll for a trait, as the system builds it with `dialog.configure` off.
+ * Settles Hope for the experiences the way the trait roll always has, and returns the system's
+ * result (`{ roll, message, ... }`), or null when a system hook refused the roll.
+ * `difficulty` rolls against a number (a reaction roll's save); `title` replaces the trait title. */
+export async function rollDuality(actor, { trait, advantage = 0, experiences = [], reaction = false, difficulty = null, title = "" } = {}, context = null) {
   if (typeof trait !== "string" || !TRAIT_KEYS.includes(trait)) invalid();
-  const reaction = payload?.reaction ?? false;
   if (typeof reaction !== "boolean") invalid();
+  if (difficulty !== null && (!Number.isFinite(difficulty) || !Number.isInteger(difficulty))) invalid();
+  if (typeof title !== "string") invalid();
   if (!isCharacter(actor) || typeof actor.diceRoll !== "function") unavailable();
-  const { advantage, experiences } = rollChoices(actor, payload);
-  assertHope(actor, experiences.length);
+  const choices = rollChoices(actor, { advantage, experiences });
+  assertHope(actor, choices.experiences.length);
   context?.assertCurrent?.();
   const ability = label(`DAGGERHEART.CONFIG.Traits.${trait}.name`, TRAIT_FALLBACKS[trait]);
   const result = await actor.diceRoll({
     // The system reads the event's modifier keys, so it must be an object.
     event: {},
-    title: localizeFoundry("DAGGERHEART.UI.Chat.dualityRoll.abilityCheckTitle", "{ability} Roll", { ability }),
+    title: title || localizeFoundry("DAGGERHEART.UI.Chat.dualityRoll.abilityCheckTitle", "{ability} Roll", { ability }),
     headerTitle: `${label("DAGGERHEART.GENERAL.dualityRoll", "Duality Roll")}: ${actor.name ?? ""}`,
     effects: await rollEffects(actor),
-    roll: { trait, type: "trait", advantage: advantage ?? 0 },
-    experiences: [...experiences],
+    roll: { trait, type: "trait", advantage: choices.advantage ?? 0, ...(difficulty === null ? {} : { difficulty }) },
+    experiences: [...choices.experiences],
     hasRoll: true,
     actionType: reaction ? "reaction" : "action",
     dialog: { configure: false }
   });
-  // A system hook refused the roll.
   if (!result) return null;
-  await settleResources(actor, result.resourceUpdates, experiences.length);
-  // The gateway reads the new message for the result overlay; `message` names it when the system returns one.
-  return Object.freeze({ message: result.message ?? null });
+  await settleResources(actor, result.resourceUpdates, choices.experiences.length);
+  return result;
 }
 
 // The actor's roll-bonus effects, as the native trait roll collects them. A roll without them is still a roll.

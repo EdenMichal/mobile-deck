@@ -9,6 +9,7 @@ import { daggerheartActorActions as actions } from "../src/foundry/systems/dagge
 import { damageFollowUp } from "../src/foundry/systems/daggerheart/damage-follow-up.mjs";
 import { targetCandidates } from "../src/foundry/systems/daggerheart/target-candidates.mjs";
 import { createDaggerheartActionSessionGateway } from "../src/foundry/systems/daggerheart/action-session-gateway.mjs";
+import { rollDuality } from "../src/foundry/systems/daggerheart/trait-roll.mjs";
 
 const { handlers } = actions;
 
@@ -74,6 +75,34 @@ test("with no GM connected a trait roll writes the actor's own resources, clampe
   actor.diceRoll = async () => rolled(log, [{ key: "hope", value: 1, total: 1 }]);
   await run(ACTOR_COMMANDS.ROLL_ABILITY, { ability: "presence" });
   assert.deepEqual(log, [{ id: "hero", changes: { "system.resources.hope.value": 5 } }], "Hope stops at its maximum");
+});
+
+test("rollDuality rolls a trait against a difficulty as a reaction and returns the system's whole result", async () => {
+  const { actor, log } = setup({ activeGM: { id: "gm1" } });
+  const configs = [];
+  const result = rolled(log, []);
+  actor.diceRoll = async config => { configs.push(config); return result; };
+  const output = await rollDuality(actor, { trait: "agility", advantage: 1, experiences: ["exp1"], reaction: true, difficulty: 15, title: "Reaction Roll" });
+  assert.equal(output, result, "the roll and message come back for the caller to read");
+  assert.deepEqual(configs, [{
+    event: {}, title: "Reaction Roll", headerTitle: "Duality Roll: Wren", effects: [],
+    roll: { trait: "agility", type: "trait", advantage: 1, difficulty: 15 }, experiences: ["exp1"], hasRoll: true, actionType: "reaction", dialog: { configure: false }
+  }]);
+  assert.deepEqual(log, [{ proxied: [{ key: "hope", value: -1, total: -1 }] }], "the experience's Hope is spent");
+  // Without a difficulty the roll carries none, and the title is the trait's.
+  await rollDuality(actor, { trait: "knowledge" });
+  assert.deepEqual([configs[1].title, configs[1].roll, configs[1].actionType], ["Knowledge Roll", { trait: "knowledge", type: "trait", advantage: 0 }, "action"]);
+});
+
+test("rollDuality refuses a bad trait, difficulty or title before the system is called", async () => {
+  const { actor } = setup();
+  let called = 0;
+  actor.diceRoll = async () => { called += 1; return null; };
+  for (const choices of [{ trait: "luck" }, { trait: "agility", difficulty: 12.5 }, { trait: "agility", difficulty: "15" }, { trait: "agility", title: 3 }, { trait: "agility", reaction: "yes" }, { trait: "agility", experiences: ["nope"] }]) {
+    await assert.rejects(rollDuality(actor, choices), refuses("INVALID_INPUT"), JSON.stringify(choices));
+  }
+  assert.equal(await rollDuality(actor, { trait: "agility" }), null, "a refused roll is null");
+  assert.equal(called, 1);
 });
 
 test("a trait roll is refused before the system is called for a bad payload or too little Hope", async () => {

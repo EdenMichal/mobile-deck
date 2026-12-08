@@ -1,5 +1,12 @@
 # Changelog
 
+## Mobile Deck 1.8.0
+
+- **Daggerheart beta.** Mobile Deck now works in Daggerheart worlds on the Foundryborne system, 2.2.1 or later, with Foundry v14. This first step covers the character sheet and rolling for existing player characters. Tap a trait to roll it with advantage, disadvantage, experiences or as a reaction, and the result shows the Hope and Fear dice. Mark Hit Points, Stress, Hope and armor slots on their pips. Attack with a weapon or use an action from a domain card, feature or item, and pick the target from a list, so it works with the map off. Move domain cards between loadout and vault, equip gear, and edit quantities, gold and the Biography text. The Combat tab, rests, party inventory and the Character Builder don't cover Daggerheart yet. The README lists what's missing.
+- **End Turn with the map off.** End Turn failed for players with the map off in worlds that run Monk's Combat Details. That module looks up the current token before every turn change, and a phone with the map off has no tokens to look up. End Turn, Next Turn and Previous Turn now work there.
+- **Tablets open on the wide sheet.** On a landscape tablet the character sheet could open in the phone layout. D&D5e corrected itself after half a second. A Daggerheart sheet stayed that way until the next tap. The sheet now opens in the wide layout.
+- **The running combat shows.** With the map off, the Combat tab could show an old combat that had ended while another one was running. It now shows the running one.
+
 ## Mobile Deck 1.7.1
 
 - **The turn tracker counts every use.** Using an ability from Foundry's own character sheet, the hotbar, a macro or another module now marks its Action, Bonus Action or Reaction on the Actions tab, the same as using it from Mobile Deck. It works from a desktop client too: a player who uses their desktop sheet sees the token flip on their phone.

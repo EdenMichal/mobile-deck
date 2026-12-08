@@ -81,7 +81,7 @@ function fakeCombat({ started = true, round = started ? 1 : 0, turn = 0 } = {}) 
 }
 
 function gatewayFor(combat, systemIntegration, { isGM = false } = {}) {
-  const game = { combat: null, combats: [combat], user: { id: "user1", isGM }, world: { id: "world1" }, scenes: { current: undefined } };
+  const game = { combat: null, combats: combat ? [combat] : [], user: { id: "user1", isGM }, world: { id: "world1" }, scenes: { current: undefined } };
   return createFoundryCombatGateway({
     getGame: () => game,
     getCanvas: () => ({ ready: false, scene: null }),
@@ -181,6 +181,42 @@ test("the adapter can name the current combatant and add fields to each row", ()
   assert.deepEqual(seen, ["user1", "user1"]);
   // Defaults stay unsaid, so the record only grows when a system differs.
   for (const key of ["usesInitiative", "turnControls", "showsRound"]) assert.equal(Object.hasOwn(snapshot, key), false);
+});
+
+test("the adapter's combat, combatant and control fields reach the records, and nobody else's do", () => {
+  const seen = [];
+  const adapter = {
+    ...spotlight,
+    combatFields: (combat, game) => { seen.push(["combat", combat.id, game.user.id]); return { spotlight: { holderId: "c1" }, id: "ignored" }; },
+    combatantFields: (combatant, user, combat) => { seen.push(["combatant", combatant.id, combat?.id]); return { spotlightRequestOrder: combatant.id === "c2" ? 1 : 0 }; },
+    controlFields: (combat, game) => { seen.push(["controls", combat?.id ?? null, game.user.isGM]); return { canGiveSpotlight: Boolean(combat), isGM: "ignored" }; }
+  };
+  const gateway = gatewayFor(fakeCombat(), { initiativeDecimals: () => 0, combat: adapter }, { isGM: true });
+  const snapshot = gateway.snapshot();
+  assert.deepEqual(snapshot.spotlight, { holderId: "c1" });
+  assert.equal(snapshot.id, "combat1", "shared fields win over the adapter's");
+  assert.deepEqual(snapshot.combatants.map((entry) => entry.spotlightRequestOrder), [0, 1]);
+  const controls = gateway.controlsSnapshot();
+  assert.equal(controls.canGiveSpotlight, true);
+  assert.equal(controls.isGM, true);
+  assert.deepEqual(seen, [["combatant", "c1", "combat1"], ["combatant", "c2", "combat1"], ["combat", "combat1", "user1"], ["controls", "combat1", true]]);
+
+  // With no combat the control hook still runs, and says so with a null combat.
+  const empty = gatewayFor(null, { initiativeDecimals: () => 0, combat: adapter }, { isGM: true });
+  assert.equal(empty.snapshot(), null);
+  assert.equal(empty.controlsSnapshot().canGiveSpotlight, false);
+
+  // dnd5e and pf2e define none of these, so neither record grows.
+  for (const integration of [dnd5eIntegration, pf2eIntegration]) {
+    const native = gatewayFor(fakeCombat(), integration, { isGM: true });
+    for (const key of ["spotlight", "canGiveSpotlight", "canClearSpotlight"]) {
+      assert.equal(Object.hasOwn(native.snapshot(), key), false, key);
+      assert.equal(Object.hasOwn(native.controlsSnapshot(), key), false, key);
+    }
+    for (const row of native.snapshot().combatants) {
+      for (const key of ["spotlightRequested", "spotlightRequestOrder", "canRequestSpotlight", "actionTokens"]) assert.equal(Object.hasOwn(row, key), false, key);
+    }
+  }
 });
 
 test("the gateway refuses initiative and turn-order actions a spotlight system does not have", async () => {

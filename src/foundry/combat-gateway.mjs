@@ -67,11 +67,13 @@ export function createFoundryCombatGateway({
     const order = { started: Boolean(combat.started), round: combat.round, turn: combat.turn, turnIds: turns.map((combatant) => String(combatant?.id ?? "")) };
     const combatants = turns
       .filter((combatant) => combatant?.visible !== false)
-      .map((combatant) => combatantRecord(combatant, currentId, game, currentSceneId, sceneId, order, combatAdapter));
+      .map((combatant) => combatantRecord(combatant, currentId, game, currentSceneId, sceneId, order, combatAdapter, combat));
     const currentScene = sceneId
       ? sceneId === currentSceneId
       : combatants.some((combatant) => combatant.sceneId === currentSceneId);
     return Object.freeze({
+      // A system's own combat fields (Daggerheart's spotlight) go first so the shared ones win.
+      ...combatAdapter.combatFields?.(combat, game),
       id: String(combat.id ?? ""),
       instanceRevision,
       sceneId,
@@ -104,6 +106,8 @@ export function createFoundryCombatGateway({
     const pending = combatAdapter.usesInitiative ? Array.from(combat?.combatants ?? []).filter(canRollInitiative) : [];
     const canPrepare = Boolean(combat && !combat.started && canGmMutateCombat(combat, game?.user, "update", { round: 0 }));
     return Object.freeze({
+      // A system's own GM control flags go first so the shared ones win.
+      ...combatAdapter.controlFields?.(combat ?? null, game),
       isGM: Boolean(game?.user?.isGM),
       combatId: combat ? String(combat.id ?? "") : null,
       sceneId: String(combat?.scene?.id ?? combat?.scene ?? ""),
@@ -399,14 +403,14 @@ async function pingCombatantToken(canvas, token, user) {
 }
 
 // Project a live Combatant into the serializable combat row, including current ownership and action availability.
-function combatantRecord(combatant, currentId, game, currentSceneId, linkedSceneId, order = null, combatAdapter = NATIVE_COMBAT) {
+function combatantRecord(combatant, currentId, game, currentSceneId, linkedSceneId, order = null, combatAdapter = NATIVE_COMBAT, combat = null) {
   const token = combatant.token;
   const sceneId = combatantSceneId(combatant, linkedSceneId);
   const onCurrentScene = Boolean(sceneId && sceneId === currentSceneId);
   const owned = combatantOwned(combatant, game?.user);
   return Object.freeze({
     // The system's own fields go first so the shared ones below always win.
-    ...combatAdapter.combatantFields?.(combatant, game?.user),
+    ...combatAdapter.combatantFields?.(combatant, game?.user, combat),
     id: String(combatant.id ?? ""),
     sceneId,
     actorId: String(combatant.actorId ?? combatant.actor?.id ?? ""),
@@ -447,7 +451,9 @@ function canRollInitiative(combatant) {
 
 // Normalize a system's optional `combat` adapter. A system without initiative
 // or a turn order (a spotlight) says so here; the flags it changes are published
-// on the combat records, and the ones it leaves alone stay unsaid.
+// on the combat records, and the ones it leaves alone stay unsaid. Its optional
+// record hooks (`combatFields`, `combatantFields`, `controlFields`) and `actions`
+// are absent for systems that do not define them, so their records do not change.
 function resolveCombatAdapter(adapter = null) {
   const usesInitiative = adapter?.usesInitiative !== false;
   const turnOrder = adapter?.turnControls !== "spotlight";
@@ -461,6 +467,9 @@ function resolveCombatAdapter(adapter = null) {
     currentCombatantId,
     turn: adapter ? strictTurn : nativeTurn,
     combatantFields: typeof adapter?.combatantFields === "function" ? adapter.combatantFields : null,
+    combatFields: typeof adapter?.combatFields === "function" ? adapter.combatFields : null,
+    controlFields: typeof adapter?.controlFields === "function" ? adapter.controlFields : null,
+    actions: adapter?.actions && typeof adapter.actions === "object" ? adapter.actions : null,
     presentation: Object.freeze({
       ...(usesInitiative ? {} : { usesInitiative: false }),
       ...(turnOrder ? {} : { turnControls: "spotlight" }),

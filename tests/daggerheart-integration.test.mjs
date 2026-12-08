@@ -7,6 +7,7 @@ import { FakeCollection, FakeResourceUpdateMap, fakeCharacter, fakeDualityRoll, 
 import { ACTOR_COMMANDS } from "../src/kernel/command-names.mjs";
 import { selectSystemIntegration, assertSystemIntegration } from "../src/foundry/system-integration.mjs";
 import { daggerheartIntegration } from "../src/foundry/systems/daggerheart/integration.mjs";
+import { appClassesSupported } from "../src/foundry/systems/daggerheart/system-data.mjs";
 import { createFoundryCombatGateway } from "../src/foundry/combat-gateway.mjs";
 import { createFoundryCommandGateway } from "../src/foundry/command-gateway.mjs";
 
@@ -24,6 +25,12 @@ test("the integration is selected for the daggerheart system id", () => {
   assert.equal(daggerheartIntegration.id, "daggerheart");
   assert.ok(Object.isFrozen(daggerheartIntegration) && Object.isFrozen(daggerheartIntegration.services) && Object.isFrozen(daggerheartIntegration.actors));
   assert.equal(daggerheartIntegration.initiativeDecimals(), 0);
+});
+
+test("system application classes are trusted only on the 2.2 line Mobile Deck has run against", () => {
+  for (const version of ["2.2.1", "2.2.0", "2.2.14"]) assert.equal(appClassesSupported({ system: { version } }), true, version);
+  for (const version of ["2.3.0", "2.1.9", "3.0.0", "2.2", "2.2.1-beta", "", undefined]) assert.equal(appClassesSupported({ system: { version } }), false, String(version));
+  assert.equal(appClassesSupported(null), false);
 });
 
 test("Foundry before v14 is refused", () => {

@@ -729,6 +729,12 @@ if (isGamePage) {
       scope.own(() => { if (visualIsolationController === isolation) visualIsolationController = null; });
       moduleOverlayGateway.enable(scope, { reconcileApplications: nativeApplications.reconcileApplications });
       settingsCompatibilityGateway.enable(scope);
+      // A system's user queries (Daggerheart's damage and reaction prompts) answered by Mobile
+      // Deck's own prompts while it shows; the system's handlers come back with this scope.
+      systemIntegration.services.userQueries?.({
+        isActive: () => kernel?.active === true && readPolicy().active,
+        prompt: (request, options) => kernel ? kernel.showSystemPrompt(request, options) : Promise.resolve(undefined)
+      })?.install(scope);
       enableMobileJournalReader(scope, {
         isActive: () => kernel?.active === true && readPolicy().runtimeMode !== "desktop",
         openJournal: (journalId, target) => kernel.openJournalTarget(journalId, target),

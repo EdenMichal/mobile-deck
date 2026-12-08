@@ -5,6 +5,7 @@ import { createDaggerheartActionSessionGateway } from "./action-session-gateway.
 import { createDaggerheartBiographyGateway } from "./biography-gateway.mjs";
 import { createDaggerheartQuickbarGateway } from "./quickbar-gateway.mjs";
 import { createDaggerheartHotbarGateway } from "./hotbar-gateway.mjs";
+import { createDaggerheartQueryGateway } from "./user-queries.mjs";
 import { createActorEditorGateway } from "../../native-actor-editor-gateway.mjs";
 import { createFoundryTemplatePlacementGateway } from "../../native-template-placement-gateway.mjs";
 import { createNativeTokenPlacementGateway } from "../../native-token-placement-gateway.mjs";
@@ -72,6 +73,8 @@ export const daggerheartIntegration = Object.freeze({
     hotbar: createDaggerheartHotbarGateway,
     // Native defaults: Daggerheart 2.2.1 places its templates through core Foundry.
     templates: createFoundryTemplatePlacementGateway,
-    tokenPlacement: createNativeTokenPlacementGateway
+    tokenPlacement: createNativeTokenPlacementGateway,
+    // The armor and reaction prompts, in place of the system's dialogs while Mobile Deck shows.
+    userQueries: createDaggerheartQueryGateway
   })
 });

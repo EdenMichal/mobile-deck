@@ -67,7 +67,7 @@ test("the header names the character, their class and heritage, level and tier, 
   assert.equal(one(header, ".ve-character-origin-copy").textContent, "Elf · Wildborne");
   assert.equal(one(header, ".ve-character-level-badge").getAttribute("aria-label"), "Level 2, Tier 2");
   assert.equal(one(header, ".ve-character-header-hp-main").textContent, "Hit Points2/ 6");
-  assert.equal(one(header, ".ve-character-header-temp-hp").textContent, "Stress1/6");
+  assert.equal(one(header, ".ve-character-header-temp-hp").textContent, "Stress1/ 6");
   assert.equal(one(header, ".ve-character-health-current").style.width, "67%");
   assert.deepEqual(all(header, ".ve-character-header-vital").map((vital) => [vital.dataset.vital, vital.textContent]),
     [["evasion", "Evasion12"], ["armor", "Armor1/3"], ["hope", "Hope3/5"], ["thresholds", "Thresholds8/15"]]);

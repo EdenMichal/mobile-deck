@@ -27,7 +27,8 @@
     & .ve-dh-vital.is-hope .ve-header-vital-value > i { color: var(--ve-dh-hope) !important; }
     & .ve-dh-vital.is-thresholds .ve-header-vital-value > i { color: var(--ve-dh-hp) !important; }
     & .ve-dh-vital .ve-header-vital-value > strong { white-space: nowrap !important; font-variant-numeric: tabular-nums !important; }
-    & .ve-dh-class-line > span { overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    /* "Class / Subclass" is long beside the level badge on a narrow phone: two lines before it is cut. */
+    & .ve-dh-class-line > span { overflow: hidden !important; display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; line-clamp: 2 !important; overflow-wrap: anywhere !important; white-space: normal !important; }
 
     /* ---- Setup and level-up notice, death banner ---- */
     & .ve-dh-notice {
@@ -223,9 +224,13 @@
     /* ---- Rows: description text, trackers, equip toggle, quantity stepper ---- */
     & .ve-dh-item > .ve-sheet-item-inline { padding-left: 13px !important; }
     & .ve-dh-item > .ve-sheet-item-row { min-height: 54px !important; }
+    /* The line under an item's name shares the row with its toggle or stepper: it wraps before it is cut. */
+    & .ve-dh-item > .ve-sheet-item-row .ve-sheet-item-copy > small { overflow: visible !important; overflow-wrap: anywhere !important; white-space: normal !important; }
     & .ve-dh-description p { margin: 0 0 0.6em !important; overflow-wrap: anywhere !important; white-space: pre-line !important; }
     & .ve-dh-description p:last-child { margin-bottom: 0 !important; }
     & .ve-dh-item .ve-sheet-item-inline-actions button { min-height: 44px !important; }
+    /* A row's action shares the line with the sheet and delete buttons, so a long name wraps instead of being cut. */
+    & .ve-dh-item .ve-sheet-item-inline-actions button.ve-dh-action-button > span { overflow: visible !important; overflow-wrap: anywhere !important; white-space: normal !important; text-align: start !important; line-height: 1.15 !important; }
     & .ve-dh-item .ve-sheet-item-inline-actions button.ve-dh-delete { color: var(--ve-dh-hp) !important; }
     & .ve-dh-tracker { display: inline-flex !important; align-items: center !important; gap: 5px !important; color: var(--ve-subtle) !important; font-size: 0.66rem !important; }
     & .ve-dh-tracker b { color: var(--ve-text) !important; font-size: 0.74rem !important; font-variant-numeric: tabular-nums !important; }
@@ -348,6 +353,8 @@
   .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-action-session-messages.daggerheart.ve-native-cards {
     /* The cards sit in a list shaped like the native chat log, so the system's own card styles apply. */
     & > .ve-dh-card-list { margin: 0 !important; padding: 0 !important; display: block !important; height: auto !important; overflow: visible !important; list-style: none !important; }
+    /* The card keeps the system's dark face in either theme, so its heading keeps the system's light text. */
+    & .chat-message .message-header h4 { color: var(--beige, #efe6d8) !important; }
     & .ve-dh-inert { pointer-events: none !important; cursor: default !important; }
     & .ve-dh-inert:is(.duality-action-damage, .damage-button, .action-areas, .button-target-selection, .roll-all-save-button),
     & .target-selector:has(.button-target-selection.ve-dh-inert) { display: none !important; }
@@ -383,4 +390,18 @@
   .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-roll-result-layer[data-roll-tone="hope"] .ve-roll-result-outcome { color: #e0b64f !important; }
   .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-roll-result-layer[data-roll-tone="fear"] .ve-roll-result-outcome { color: #a58cf0 !important; }
   .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-roll-result-layer[data-roll-tone="critical"] .ve-roll-result-outcome { color: #6fd0a0 !important; }
+  /* On the light surface the same three tones, deep enough to read. */
+  .ve-mobile-app[data-ve-style-authority][data-form-factor][data-theme="light"] .ve-roll-result-layer[data-roll-tone="hope"] .ve-roll-result-outcome { color: #80600d !important; }
+  .ve-mobile-app[data-ve-style-authority][data-form-factor][data-theme="light"] .ve-roll-result-layer[data-roll-tone="fear"] .ve-roll-result-outcome { color: #6148b8 !important; }
+  .ve-mobile-app[data-ve-style-authority][data-form-factor][data-theme="light"] .ve-roll-result-layer[data-roll-tone="critical"] .ve-roll-result-outcome { color: #1f7a52 !important; }
+  /* The duality dice lead the expression: the Hope die, then the Fear die. A third die is the
+     advantage or disadvantage d6 and keeps the sheet's accent. */
+  .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-roll-result-layer[data-roll-tone] .ve-roll-result-expression > .ve-roll-result-die {
+    &:nth-child(1) > .ve-roll-result-die-icon { background: #e0b64f !important; }
+    &:nth-child(1) > i { color: #e0b64f !important; }
+    &:nth-child(1) > strong { color: #1d1606 !important; text-shadow: none !important; }
+    &:nth-child(3) > .ve-roll-result-die-icon { background: #7d5fe0 !important; }
+    &:nth-child(3) > i { color: #7d5fe0 !important; }
+    &:nth-child(3) > strong { color: #fff !important; }
+  }
 }

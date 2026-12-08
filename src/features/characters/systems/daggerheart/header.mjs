@@ -71,7 +71,9 @@ function hitPoints(actor, commands, scope) {
       ] }, scope),
       node("button", { className: "ve-character-header-temp-hp", attrs: { type: "button", "aria-label": marked(stressLabel, stress) }, on: { click: showTrackers }, children: [
         node("small", { text: stressLabel }),
-        node("div", { children: [node("i", { className: "fa-sharp fa-solid fa-bolt", attrs: { "aria-hidden": "true" } }), node("strong", { text: `${number(commands, stress.value)}/${number(commands, stress.max)}` })] })
+        // Drawn as the Hit Points value is: the marks large, the maximum small beside them.
+        node("div", { className: "ve-character-header-hp-value", children: [node("i", { className: "fa-sharp fa-solid fa-bolt", attrs: { "aria-hidden": "true" } }),
+          node("strong", { text: number(commands, stress.value) }), node("span", { text: `/ ${number(commands, stress.max)}` })] })
       ] }, scope)
     ] }),
     node("div", { className: `ve-character-header-health-track${hp.max > 0 ? "" : " is-neutral"}`, attrs: { role: "img", "aria-label": marked(hpLabel, hp) }, children: [fill] })

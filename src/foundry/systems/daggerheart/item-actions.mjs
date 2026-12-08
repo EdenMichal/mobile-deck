@@ -42,7 +42,10 @@ export async function useItemAction(actor, payload, context) {
     : { configure: false };
   // Without a roll the system would ask for the cost in a dialog of its own; Shift skips it.
   const event = facts.roll ? {} : { shiftKey: true };
-  const config = await action.use(event, { ...(targetUuid ? { targetUuid } : {}), dialog });
+  const release = countUse(action);
+  let config;
+  try { config = await action.use(event, { ...(targetUuid ? { targetUuid } : {}), dialog }); }
+  finally { release(); }
   if (state.refused) cannotPay();
   // The system refused (it has warned why) or a hook cancelled the action.
   if (!config) return null;
@@ -55,6 +58,17 @@ export async function useItemAction(actor, payload, context) {
     actionId: facts.id,
     targets: Object.freeze(targetResults(config))
   });
+}
+
+// The system spends a use only where its dialog has ticked the uses box: UsesField.execute reads
+// `config.uses.enabled`, which the dialog's form sets. No dialog opens here, so tick it as the
+// system builds the config. Returns the function that stops listening.
+function countUse(action) {
+  const hooks = globalThis.Hooks;
+  if (typeof hooks?.on !== "function" || typeof hooks.off !== "function") return () => {};
+  const name = `${text(globalThis.CONFIG?.DH?.id) || "daggerheart"}.preUseAction`;
+  const id = hooks.on(name, (used, config) => { if (used === action && config?.uses) config.uses.enabled = true; });
+  return () => hooks.off(name, id);
 }
 
 /** The dialog class handed to the system for one use. It stands in for the roll dialog: applies

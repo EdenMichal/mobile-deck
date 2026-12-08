@@ -115,6 +115,7 @@ function installUse(action, { log = [], hasRoll = true, lite = false, costs = []
     if (result === null) return undefined;
     const config = { hasRoll, costs: costs.map(cost => ({ ...cost })), uses, targets, data: { rules: { roll: {} } }, resourceUpdates: new FakeResourceUpdateMap(log),
       ...(hasRoll ? { roll: { type: "attack", advantage: 0, ...(lite ? { lite: true } : {}) } } : {}), message };
+    globalThis.Hooks?.call("daggerheart.preUseAction", this, config);
     const roll = { constructFormula() { call.formulas += 1; } };
     const dialog = async subject => {
       if (!options.dialog?.class) return true;
@@ -323,6 +324,31 @@ test("an action with no roll runs straight away, and one with a cost only once t
   // Limited uses count as a cost.
   Object.assign(hold, { cost: [], uses: { value: 0, max: "1" } });
   await assert.rejects(run(ACTOR_COMMANDS.USE_ITEM, { itemId: "f-hope", actionId: "holdAct" }), confirm);
+});
+
+test("a limited action's use is counted, which the system leaves to its dialog", async () => {
+  const listeners = new Map();
+  globalThis.Hooks = {
+    on(name, handler) { const id = listeners.size + 1; listeners.set(id, [name, handler]); return id; },
+    off(name, id) { if (listeners.get(id)?.[0] === name) listeners.delete(id); },
+    call(name, ...args) { for (const [hook, handler] of listeners.values()) if (hook === name) handler(...args); return true; }
+  };
+  try {
+    const { actor, run } = setup({ activeGM: { id: "gm1" } });
+    const hold = actor.items.get("f-hope").system.actions[0];
+    Object.assign(hold, { cost: [], uses: { value: 0, max: "1" } });
+    const limited = installUse(hold, { hasRoll: false, uses: { value: 0, max: "1" } });
+    await run(ACTOR_COMMANDS.USE_ITEM, { itemId: "f-hope", actionId: "holdAct", confirmedCost: true });
+    assert.equal(limited[0].config.uses.enabled, true);
+    assert.equal(listeners.size, 0, "nothing is left listening");
+    // An action with no limit has nothing to count, and a refused use stops listening too.
+    const free = installUse(attackOf(actor));
+    await run(ACTOR_COMMANDS.USE_ITEM, { itemId: "bow", actionId: "bowAtk" });
+    assert.equal(free[0].config.uses, null);
+    hold.use = async () => { throw new Error("refused"); };
+    await assert.rejects(run(ACTOR_COMMANDS.USE_ITEM, { itemId: "f-hope", actionId: "holdAct", confirmedCost: true }));
+    assert.equal(listeners.size, 0);
+  } finally { delete globalThis.Hooks; }
 });
 
 test("the system applies an action's costs, and with no GM connected the owner's share is written here", async () => {

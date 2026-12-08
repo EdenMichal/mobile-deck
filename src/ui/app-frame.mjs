@@ -21,6 +21,8 @@ import { bindCharacterHeaderScroll } from "./character-header-scroll.mjs";
 import { createSceneTabGesture } from "./scene-tab-gesture.mjs";
 import { createControlsGuide } from "./controls-guide.mjs";
 import { createControlsInvitation } from "./controls-invitation.mjs";
+import { createSystemPromptHost } from "./system-prompt-host.mjs";
+import { characterSheetFor } from "../features/characters/system-sheets.mjs";
 import { visibleCompanionRoute } from "../kernel/tablet-layout.mjs";
 
 const SCREENS = Object.freeze({
@@ -255,9 +257,18 @@ export function createAppFrame({ store, commands, policy, scope, mobileBackGatew
   nav.append(layoutToggles, rotateSuggestion, navRoutes, navSideToggle);
   nav.append(pauseNotice);
 
+  // A game system's prompt (Daggerheart's armor and reaction prompts) above every route; its
+  // renderers come from the world's system sheet entry.
+  const systemPromptHost = createSystemPromptHost({
+    scope,
+    commands,
+    resolveRenderer: kind => characterSheetFor(store.state.snapshot?.world?.systemId)?.prompts?.[kind] ?? null,
+    onChange: () => closeWatcherBack.sync()
+  });
   const backDispatcher = createVeBackDispatcher({
     getState: () => store.state,
     commands,
+    blocked: () => !systemPromptHost.element.hidden,
     nativeApplications: {
       topmost: () => nativeApplications?.settings?.topmost?.() ?? nativeApplications?.admissions?.topmost?.(),
       closeTopmost: () => nativeApplications?.settings?.topmost?.()
@@ -266,7 +277,7 @@ export function createAppFrame({ store, commands, policy, scope, mobileBackGatew
     getRoot: () => root.ownerDocument ?? root
   });
   // Describe admitted native application layers for the shared Back/CloseWatcher stack.
-  const nativeBackLayers = () => [...(nativeApplications?.admissions?.layers ?? []), ...(nativeApplications?.settings?.layers ?? []), ...(!controlsGuide.element.hidden ? ["controls-guide"] : [])];
+  const nativeBackLayers = () => [...(nativeApplications?.admissions?.layers ?? []), ...(nativeApplications?.settings?.layers ?? []), ...(!controlsGuide.element.hidden ? ["controls-guide"] : []), ...(!systemPromptHost.element.hidden ? ["system-prompt"] : [])];
   const closeWatcherBack = createVeCloseWatcherBack({
     scope,
     getLayers: () => veCloseWatcherLayers(store.state, { splitActive: activeSplitScreen, nativeLayers: nativeBackLayers() }),
@@ -293,6 +304,7 @@ export function createAppFrame({ store, commands, policy, scope, mobileBackGatew
     nav
   );
   root.append(combatControlsHost);
+  root.append(systemPromptHost.element);
   root.append(reconnectBlocker.element);
   root.append(modeTransitionBlocker.element);
   root.append(graphicsRecovery.element);
@@ -1006,6 +1018,8 @@ export function createAppFrame({ store, commands, policy, scope, mobileBackGatew
     },
     unmount,
     openControlsGuide: anchor => controlsGuide.show(anchor),
+    // A system prompt answered on whatever tab is open; resolves undefined when it goes unanswered.
+    showSystemPrompt: (request, options) => systemPromptHost.show(request, options),
     refreshControlsInvitation: () => controlsInvitation.reconcile(),
     readSceneInteractionState,
     watchSceneInteraction,
@@ -1679,10 +1693,12 @@ export function snapshotPresentationChangedForRoute(previous, current) {
     }
     return previous.snapshot.selectedActor !== current.snapshot.selectedActor
       || actionsTrackerChanged(previous, current)
+      // A system's table record (Daggerheart's Fear chip); undefined for the others.
+      || previous.snapshot.table !== current.snapshot.table
       || (previous.snapshot.actors !== current.snapshot.actors
         && actorMenuSignature(previous.snapshot.actors) !== actorMenuSignature(current.snapshot.actors));
   }
-  if (current.route === "combat") return previous.snapshot.combat !== current.snapshot.combat;
+  if (current.route === "combat") return previous.snapshot.combat !== current.snapshot.combat || previous.snapshot.table !== current.snapshot.table;
   if (current.route === "journals") return previous.snapshot.journals !== current.snapshot.journals;
   if (current.route === "scene") return scenePresentationKey(previous.snapshot) !== scenePresentationKey(current.snapshot);
   return false;
@@ -1978,7 +1994,7 @@ export function companionPaneChanged(previous, current) {
   if (current.route === "chat") return false;
   if (previous.viewRevision !== current.viewRevision || previous.status !== current.status) return true;
   if (current.route === "journals") return journalPresentationChanged(previous, current) || previous.snapshot?.journals !== current.snapshot?.journals;
-  return previous.snapshot?.combat !== current.snapshot?.combat;
+  return previous.snapshot?.combat !== current.snapshot?.combat || previous.snapshot?.table !== current.snapshot?.table;
 }
 
 // Name the companion pane after the screen it shows, using the same words as the rail.

@@ -106,3 +106,21 @@ test("sheet initiative says so when the character has already rolled", () => {
   globalThis.game = { combat: null, combats: [combat] };
   assert.throws(() => rollInitiative(actor), { name: "CommandError", code: "ALREADY_ROLLED" });
 });
+
+test("a spotlight request goes to the running combat, not the stale one game.combat names", async () => {
+  const writes = [];
+  const pc = { id: "c1", name: "Hero", isNPC: false, visible: true, players: [], system: { spotlight: { requesting: false, requestOrderIndex: 0 } },
+    testUserPermission: () => true, async update(changes) { writes.push(changes); } };
+  const running = { ...fakeCombat({ id: "running", combatants: [pc] }), turn: null, combatant: null };
+  const stale = fakeCombat({ id: "stale", active: false, combatants: [] });
+  const game = { combat: stale, combats: [stale, running], user: { id: "user1", isGM: false }, world: { id: "world1" }, scenes: { current: null } };
+  const actions = { async requestSpotlight(combat, combatant, requesting) { writes.push({ combat: combat.id, combatant: combatant.id, requesting }); } };
+  const gateway = createFoundryCombatGateway({
+    getGame: () => game,
+    getCanvas: () => ({ ready: false, scene: null }),
+    systemIntegration: { initiativeDecimals: () => 0, combat: { usesInitiative: false, turnControls: "spotlight", showsRound: false, actions } }
+  });
+  await gateway.requestSpotlight({ combatId: "running", combatantId: "c1", requesting: true }, { worldId: "world1", userId: "user1", connectionGeneration: 0 });
+  assert.deepEqual(writes, [{ combat: "running", combatant: "c1", requesting: true }]);
+  await assert.rejects(gateway.requestSpotlight({ combatId: "stale", combatantId: "c1", requesting: true }, { worldId: "world1", userId: "user1", connectionGeneration: 0 }), { code: "STALE_COMBAT" });
+});

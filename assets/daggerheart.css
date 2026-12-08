@@ -404,4 +404,176 @@
     &:nth-child(3) > i { color: #7d5fe0 !important; }
     &:nth-child(3) > strong { color: #fff !important; }
   }
+
+  /* ---- Combat tab, spotlight systems: who holds or wants the spotlight, the ask and the hand-over.
+     The rows carry is-spotlight only for a spotlight system, so a turn-order system is untouched. ---- */
+  .ve-mobile-app[data-form-factor] .ve-combat-list > li.is-spotlight {
+    grid-template-columns: 50px minmax(0, 1fr) auto !important;
+    row-gap: 7px !important;
+    & > .ve-combat-row-controls { grid-column: 3 !important; }
+    & > .ve-combat-spotlight-actions { grid-column: 2 / -1 !important; display: flex !important; flex-wrap: wrap !important; gap: 6px !important; }
+    &.has-spotlight-actions > .ve-combat-portrait { grid-row: span 2 !important; align-self: start !important; }
+    & .ve-combat-name { gap: 2px !important; }
+    & .ve-combat-name > small.ve-combat-spotlight-state { display: flex !important; align-items: center !important; gap: 5px !important; min-width: 0 !important; color: var(--ve-subtle) !important; font-size: 0.72rem !important; font-weight: 700 !important; }
+    & .ve-combat-spotlight-state > span { min-width: 0 !important; overflow-wrap: anywhere !important; }
+    & .ve-combat-spotlight-state.is-holder { color: var(--ve-gold) !important; }
+    & .ve-combat-spotlight-state.is-requesting { color: var(--ve-text) !important; }
+    & .ve-combat-spotlight-state.is-requesting > i { color: var(--ve-gold) !important; }
+    & .ve-combat-action-tokens { display: flex !important; gap: 4px !important; color: var(--ve-gold) !important; font-size: 0.74rem !important; }
+    & .ve-combat-action-tokens > i.is-spent { opacity: 0.25 !important; }
+    & .ve-combat-spotlight-actions > button {
+      min-height: 42px !important;
+      margin: 0 !important;
+      padding: 6px 14px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 7px !important;
+      border: 1px solid var(--ve-border) !important;
+      border-radius: 999px !important;
+      color: var(--ve-text) !important;
+      background: var(--ve-surface-up) !important;
+      font-size: 0.8rem !important;
+      font-weight: 750 !important;
+      line-height: 1.1 !important;
+    }
+    & .ve-combat-spotlight-actions > button > i { color: var(--ve-gold) !important; }
+    & .ve-combat-spotlight-actions > button.ve-combat-spotlight-request.is-active { border-color: color-mix(in srgb, var(--ve-gold) 70%, var(--ve-border)) !important; background: color-mix(in srgb, var(--ve-gold) 16%, var(--ve-surface-up)) !important; }
+    & .ve-combat-spotlight-actions > button:disabled { opacity: 0.55 !important; }
+    & .ve-combat-spotlight-actions > button:focus-visible { outline: 2px solid var(--ve-gold) !important; outline-offset: 2px !important; }
+  }
+  .ve-mobile-app[data-form-factor] .ve-combat-list > li.is-spotlight.is-requesting:not(.is-current) {
+    border-color: color-mix(in srgb, var(--ve-gold) 45%, var(--ve-border)) !important;
+    border-style: dashed !important;
+  }
+  .ve-mobile-app[data-form-factor] .ve-gm-combat-controls > .ve-gm-combat-spacer { min-width: 0 !important; }
+  .ve-mobile-app[data-form-factor] .ve-scene-combatant.is-requesting .ve-scene-combatant-requesting {
+    position: absolute !important;
+    z-index: 2 !important;
+    inset: -4px -4px auto auto !important;
+    width: 18px !important;
+    height: 18px !important;
+    display: grid !important;
+    place-items: center !important;
+    border-radius: 50% !important;
+    color: #1d1606 !important;
+    background: var(--ve-gold) !important;
+    font-size: 0.6rem !important;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.45) !important;
+  }
+
+  /* ---- System prompts (armor, reaction): above every route and sheet, below the reconnect overlay. ---- */
+  .ve-mobile-app[data-form-factor] .ve-system-prompt-host[hidden] { display: none !important; }
+  .ve-mobile-app[data-form-factor] .ve-system-prompt-layer { z-index: calc(var(--ve-layer-modal, 5000) + 10) !important; }
+  .ve-mobile-app[data-form-factor] .ve-system-prompt-layer.ve-daggerheart-layer {
+    /* The prompt mounts outside the character screen, which is where the sheet's accent is set. */
+    --ve-character-accent: var(--ve-red-bright, #cf2347);
+    & .ve-dh-prompt { --ve-dh-prompt-accent: var(--ve-dh-armor, #9fb6d8); }
+    & .ve-dh-reaction-prompt { --ve-dh-prompt-accent: var(--ve-character-accent, #e0b64f); }
+    & .ve-dh-prompt-head { min-width: 0 !important; display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; gap: 2px 10px !important; }
+    & .ve-dh-prompt-head > small { grid-column: 1 / -1 !important; color: var(--ve-subtle) !important; font-size: 0.68rem !important; font-weight: 800 !important; letter-spacing: 0.04em !important; text-transform: uppercase !important; overflow-wrap: anywhere !important; }
+    & .ve-dh-prompt-head > h3 { grid-column: 1 !important; margin: 0 !important; }
+    & .ve-dh-prompt-head > p { grid-column: 1 !important; color: var(--ve-text) !important; font-size: 0.84rem !important; font-weight: 700 !important; overflow-wrap: anywhere !important; }
+    & .ve-dh-prompt-severity { grid-column: 2 !important; grid-row: 2 / span 2 !important; padding: 6px 12px !important; border: 1px solid color-mix(in srgb, var(--ve-dh-hp, #e0566e) 60%, var(--ve-border)) !important; border-radius: 999px !important; color: var(--ve-dh-hp, #e0566e) !important; background: color-mix(in srgb, var(--ve-dh-hp, #e0566e) 12%, var(--ve-surface)) !important; font-size: 0.86rem !important; font-weight: 850 !important; white-space: nowrap !important; }
+    & .ve-dh-prompt-severity.is-reduced { border-color: color-mix(in srgb, var(--ve-dh-prompt-accent) 70%, var(--ve-border)) !important; color: var(--ve-text) !important; background: color-mix(in srgb, var(--ve-dh-prompt-accent) 18%, var(--ve-surface)) !important; }
+    /* The countdown: a thin bar that empties, and the seconds beside it. */
+    & .ve-dh-prompt-timer { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; gap: 8px !important; }
+    & .ve-dh-prompt-timer-track { height: 4px !important; overflow: hidden !important; border-radius: 999px !important; background: color-mix(in srgb, var(--ve-border) 80%, transparent) !important; }
+    & .ve-dh-prompt-timer-fill { width: 100% !important; height: 100% !important; display: block !important; border-radius: inherit !important; background: var(--ve-dh-prompt-accent) !important; transform: scaleX(var(--ve-dh-prompt-left, 1)) !important; transform-origin: left center !important; transition: transform 250ms linear !important; }
+    & [dir="rtl"] .ve-dh-prompt-timer-fill { transform-origin: right center !important; }
+    & .ve-dh-prompt-timer-text { color: var(--ve-subtle) !important; font-size: 0.7rem !important; font-weight: 750 !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+    & .ve-dh-prompt-timer.is-urgent .ve-dh-prompt-timer-fill { background: var(--ve-dh-hp, #e0566e) !important; }
+    & .ve-dh-prompt-timer.is-urgent .ve-dh-prompt-timer-text { color: var(--ve-dh-hp, #e0566e) !important; }
+    /* Armor Slots: one 44px pip per slot; marked ones are filled and locked. */
+    & .ve-dh-prompt-source { min-width: 0 !important; display: grid !important; gap: 5px !important; }
+    & .ve-dh-prompt-source-head { min-width: 0 !important; display: flex !important; align-items: baseline !important; gap: 8px !important; }
+    & .ve-dh-prompt-source-head > strong { min-width: 0 !important; flex: 1 1 auto !important; overflow: hidden !important; font-size: 0.8rem !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    & .ve-dh-prompt-source-head > small { color: var(--ve-subtle) !important; font-size: 0.7rem !important; font-variant-numeric: tabular-nums !important; }
+    & .ve-dh-prompt-pips { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; }
+    & button.ve-dh-prompt-pip {
+      width: 44px !important;
+      height: 44px !important;
+      min-width: 44px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: grid !important;
+      place-items: center !important;
+      border: 1px solid var(--ve-border) !important;
+      border-radius: 10px !important;
+      color: color-mix(in srgb, var(--ve-subtle) 70%, transparent) !important;
+      background: var(--ve-surface-up) !important;
+      font-size: 0.95rem !important;
+    }
+    & button.ve-dh-prompt-pip.is-selected { border-color: var(--ve-dh-prompt-accent) !important; color: var(--ve-text) !important; background: color-mix(in srgb, var(--ve-dh-prompt-accent) 34%, var(--ve-surface-up)) !important; }
+    & button.ve-dh-prompt-pip.is-spent, & button.ve-dh-prompt-pip.is-spent:disabled { opacity: 1 !important; border-style: dashed !important; color: var(--ve-subtle) !important; background: color-mix(in srgb, var(--ve-subtle) 16%, var(--ve-surface)) !important; }
+    & button.ve-dh-prompt-pip:focus-visible { outline: 2px solid var(--ve-dh-prompt-accent) !important; outline-offset: 1px !important; }
+    & .ve-dh-roll-sheet button.ve-dh-prompt-reduction { border-radius: 10px !important; text-align: start !important; }
+    & .ve-dh-roll-sheet button.ve-dh-prompt-reduction > span { white-space: normal !important; }
+    & .ve-dh-roll-sheet button.ve-dh-roll-reaction[hidden] { display: none !important; }
+    & .ve-dh-prompt-outcome { padding: 8px 10px !important; border-radius: 10px !important; color: var(--ve-text) !important; background: color-mix(in srgb, var(--ve-dh-prompt-accent) 10%, var(--ve-surface)) !important; font-size: 0.8rem !important; font-weight: 700 !important; line-height: 1.35 !important; }
+    & .ve-dh-prompt-hint[hidden] { display: none !important; }
+    /* Reaction result, in place of the choices. */
+    & .ve-dh-prompt-result { display: grid !important; justify-items: center !important; gap: 4px !important; padding: 6px 0 !important; }
+    & .ve-dh-prompt-result-total { display: flex !important; align-items: baseline !important; gap: 10px !important; }
+    & .ve-dh-prompt-result-total > strong { font-size: 2.2rem !important; font-weight: 900 !important; line-height: 1 !important; font-variant-numeric: tabular-nums !important; }
+    & .ve-dh-prompt-result-total > span { color: var(--ve-dh-hope, #e0b64f) !important; font-size: 0.95rem !important; font-weight: 800 !important; }
+    & .ve-dh-prompt-result-outcome { font-size: 0.9rem !important; font-weight: 800 !important; }
+    & .ve-dh-prompt-result-outcome.is-success { color: #6fd0a0 !important; }
+    & .ve-dh-prompt-result-outcome.is-failure { color: var(--ve-dh-hp, #e0566e) !important; }
+  }
+  .ve-mobile-app[data-form-factor][data-theme="light"] .ve-system-prompt-layer .ve-dh-prompt-result-outcome.is-success { color: #1f7a52 !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .ve-mobile-app[data-form-factor] .ve-system-prompt-layer .ve-dh-prompt-timer-fill { transition: none !important; }
+  }
+
+  /* ---- Fear and countdowns, read-only: the Combat tab strip and the sheet's Fear chip ---- */
+  .ve-mobile-app[data-form-factor] .ve-dh-table-strip {
+    --ve-dh-fear: #a58cf0;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    display: grid !important;
+    gap: 10px !important;
+    border: 1px solid var(--ve-border) !important;
+    border-radius: 14px !important;
+    color: var(--ve-text) !important;
+    background: var(--ve-surface) !important;
+
+    & .ve-dh-fear { min-width: 0 !important; display: grid !important; gap: 7px !important; }
+    & .ve-dh-fear-head { display: flex !important; align-items: center !important; gap: 8px !important; font-size: 0.82rem !important; font-weight: 800 !important; }
+    & .ve-dh-fear-head > i { color: var(--ve-dh-fear) !important; }
+    & .ve-dh-fear-head > strong { margin-inline-start: auto !important; font-size: 0.95rem !important; font-variant-numeric: tabular-nums !important; }
+    & .ve-dh-fear-pips { display: flex !important; flex-wrap: wrap !important; gap: 5px !important; }
+    & .ve-dh-fear-pips > i { width: 14px !important; height: 14px !important; border: 1.5px solid color-mix(in srgb, var(--ve-dh-fear) 70%, var(--ve-border)) !important; border-radius: 50% !important; }
+    & .ve-dh-fear-pips > i.is-on { background: var(--ve-dh-fear) !important; }
+    & .ve-dh-countdowns { min-width: 0 !important; display: grid !important; gap: 6px !important; }
+    & .ve-dh-fear + .ve-dh-countdowns { padding-top: 9px !important; border-top: 1px solid color-mix(in srgb, var(--ve-border) 76%, transparent) !important; }
+    & .ve-dh-countdowns > h3 { margin: 0 !important; color: var(--ve-subtle) !important; font-size: 0.62rem !important; font-weight: 800 !important; letter-spacing: 0.05em !important; text-transform: uppercase !important; }
+    & .ve-dh-countdowns > ul { margin: 0 !important; padding: 0 !important; display: grid !important; gap: 6px !important; list-style: none !important; }
+    & .ve-dh-countdown { min-width: 0 !important; display: grid !important; grid-template-columns: 34px minmax(0, 1fr) auto !important; align-items: center !important; gap: 10px !important; }
+    & .ve-dh-countdown-art { width: 34px !important; height: 34px !important; overflow: hidden !important; display: grid !important; place-items: center !important; border-radius: 9px !important; color: var(--ve-subtle) !important; background: var(--ve-surface-up) !important; }
+    & .ve-dh-countdown-art > img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+    & .ve-dh-countdown-copy { min-width: 0 !important; display: grid !important; gap: 1px !important; }
+    & .ve-dh-countdown-copy > strong { overflow: hidden !important; font-size: 0.82rem !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    & .ve-dh-countdown-copy > small { display: flex !important; align-items: center !important; gap: 6px !important; color: var(--ve-subtle) !important; font-size: 0.68rem !important; font-weight: 650 !important; }
+    & .ve-dh-countdown-progress { padding: 3px 10px !important; border: 1px solid var(--ve-border) !important; border-radius: 999px !important; font-size: 0.82rem !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+    & .ve-dh-countdown.is-done .ve-dh-countdown-progress { border-color: color-mix(in srgb, var(--ve-gold) 70%, var(--ve-border)) !important; color: var(--ve-gold) !important; }
+  }
+  .ve-mobile-app[data-form-factor][data-theme="light"] .ve-dh-table-strip { --ve-dh-fear: #6148b8; }
+  .ve-mobile-app[data-form-factor] .ve-combat-screen.has-table-strip > .ve-combat-empty { min-height: 180px !important; }
+  .ve-mobile-app[data-form-factor] .ve-daggerheart-character-screen .ve-sheet-card-heading > .ve-dh-fear-chip {
+    margin-inline-start: auto !important;
+    padding: 3px 10px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    border: 1px solid color-mix(in srgb, #a58cf0 55%, var(--ve-border)) !important;
+    border-radius: 999px !important;
+    color: var(--ve-text) !important;
+    background: color-mix(in srgb, #a58cf0 14%, var(--ve-surface)) !important;
+    font-size: 0.72rem !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    & > i { color: #a58cf0 !important; }
+    & > strong { font-variant-numeric: tabular-nums !important; }
+  }
+  .ve-mobile-app[data-form-factor][data-theme="light"] .ve-daggerheart-character-screen .ve-sheet-card-heading > .ve-dh-fear-chip > i { color: #6148b8 !important; }
 }

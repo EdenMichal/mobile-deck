@@ -1,5 +1,12 @@
 # Changelog
 
+## Mobile Deck 1.9.0
+
+- **Daggerheart spotlight.** The Combat tab in a Daggerheart world now runs on the spotlight. A player can ask for it or cancel the request, and sees their place in the queue and when they have it. Requests use the system's own queue, so the GM's desktop tracker shows the same order. A GM on a phone can give or clear the spotlight.
+- **Armor and Stress when you take damage.** When the GM applies damage to a Daggerheart character, the player's phone shows a prompt to mark armor slots or spend Stress, with a line saying what will be marked. Daggerheart gives up on an answer after 30 seconds, so at 27 seconds the prompt takes the damage as it stands and tells the player.
+- **Reaction rolls.** When the GM asks for a reaction roll, the phone shows the trait and difficulty, with experiences and advantage.
+- **Fear and countdowns.** The Combat tab shows the GM's Fear and the countdowns, and the sheet has a Fear chip. Both are read-only. A world that hides Fear from players keeps it hidden.
+
 ## Mobile Deck 1.8.0
 
 - **Daggerheart beta.** Mobile Deck now works in Daggerheart worlds on the Foundryborne system, 2.2.1 or later, with Foundry v14. This first step covers the character sheet and rolling for existing player characters. Tap a trait to roll it with advantage, disadvantage, experiences or as a reaction, and the result shows the Hope and Fear dice. Mark Hit Points, Stress, Hope and armor slots on their pips. Attack with a weapon or use an action from a domain card, feature or item, and pick the target from a list, so it works with the map off. Move domain cards between loadout and vault, equip gear, and edit quantities, gold and the Biography text. The Combat tab, rests, party inventory and the Character Builder don't cover Daggerheart yet. The README lists what's missing.

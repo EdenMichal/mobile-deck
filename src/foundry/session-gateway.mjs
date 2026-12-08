@@ -106,6 +106,8 @@ export function createFoundrySessionGateway({
   // Increment the session gateway’s named performance counter.
   const count = (name, amount) => performanceObserver?.increment?.(name, amount);
   // Read the requested snapshot domain from current Foundry sources.
+  // A system's table-wide record, read with the combat domain; undefined when the system has none.
+  const readTable = () => typeof systemIntegration.table?.snapshot === "function" ? systemIntegration.table.snapshot(game) ?? null : undefined;
   const readDomain = (domain, reader) => {
     count(`authoritative.read.${domain}`);
     const finish = performanceObserver?.start?.(`authoritative.read.${domain}`) ?? (() => {});
@@ -215,7 +217,8 @@ export function createFoundrySessionGateway({
       const selectedActor = resolveSelectedActor(actors, user);
       const combat = readDomain("combat", () => Object.freeze({
         combat: combatForSnapshot(),
-        controls: combatControlsForSnapshot()
+        controls: combatControlsForSnapshot(),
+        table: readTable()
       }));
       return Object.freeze({
         capturedAt: new Date().toISOString(),
@@ -240,6 +243,8 @@ export function createFoundrySessionGateway({
         scene: readScene(),
         combat: combat.combat,
         combatControls: combat.controls,
+        // A system's table-wide record (Daggerheart's Fear and countdowns); absent for the others.
+        ...(combat.table === undefined ? {} : { table: combat.table }),
         journals: readDomain("journals", () => Object.freeze(visibleJournals(user).map(journalRecord))),
         chat: readDomain("chat", () => Object.freeze(visibleMessages().slice(-30).map(chatRecord)))
       });
@@ -281,10 +286,12 @@ export function createFoundrySessionGateway({
       if (domains.has("combat")) {
         const combat = readDomain("combat", () => Object.freeze({
           combat: combatForSnapshot(),
-          controls: combatControlsForSnapshot()
+          controls: combatControlsForSnapshot(),
+          table: readTable()
         }));
         next.combat = combat.combat;
         next.combatControls = combat.controls;
+        if (combat.table !== undefined) next.table = combat.table;
       }
       if (domains.has("journals")) next.journals = readDomain("journals", () => Object.freeze(visibleJournals(game.user).map(journalRecord)));
       if (domains.has("chat")) next.chat = readDomain("chat", () => Object.freeze(visibleMessages().slice(-30).map(chatRecord)));
@@ -444,6 +451,7 @@ export function createFoundrySessionGateway({
               if (!changedDomains.has(key)) published[key] = latestSnapshot[key];
             }
             if (domains.has("actors") && !changedDomains.has("actors")) published.preferredActorId = latestSnapshot.preferredActorId;
+            if (domains.has("combat") && !changedDomains.has("combat") && Object.hasOwn(latestSnapshot, "table")) published.table = latestSnapshot.table;
             latestSnapshot = Object.freeze(published);
             latestDomainSignatures = Object.freeze({
               ...latestDomainSignatures,
@@ -489,7 +497,11 @@ export function createFoundrySessionGateway({
         pendingSceneSelectionReset = false;
       });
 
-      for (const hook of [...Object.keys(SESSION_INVALIDATION_MAP), "updateToken", "updateSetting"]) {
+      // Client-scope settings raise clientSettingChanged, not updateSetting; only a system that reads one listens.
+      const clientSettingHooks = typeof systemIntegration.clientSettingsInvalidation === "function" ? ["clientSettingChanged"] : [];
+      // A world setting saved for the first time raises createSetting; a system that asks is refreshed for it too.
+      const createSettingHooks = systemIntegration.settingsInvalidateOnCreate === true ? ["createSetting"] : [];
+      for (const hook of [...Object.keys(SESSION_INVALIDATION_MAP), "updateToken", "updateSetting", ...clientSettingHooks, ...createSettingHooks]) {
         scope.hook(hook, (...args) => {
           count(`hook.received.${hook}`);
           if (["createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage", "updateJournalEntry"].includes(hook)) {
@@ -619,7 +631,12 @@ export function sessionInvalidationForHook(hook, document, changes = {}, systemI
       ...(tokenActorChanged ? { referenceTokenPrefix: `Scene.${document?.parent?.id}.Token.${document?.id}.Actor.`, tokenActorChanged: true, tokenId: String(document?.id ?? ""), sceneId: String(document?.parent?.id ?? "") } : {})
     });
   }
-  if (hook === "updateSetting") {
+  if (hook === "clientSettingChanged") {
+    // `document` is the setting's full key here: clientSettingChanged(key, value, options).
+    const systemInvalidation = systemIntegration.clientSettingsInvalidation?.(String(document ?? "")) ?? null;
+    return Object.freeze(systemInvalidation ? { hook, ...systemInvalidation } : { hook, domains: Object.freeze([]) });
+  }
+  if (hook === "updateSetting" || hook === "createSetting") {
     const key = String(document?.key ?? document?.id ?? "");
     const namespace = String(document?.namespace ?? "");
     const fullKey = key.includes(".") ? key : namespace && key ? `${namespace}.${key}` : key;
@@ -720,6 +737,8 @@ function snapshotDomainSignature(snapshot, domain) {
     selectedActorSourceUuid: snapshot?.selectedActorSourceUuid ?? "",
     selectedActor: snapshot?.selectedActor ?? null
   });
+  // A system's table record rides with the combat domain, so it changes the combat signature.
+  if (domain === "combat" && snapshot?.table !== undefined) return JSON.stringify({ combat: snapshot.combat ?? null, table: snapshot.table });
   return JSON.stringify(snapshot?.[domain] ?? null);
 }
 

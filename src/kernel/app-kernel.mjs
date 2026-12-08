@@ -2,6 +2,7 @@
 import { localizedText } from "../ui/localized-text.mjs";
 import { createTaskScope } from "./task-scope.mjs";
 import { createAppFrame } from "../ui/app-frame.mjs";
+import { characterSheetFor } from "../features/characters/system-sheets.mjs";
 import { createAuthoritativeResynchronizer } from "./authoritative-resync.mjs";
 import { createSceneInteractionReadiness, sceneInteractionIsReady } from "./scene-interaction-readiness.mjs";
 import { createCombatSceneActions } from "./combat-scene-actions.mjs";
@@ -551,6 +552,12 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
     rollNPCCombatInitiative: (request) => guardCombatControl(request, expected => combatGateway.rollNPCInitiative(expected)),
     nextCombatTurn: (request) => guardCombatControl(request, expected => combatGateway.nextTurn(expected)),
     rollCombatInitiative: (combatId, combatantId) => guardConnection((expected) => combatGateway.rollInitiative({ combatId, combatantId }, expected)),
+    // Spotlight systems (Daggerheart): a player's own ask, and the GM's hand-over and clear.
+    requestSpotlight: (combatId, combatantId, requesting) => guardConnection((expected) => combatGateway.requestSpotlight({ combatId, combatantId, requesting }, expected)),
+    giveSpotlight: (request) => guardCombatControl(request, expected => combatGateway.giveSpotlight(expected)),
+    clearSpotlight: (request) => guardCombatControl(request, expected => combatGateway.clearSpotlight(expected)),
+    // The system's table strip for the Combat tab (Daggerheart's Fear and countdowns), or null.
+    renderTableStrip: (table) => (table ? characterSheetFor(store.state.snapshot?.world?.systemId)?.tableStrip?.(table, commands) ?? null : null),
     focusCombatant: (combatId, combatantId) => combatSceneActions.focus(combatId, combatantId),
     centerCombatant: (combatId, combatantId, viewport = null) => guardConnection((expected) => combatGateway.centerCombatant({ combatId, combatantId, viewport }, expected)),
     targetCombatant: (combatId, combatantId) => combatSceneActions.target(combatId, combatantId),
@@ -1299,6 +1306,11 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
     },
     openControlsGuide: anchor => frame?.openControlsGuide?.(anchor),
     refreshControlsInvitation: () => frame?.refreshControlsInvitation?.(),
+    // A game system's prompt over whatever tab is open. Without a mobile frame there is nobody to
+    // ask, so it resolves undefined and the caller falls back to the system's own dialog.
+    showSystemPrompt(request, options) {
+      return typeof frame?.showSystemPrompt === "function" ? frame.showSystemPrompt(request, options) : Promise.resolve(undefined);
+    },
     snapshot() {
       return store.state.snapshot ? structuredClone(store.state.snapshot) : null;
     }

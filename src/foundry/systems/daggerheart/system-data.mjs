@@ -139,6 +139,11 @@ export function formulaNumber(formula, actor) {
 
 export const isCharacter = actor => actor?.type === "character";
 
+/** True while the installed system is one whose application classes Mobile Deck has run against.
+ * Every call into a system application class (the combat tracker, a dialog) checks this and the
+ * shape of what it calls, and has a fallback. Widen the pattern only after a live check. */
+export const appClassesSupported = (game = globalThis.game) => /^2\.2\.\d+$/u.test(String(game?.system?.version ?? ""));
+
 /** Writes to an actor's resources go to a GM over the system socket, and are dropped when none is connected. */
 export const gmConnected = (game = globalThis.game) => game?.user?.isGM === true || Boolean(game?.users?.activeGM);
 

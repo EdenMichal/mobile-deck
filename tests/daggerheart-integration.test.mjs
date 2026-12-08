@@ -7,6 +7,7 @@ import { FakeCollection, FakeResourceUpdateMap, fakeCharacter, fakeDualityRoll, 
 import { ACTOR_COMMANDS } from "../src/kernel/command-names.mjs";
 import { selectSystemIntegration, assertSystemIntegration } from "../src/foundry/system-integration.mjs";
 import { daggerheartIntegration } from "../src/foundry/systems/daggerheart/integration.mjs";
+import { appClassesSupported } from "../src/foundry/systems/daggerheart/system-data.mjs";
 import { createFoundryCombatGateway } from "../src/foundry/combat-gateway.mjs";
 import { createFoundryCommandGateway } from "../src/foundry/command-gateway.mjs";
 
@@ -26,6 +27,12 @@ test("the integration is selected for the daggerheart system id", () => {
   assert.equal(daggerheartIntegration.initiativeDecimals(), 0);
 });
 
+test("system application classes are trusted only on the 2.2 line Mobile Deck has run against", () => {
+  for (const version of ["2.2.1", "2.2.0", "2.2.14"]) assert.equal(appClassesSupported({ system: { version } }), true, version);
+  for (const version of ["2.3.0", "2.1.9", "3.0.0", "2.2", "2.2.1-beta", "", undefined]) assert.equal(appClassesSupported({ system: { version } }), false, String(version));
+  assert.equal(appClassesSupported(null), false);
+});
+
 test("Foundry before v14 is refused", () => {
   const message = "Daggerheart support requires Foundry v14 or later.";
   for (const game of [{ release: { generation: 13 } }, { version: "13.351" }, { release: { generation: 12 }, version: "14.360" }, {}, null]) {
@@ -40,8 +47,9 @@ test("Foundry before v14 is refused", () => {
 
 test("every service the shell requires is supplied, and the optional ones are left out", () => {
   const required = ["actorEditor", "biography", "templates", "tokenPlacement", "armorClass", "activeEffects", "actionSession", "quickbar", "hotbar"];
-  assert.deepEqual(Object.keys(daggerheartIntegration.services).sort(), [...required].sort());
-  for (const name of required) assert.equal(typeof daggerheartIntegration.services[name], "function", name);
+  // userQueries is optional for the shell: only Daggerheart answers its system's user queries.
+  assert.deepEqual(Object.keys(daggerheartIntegration.services).sort(), [...required, "userQueries"].sort());
+  for (const name of [...required, "userQueries"]) assert.equal(typeof daggerheartIntegration.services[name], "function", name);
   for (const name of ["builder", "partyRelay", "turnEconomy", "crafting", "itemDetails"]) {
     assert.equal(Object.hasOwn(daggerheartIntegration.services, name), false, name);
   }
@@ -79,8 +87,10 @@ function spotlightCombat() {
 }
 
 test("the combat adapter marks a spotlight combat: no initiative, no turn order, no round", () => {
-  assert.deepEqual({ ...daggerheartIntegration.combat, combatantFields: undefined },
-    { usesInitiative: false, turnControls: "spotlight", showsRound: false, combatantFields: undefined });
+  const { combatantFields, combatFields, controlFields, actions, ...flags } = daggerheartIntegration.combat;
+  assert.deepEqual(flags, { usesInitiative: false, turnControls: "spotlight", showsRound: false });
+  assert.deepEqual([combatantFields, combatFields, controlFields].map(hook => typeof hook), ["function", "function", "function"]);
+  assert.deepEqual(Object.keys(actions).sort(), ["clearSpotlight", "giveSpotlight", "requestSpotlight"]);
   assert.ok(Object.isFrozen(daggerheartIntegration.combat));
   const combat = spotlightCombat();
   // No canvas and no game.combat: the gateway finds the active combat on its own.
@@ -99,9 +109,10 @@ test("the combat adapter marks a spotlight combat: no initiative, no turn order,
 
 test("combatant fields tolerate a combatant with no system data", () => {
   const { combatantFields } = daggerheartIntegration.combat;
-  assert.deepEqual(combatantFields({}), { spotlightRequested: false });
-  assert.deepEqual(combatantFields(null), { spotlightRequested: false });
-  assert.deepEqual(combatantFields({ system: { spotlight: { requesting: true } } }), { spotlightRequested: true });
+  const none = { spotlightRequested: false, spotlightRequestOrder: 0, canRequestSpotlight: false, actionTokens: null };
+  assert.deepEqual(combatantFields({}), none);
+  assert.deepEqual(combatantFields(null), none);
+  assert.deepEqual(combatantFields({ system: { spotlight: { requesting: true } } }), { ...none, spotlightRequested: true });
 });
 
 // The smallest host the action session touches.
@@ -210,11 +221,15 @@ test("every Daggerheart string the gateway uses is in all three locales, and mat
   const source = fs.readdirSync(directory).map(file => fs.readFileSync(new URL(file, directory), "utf8")).join("\n");
   const used = new Map(Array.from(source.matchAll(/"VEMOBILE\.DAGGERHEART\.(\w+)",\s*"([^"]+)"/gu), match => [match[1], match[2]]));
   assert.deepEqual([...used.keys()].sort(), [
-    "ActionMissing", "ActionNeedsScene", "ConfirmCost", "GmAppliesDamage", "InvalidInput", "ItemMissing", "MessageMissing", "NativeEditorRequired", "NeedsGm",
-    "NoDamageToRoll", "NoUsesLeft", "NotEnoughHope", "NotEnoughResources", "NotEnoughStress", "RequiresV14", "ResultWith", "TargetUnavailable", "Unavailable", "ValueChanged"
+    "ActionMissing", "ActionNeedsScene", "ConfirmCost", "GmAppliesDamage", "HoldsSpotlight", "InvalidInput", "ItemMissing", "MessageMissing", "NativeEditorRequired", "NeedsGm",
+    "NoDamageToRoll", "NoSpotlight", "NoUsesLeft", "NotEnoughHope", "NotEnoughResources", "NotEnoughStress", "RequiresV14", "ResultWith", "TargetUnavailable", "Unavailable", "ValueChanged"
   ]);
-  // The character sheet's own strings sit under Sheet; tests/daggerheart-sheet.test.mjs covers those.
-  const gatewayStrings = (locale) => { const { Sheet: _sheet, ...strings } = readJson(`../locales/${locale}.json`).VEMOBILE.DAGGERHEART; return strings; };
+  // The character sheet's own strings sit under Sheet, and the table flow's under Combat, Prompts
+  // and Table; their own tests cover those.
+  const gatewayStrings = (locale) => {
+    const { Sheet: _sheet, Combat: _combat, Prompts: _prompts, Table: _table, ...strings } = readJson(`../locales/${locale}.json`).VEMOBILE.DAGGERHEART;
+    return strings;
+  };
   const english = gatewayStrings("en");
   assert.deepEqual(english, Object.fromEntries(Object.keys(english).map(key => [key, used.get(key)])));
   for (const locale of ["en-AU", "ru"]) {

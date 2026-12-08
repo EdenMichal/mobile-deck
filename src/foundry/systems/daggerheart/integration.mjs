@@ -5,12 +5,15 @@ import { createDaggerheartActionSessionGateway } from "./action-session-gateway.
 import { createDaggerheartBiographyGateway } from "./biography-gateway.mjs";
 import { createDaggerheartQuickbarGateway } from "./quickbar-gateway.mjs";
 import { createDaggerheartHotbarGateway } from "./hotbar-gateway.mjs";
+import { createDaggerheartQueryGateway } from "./user-queries.mjs";
+import { tableClientSettingChanged, tableSnapshot } from "./table-state.mjs";
 import { createActorEditorGateway } from "../../native-actor-editor-gateway.mjs";
 import { createFoundryTemplatePlacementGateway } from "../../native-template-placement-gateway.mjs";
 import { createNativeTokenPlacementGateway } from "../../native-token-placement-gateway.mjs";
 import { CommandError } from "../../command-support.mjs";
 import { localizeFoundry } from "../../localization.mjs";
 import { SYSTEM_ID } from "./system-data.mjs";
+import { spotlightActions, spotlightCombatFields, spotlightCombatantFields, spotlightControlFields } from "./spotlight.mjs";
 
 /** Daggerheart (Foundryborne) integration: player characters only. Adversaries, companions,
  * environments and parties stay with the native sheets, as does anything not built here yet. */
@@ -46,6 +49,15 @@ export const daggerheartIntegration = Object.freeze({
   settingsInvalidation(key) {
     return key.startsWith(`${SYSTEM_ID}.`) ? { domains: Object.freeze(["actors", "combat"]), refreshSelectedActor: true } : null;
   },
+  // The spotlight queue, variant rules and other settings are often saved for the first time
+  // mid-session, which raises createSetting rather than updateSetting.
+  settingsInvalidateOnCreate: true,
+  // This user's own Appearance setting (client scope) decides whether Fear and the countdowns show.
+  clientSettingsInvalidation(key) {
+    return tableClientSettingChanged(key) ? { domains: Object.freeze(["combat"]) } : null;
+  },
+  /** The GM's Fear and the countdowns this user may see, read-only, with the combat domain. */
+  table: Object.freeze({ snapshot: tableSnapshot }),
   initiativeDecimals: () => 0,
   /** Daggerheart has no initiative and no turn order: the spotlight moves by choice, `combat.turn`
    * is null until someone holds it, and the round only counts spotlight passes. */
@@ -54,7 +66,11 @@ export const daggerheartIntegration = Object.freeze({
     turnControls: "spotlight",
     showsRound: false,
     // combatant.system.isDefeated throws in 2.2.1 (it indexes a config function), so it is not read.
-    combatantFields: combatant => ({ spotlightRequested: combatant?.system?.spotlight?.requesting === true })
+    combatantFields: (combatant, user, combat) => spotlightCombatantFields(combatant, user, combat),
+    combatFields: (combat, game) => spotlightCombatFields(combat, game),
+    controlFields: (combat, game) => spotlightControlFields(combat, game),
+    // Ask for the spotlight (the owner), hand it over or clear it (the GM).
+    actions: spotlightActions
   }),
   services: Object.freeze({
     actorEditor: options => createActorEditorGateway({ ...options, actorTypes }),
@@ -67,6 +83,8 @@ export const daggerheartIntegration = Object.freeze({
     hotbar: createDaggerheartHotbarGateway,
     // Native defaults: Daggerheart 2.2.1 places its templates through core Foundry.
     templates: createFoundryTemplatePlacementGateway,
-    tokenPlacement: createNativeTokenPlacementGateway
+    tokenPlacement: createNativeTokenPlacementGateway,
+    // The armor and reaction prompts, in place of the system's dialogs while Mobile Deck shows.
+    userQueries: createDaggerheartQueryGateway
   })
 });

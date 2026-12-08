@@ -1814,7 +1814,9 @@
         "TheActiveFoundryWorldHasChanged": "Активный мир Foundry изменился.",
         "TheActiveFoundryUserHasChanged": "Активный пользователь Foundry изменился.",
         "TheConnectionChangedWhileThisActionWasRunning": "Соединение изменилось во время выполнения действия.",
-        "ViewportMustDescribeAFiniteVisibleSceneRegion": "Область просмотра должна описывать конечную видимую область сцены."
+        "ViewportMustDescribeAFiniteVisibleSceneRegion": "Область просмотра должна описывать конечную видимую область сцены.",
+        "OnlyTheOwnerCanAskForTheSpotlight": "Только владелец этого персонажа может просить внимание.",
+        "ASpotlightRequestIsAlreadyBeingSent": "Просьба о внимании уже отправляется."
       },
       "DeviceIdentity": {
         "AndroidDevice": "Устройство Android",
@@ -3167,6 +3169,66 @@
           "GmAppliesDamage": "Урон применяет мастер из чата.",
           "GmAppliesHealing": "Исцеление применяет мастер из чата."
         }
+      },
+      "HoldsSpotlight": "Этот персонаж уже в центре внимания.",
+      "NoSpotlight": "Никто не в центре внимания.",
+      "Combat": {
+        "HasSpotlight": "В центре внимания",
+        "WantsSpotlight": "Просит внимания",
+        "QueuePlace": "{place} из {count} в очереди",
+        "RequestSpotlight": "Попросить внимания",
+        "CancelRequest": "Отменить просьбу",
+        "RequestFor": "Попросить внимания для {name}",
+        "GiveSpotlight": "Передать внимание",
+        "GiveSpotlightTo": "Передать внимание {name}",
+        "ClearSpotlight": "Снять внимание",
+        "NoSpotlight": "Никто не в центре внимания",
+        "ActionTokens": "Жетоны действий: {count} из {max}"
+      },
+      "Prompts": {
+        "Armor": {
+          "Title": "Входящий урон",
+          "Incoming": "{label}: отметить пункты здоровья ({count})",
+          "Slots": "Ячейки брони",
+          "SlotOf": "{source}: ячейка {slot} из {max}",
+          "Stress": "Стресс",
+          "ExtraSlotStress": "Отметить 1 стресс, чтобы занять ещё одну ячейку",
+          "StressReduction": "Отметить {cost} стресса: {from} становится {to}",
+          "StressReductionAny": "Отметить {cost} стресса: снизить урон на одну ступень",
+          "Outcome": "Будет отмечено: пункты здоровья {hp}, ячейки брони {armor}, стресс {stress}.",
+          "OutcomeNone": "Пункты здоровья не отмечаются. Ячейки брони: {armor}, стресс: {stress}.",
+          "Confirm": "Подтвердить",
+          "TakeDamage": "Принять урон",
+          "TimeLeft": "Осталось {seconds} с",
+          "TimedOut": "Время вышло. Вы получили полный урон.",
+          "LimitSwitch": "Ограничить число ячеек брони",
+          "LimitHint": "Не больше {count} за удар.",
+          "LimitReached": "Больше ячеек брони отметить нельзя.",
+          "NotEnoughStress": "На это не хватает стресса.",
+          "DoesNotApply": "Сейчас это к урону не применимо.",
+          "AlreadyNone": "Урон уже снижен до нуля."
+        },
+        "Reaction": {
+          "Title": "Бросок реакции",
+          "Against": "{trait} против {difficulty}",
+          "NoDifficulty": "Бросок: {trait}, сложность не задана",
+          "Roll": "Бросить",
+          "NotNow": "Не сейчас",
+          "Result": "{total} {label}",
+          "Success": "Успех.",
+          "Failure": "Провал.",
+          "Close": "Закрыть"
+        }
+      },
+      "Table": {
+        "Title": "Страх и обратные отсчёты",
+        "Fear": "Страх",
+        "FearOf": "Страх: {value} из {max}",
+        "Countdowns": "Обратные отсчёты",
+        "CountdownProgress": "{current} / {start}",
+        "NarrativeCountdown": "Сюжетный",
+        "EncounterCountdown": "Боевой",
+        "Looping": "Повторяется"
       }
     },
     "ItemCreate": {

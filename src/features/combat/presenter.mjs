@@ -2,19 +2,27 @@ import { localizedText, localizedCount, localizedNumber } from "../../ui/localiz
 import { icon, node } from "../../ui/dom.mjs";
 import { LONG_PRESS_DURATION_MS, LONG_PRESS_MOVEMENT_THRESHOLD } from "../../ui/long-press.mjs";
 import { pulseHoldHaptic } from "../../ui/haptics.mjs";
-import { combatPresentation, currentFirstCombatants } from "./model.mjs";
+import { combatPresentation, currentFirstCombatants, spotlightOrder } from "./model.mjs";
 import { tokenPortraitFit, tokenPortraitStyle } from "../../ui/token-portrait.mjs";
 
 // Render initiative state and current-user combat actions from published records.
 export function renderCombat({ state, commands, scope }) {
   const combat = state.snapshot?.combat;
-  if (!combat) return emptyCombat(localizedText(commands.localize, "VEMOBILE.Interface.Presenter.NoActiveCombat", "No active combat"), localizedText(commands.localize, "VEMOBILE.Interface.Presenter.JoinAnEncounterToSeeItsTurnOrderHere", "Join an encounter to see its turn order here."));
+  // A system's table-wide strip (Daggerheart's Fear and countdowns); null for the others.
+  const tableStrip = commands.renderTableStrip?.(state.snapshot?.table) ?? null;
+  if (!combat) {
+    const empty = emptyCombat(localizedText(commands.localize, "VEMOBILE.Interface.Presenter.NoActiveCombat", "No active combat"), localizedText(commands.localize, "VEMOBILE.Interface.Presenter.JoinAnEncounterToSeeItsTurnOrderHere", "Join an encounter to see its turn order here."));
+    return tableStrip ? node("section", { className: "ve-combat-screen has-table-strip", children: [tableStrip, empty] }) : empty;
+  }
   const presentation = combatPresentation(combat);
   const status = node("p", { className: "ve-combat-status", attrs: { role: "status", "aria-live": "polite" } });
+  // A spotlight system lists the holder first and the waiting requests next; a turn order keeps its own.
+  const rows = presentation.turnOrderControls ? combat.combatants : spotlightOrder(combat);
+  const gmControls = state.snapshot?.combatControls ?? null;
   const list = node("ol", {
     className: "ve-combat-list",
     attrs: { "aria-label": localizedText(commands.localize, "VEMOBILE.Interface.Presenter.CombatTurnOrder", "Combat turn order") },
-    children: combat.combatants.map((combatant) => combatantRow(combat, combatant, commands, status, scope, presentation))
+    children: rows.map((combatant) => combatantRow(combat, combatant, commands, status, scope, presentation, gmControls))
   });
   const endTurn = presentation.turnOrderControls && combat.canEndTurn ? node("button", {
     className: "ve-combat-end-turn ve-scene-combat-end-turn",
@@ -46,6 +54,7 @@ export function renderCombat({ state, commands, scope }) {
       endTurn
     ].filter(Boolean) }),
     status,
+    tableStrip,
     combat.combatants.length ? list : emptyCombat(localizedText(commands.localize, "VEMOBILE.Interface.Presenter.NoVisibleCombatants", "No visible combatants"), localizedText(commands.localize, "VEMOBILE.Interface.Presenter.TheEncounterHasNoCombatantsYouCanView", "The encounter has no combatants you can view."))
   ].filter(Boolean) });
 }
@@ -140,10 +149,23 @@ export function renderGmCombatControls({ controls, commands, scope }) {
     reason: !combatExists ? noCombat : !controls.started ? waiting : noTurn,
     invoke: commands.nextCombatTurn
   });
+  // A spotlight system with a hand-over (Daggerheart) clears the spotlight from the third slot.
+  const spotlightBar = !presentation.turnOrderControls && typeof controls.canClearSpotlight === "boolean";
+  const clear = spotlightBar && controls.started ? button({
+    className: "ve-gm-combat-control ve-gm-combat-clear-spotlight",
+    visible: localizedText(commands.localize, "VEMOBILE.DAGGERHEART.Combat.ClearSpotlight", "Clear spotlight"),
+    accessible: localizedText(commands.localize, "VEMOBILE.DAGGERHEART.Combat.ClearSpotlight", "Clear spotlight"),
+    enabled: Boolean(combatExists && controls.canClearSpotlight),
+    iconName: "fa-moon",
+    reason: !combatExists ? noCombat : localizedText(commands.localize, "VEMOBILE.DAGGERHEART.Combat.NoSpotlight", "Nobody has the spotlight"),
+    invoke: commands.clearSpotlight
+  }) : null;
+  // Keep the centre button in the middle column when the side slots are empty.
+  const spacer = spotlightBar && !previous ? node("span", { className: "ve-gm-combat-spacer", attrs: { "aria-hidden": "true" } }) : null;
   return node("div", {
     className: "ve-gm-combat-controls",
     attrs: { role: "group", "aria-label": localizedText(commands.localize, "VEMOBILE.Interface.AppFrame.GMCombatControls", "GM combat controls") },
-    children: [previous, center, next, status]
+    children: [previous ?? spacer, center, next ?? clear, status]
   });
 }
 
@@ -157,7 +179,7 @@ export function renderSceneCombatCarousel({ combat, commands, scope, carouselSta
     className: "ve-scene-combatants",
     attrs: { "aria-label": localizedText(commands.localize, "VEMOBILE.Interface.Presenter.CombatantsDragHorizontallyToInspectTurnOrder", "Combatants; drag horizontally to inspect turn order") },
     children: combatants.map((entry) => node("div", {
-      className: `ve-scene-combatant${entry.current ? " is-current" : ""}${entry.defeated ? " is-defeated" : ""}`,
+      className: `ve-scene-combatant${entry.current ? " is-current" : ""}${entry.defeated ? " is-defeated" : ""}${!presentation.turnOrderControls && entry.spotlightRequested ? " is-requesting" : ""}`,
       attrs: {
         title: entry.name,
         "aria-label": entry.current && entry.defeated ? localizedText(commands.localize, "VEMOBILE.Combat.CurrentDefeated", "{name}, current turn, defeated", { name: entry.name }) : entry.current ? localizedText(commands.localize, "VEMOBILE.Combat.Current", "{name}, current turn", { name: entry.name }) : entry.defeated ? localizedText(commands.localize, "VEMOBILE.Combat.DefeatedName", "{name}, defeated", { name: entry.name }) : entry.name,
@@ -172,7 +194,8 @@ export function renderSceneCombatCarousel({ combat, commands, scope, carouselSta
           children: [node("img", { attrs: { src: entry.tokenImg || entry.img, alt: "", draggable: "false" } })]
         }) : icon("fa-user"),
         !presentation.usesInitiative || entry.initiative === null ? null : node("strong", { text: formatInitiative(entry.initiative, combat.initiativeDecimals, commands.readLocale?.() ?? "en") }),
-        entry.defeated ? node("i", { className: "fa-solid fa-skull ve-scene-combatant-defeated", attrs: { "aria-hidden": "true" } }) : null
+        entry.defeated ? node("i", { className: "fa-solid fa-skull ve-scene-combatant-defeated", attrs: { "aria-hidden": "true" } }) : null,
+        !presentation.turnOrderControls && entry.spotlightRequested ? node("i", { className: "fa-solid fa-hand ve-scene-combatant-requesting", attrs: { "aria-hidden": "true" } }) : null
       ].filter(Boolean)
     }))
   });
@@ -430,7 +453,7 @@ function clampCarouselRailOffset(offset, viewport, rail) {
 }
 
 // Render one combatant's initiative, health, and currently permitted controls.
-function combatantRow(combat, combatant, commands, status, scope, presentation = combatPresentation(combat)) {
+function combatantRow(combat, combatant, commands, status, scope, presentation = combatPresentation(combat), gmControls = null) {
   // Prevent duplicate row actions and report failures while this row is mounted.
   const run = async (button, action) => {
     button.disabled = true;
@@ -463,8 +486,10 @@ function combatantRow(combat, combatant, commands, status, scope, presentation =
     on: { click: (event) => run(event.currentTarget, () => commands.focusCombatant(combat.id, combatant.id)) },
     children: [icon("fa-arrows-to-eye")]
   }, scope));
+  // Spotlight systems: who holds or wants the spotlight, the owner's ask and the GM's hand-over.
+  const spotlight = presentation.turnOrderControls ? null : spotlightRowParts(combat, combatant, commands, scope, run, gmControls);
   return node("li", {
-    className: `${combatant.current ? "is-current" : ""}${combatant.defeated ? " is-defeated" : ""}`,
+    className: `${combatant.current ? "is-current" : ""}${combatant.defeated ? " is-defeated" : ""}${spotlight ? " is-spotlight" : ""}${spotlight?.actions ? " has-spotlight-actions" : ""}${combatant.spotlightRequested && spotlight ? " is-requesting" : ""}`,
     attrs: { "aria-current": combatant.current ? "step" : undefined },
     children: [
       node("span", { className: "ve-combat-portrait", children: [combatant.tokenImg || combatant.img ? node("span", {
@@ -472,11 +497,73 @@ function combatantRow(combat, combatant, commands, status, scope, presentation =
         attrs: { style: tokenPortraitStyle(combatant.portrait), "data-token-fit": tokenPortraitFit(combatant.portrait) },
         children: [node("img", { attrs: { src: combatant.tokenImg || combatant.img, alt: "" } })]
       }) : icon("fa-user")] }),
-      node("div", { className: "ve-combat-name", children: [node("strong", { text: combatant.name }), combatant.defeated ? node("small", { text: localizedText(commands.localize, "VEMOBILE.Interface.Presenter.Defeated", "Defeated") }) : null].filter(Boolean) }),
+      node("div", { className: "ve-combat-name", children: [node("strong", { text: combatant.name }), combatant.defeated ? node("small", { text: localizedText(commands.localize, "VEMOBILE.Interface.Presenter.Defeated", "Defeated") }) : null, ...(spotlight?.details ?? [])].filter(Boolean) }),
       !presentation.usesInitiative ? null : combatant.initiative === null ? node("span", { className: "ve-combat-initiative is-empty", text: "—" }) : node("span", { className: "ve-combat-initiative", text: formatInitiative(combatant.initiative, combat.initiativeDecimals, commands.readLocale?.() ?? "en") }),
-      controls.length ? node("div", { className: "ve-combat-row-controls", children: controls }) : null
+      controls.length ? node("div", { className: "ve-combat-row-controls", children: controls }) : null,
+      spotlight?.actions ?? null
     ].filter(Boolean)
   });
+}
+
+const DH_COMBAT = "VEMOBILE.DAGGERHEART.Combat";
+
+// The GM request captured from the published controls, as the GM bar sends it.
+function gmCombatRequest(controls) {
+  return {
+    combatId: controls.combatId,
+    combatInstanceRevision: controls.combatInstanceRevision,
+    round: controls.round,
+    turn: controls.turn,
+    currentCombatantId: controls.currentCombatantId
+  };
+}
+
+// The spotlight state line, the action tokens and the row's buttons for a spotlight system.
+function spotlightRowParts(combat, combatant, commands, scope, run, gmControls) {
+  const text = (key, fallback, data) => localizedText(commands.localize, `${DH_COMBAT}.${key}`, fallback, data);
+  const locale = commands.readLocale?.() ?? "en";
+  const waiting = combat.combatants.filter((entry) => entry.spotlightRequested).length;
+  const state = combatant.current
+    ? node("small", { className: "ve-combat-spotlight-state is-holder", children: [icon("fa-sun"), node("span", { text: text("HasSpotlight", "Has the spotlight") })] })
+    : combatant.spotlightRequested
+      ? node("small", { className: "ve-combat-spotlight-state is-requesting", children: [icon("fa-hand"), node("span", {
+        text: combat.spotlight?.requestQueue === true && waiting > 1 && combatant.spotlightRequestOrder > 0
+          ? `${text("WantsSpotlight", "Wants the spotlight")} · ${text("QueuePlace", "{place} of {count} in the queue", { place: localizedNumber(combatant.spotlightRequestOrder, locale), count: localizedNumber(waiting, locale) })}`
+          : text("WantsSpotlight", "Wants the spotlight")
+      })] })
+      : null;
+  const tokens = Number.isInteger(combatant.actionTokens) && Number.isInteger(combat.spotlight?.actionTokens) ? (() => {
+    const max = combat.spotlight.actionTokens;
+    const left = Math.min(Math.max(0, combatant.actionTokens), max);
+    return node("span", {
+      className: "ve-combat-action-tokens",
+      attrs: { role: "img", "aria-label": text("ActionTokens", "{count} of {max} action tokens", { count: localizedNumber(left, locale), max: localizedNumber(max, locale) }) },
+      children: Array.from({ length: max }, (_, index) => node("i", { className: `fa-solid fa-bolt${index < left ? "" : " is-spent"}`, attrs: { "aria-hidden": "true" } }))
+    });
+  })() : null;
+
+  const buttons = [];
+  if (combatant.canRequestSpotlight && (!combatant.current || combatant.spotlightRequested) && typeof commands.requestSpotlight === "function") {
+    const asking = combatant.spotlightRequested === true;
+    buttons.push(node("button", {
+      className: `ve-combat-spotlight-request${asking ? " is-active" : ""}`,
+      attrs: { type: "button", "aria-pressed": String(asking), "aria-label": text("RequestFor", "Ask for the spotlight for {name}", { name: combatant.name }) },
+      on: { click: (event) => run(event.currentTarget, () => commands.requestSpotlight(combat.id, combatant.id, !asking)) },
+      children: [icon(asking ? "fa-hand-sparkles" : "fa-hand"), node("span", { text: asking ? text("CancelRequest", "Cancel request") : text("RequestSpotlight", "Request spotlight") })]
+    }, scope));
+  }
+  if (gmControls?.isGM && gmControls.canGiveSpotlight === true && gmControls.combatId === combat.id && !combatant.current && typeof commands.giveSpotlight === "function") {
+    buttons.push(node("button", {
+      className: "ve-combat-spotlight-give",
+      attrs: { type: "button", "aria-label": text("GiveSpotlightTo", "Give the spotlight to {name}", { name: combatant.name }) },
+      on: { click: (event) => run(event.currentTarget, () => commands.giveSpotlight({ ...gmCombatRequest(gmControls), combatantId: combatant.id })) },
+      children: [icon("fa-sun"), node("span", { text: text("GiveSpotlight", "Give spotlight") })]
+    }, scope));
+  }
+  return {
+    details: [state, tokens].filter(Boolean),
+    actions: buttons.length ? node("div", { className: "ve-combat-spotlight-actions", children: buttons }) : null
+  };
 }
 
 // Explain why this combat view has no active combat rows to show.

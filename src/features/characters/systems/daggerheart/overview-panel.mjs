@@ -6,6 +6,7 @@ import { SHEET_LAYOUT_STANDARD } from "../../sheet-layout.mjs";
 import { daggerheartOverviewSections, daggerheartStatsRailSections } from "./sheet-sections.mjs";
 import { RESOURCE_KEYS, pipTapValue, plainTextBlocks, resourcePips, resourceText, signed, thresholdBand, thresholdBandText } from "./sheet-model.mjs";
 import { can, current, emptyLine, issueCommand, number, shared, sheetCard, t } from "./controls.mjs";
+import { fearChip } from "./table-strip.mjs";
 import { openRollSheet } from "./roll-sheet.mjs";
 
 const RESOURCE_ICONS = Object.freeze({ hitPoints: "fa-heart", stress: "fa-bolt", hope: "fa-sun", armor: "fa-shield-halved" });
@@ -55,7 +56,7 @@ export function resourcesCard(actor, commands, scope) {
   const resources = actor.daggerheart?.resources ?? {};
   return sheetCard(t(commands, "ResourcesTitle", "Resources"), "fa-heart-pulse",
     [node("div", { className: "ve-dh-resources", children: RESOURCE_KEYS.filter((key) => resources[key]).map((key) => resourceTracker(key, resources[key], actor, commands, scope)) })],
-    { className: "ve-dh-resources-card" });
+    { className: "ve-dh-resources-card", action: fearChip(commands.daggerheartTable, commands) });
 }
 
 function statTile(label, value, key) {

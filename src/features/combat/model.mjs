@@ -28,3 +28,16 @@ export function combatPresentation(record) {
     showsRound: record?.showsRound !== false
   });
 }
+
+// A spotlight system's display order: the holder first, then the requests in queue order when the
+// world keeps a request queue, then everyone else as published.
+export function spotlightOrder(combat) {
+  const combatants = Array.from(combat?.combatants ?? []);
+  const holder = combatants.filter((entry) => entry.current);
+  const queued = combat?.spotlight?.requestQueue === true
+    ? combatants.filter((entry) => !entry.current && entry.spotlightRequested && entry.spotlightRequestOrder > 0)
+      .sort((left, right) => left.spotlightRequestOrder - right.spotlightRequestOrder)
+    : [];
+  const rest = combatants.filter((entry) => !holder.includes(entry) && !queued.includes(entry));
+  return Object.freeze([...holder, ...queued, ...rest]);
+}

@@ -762,7 +762,10 @@ export function createAppFrame({ store, commands, policy, scope, mobileBackGatew
     }
 
     const routeSnapshotChanged = snapshotChanged && snapshotPresentationChangedForRoute(renderedState, state);
-    if (sameScreen && !routeSnapshotChanged && !selectionChanged && !characterTabChanged && !rollResultChanged && !actionSessionChanged && !characterItemChanged && !expandedCharacterItemChanged && !hitPointEditorChanged && !restEditorChanged && !spellSlotEditorChanged && !xpEditorChanged && !partySheetChanged && !portraitImageChanged && !journalChanged && !viewChanged && !sceneChooserChanged) {
+    // The sheet presenters choose the standard or the wide tablet layout from the state. At startup the
+    // frame already reads a landscape tablet from the policy while the state still holds its phone
+    // defaults, so the layout key stays the same when the state catches up; the pane must still render.
+    if (sameScreen && !sheetLayoutStateChanged(renderedState, state) && !routeSnapshotChanged && !selectionChanged && !characterTabChanged && !rollResultChanged && !actionSessionChanged && !characterItemChanged && !expandedCharacterItemChanged && !hitPointEditorChanged && !restEditorChanged && !spellSlotEditorChanged && !xpEditorChanged && !partySheetChanged && !portraitImageChanged && !journalChanged && !viewChanged && !sceneChooserChanged) {
       renderedState = screenState(state, layoutKey);
       return;
     }
@@ -1950,8 +1953,22 @@ function screenState(state, layoutKey = "") {
     sceneChooserOpen: state.sceneChooserOpen,
     sceneChooserRevision: state.sceneChooserRevision,
     viewRevision: state.viewRevision,
+    formFactor: state.formFactor,
+    orientation: state.orientation,
+    splitScreen: state.splitScreen,
+    sheetCompanion: state.sheetCompanion,
     layoutKey
   };
+}
+
+// The state fields kernel/tablet-layout.mjs reads to pick a sheet layout.
+const SHEET_LAYOUT_STATE = Object.freeze(["formFactor", "orientation", "splitScreen", "sheetCompanion"]);
+
+/** True when the Character sheet is on screen and the state its layout is chosen from has changed
+ * since the pane was last rendered. `previous` is the screen state the frame remembered then. */
+export function sheetLayoutStateChanged(previous, current) {
+  if (current?.route !== "characters" || !previous) return false;
+  return SHEET_LAYOUT_STATE.some((key) => (previous[key] ?? false) !== (current[key] ?? false));
 }
 
 /** Decide whether the companion pane must rebuild. Foundry keeps the docked Chat live by itself;

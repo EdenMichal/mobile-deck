@@ -8,7 +8,7 @@ import { veCloseWatcherLayers } from "../src/ui/ve-close-watcher-back.mjs";
 import { createActionSceneReturn } from "../src/kernel/action-scene-return.mjs";
 import { ACTOR_COMMANDS } from "../src/kernel/command-names.mjs";
 import { chatPresentation } from "../src/foundry/native-chat-gateway.mjs";
-import { companionPaneChanged, mainPaneJournalChanged, snapshotPresentationChangedForRoute } from "../src/ui/app-frame.mjs";
+import { companionPaneChanged, mainPaneJournalChanged, sheetLayoutStateChanged, snapshotPresentationChangedForRoute } from "../src/ui/app-frame.mjs";
 import { controlsGuideSections } from "../src/kernel/controls-guide-model.mjs";
 
 const reduce = (state, ...events) => events.reduce((current, event) => reduceAppState(current, event), state);
@@ -252,4 +252,26 @@ test("the controls guide describes Side by side while it is the tablet layout", 
   assert.deepEqual(layout({ presentation: "tablet", split: true }), ["TabletSplit"]);
   assert.deepEqual(layout({ presentation: "tablet" }), ["TabletFull"]);
   assert.ok(layout({ presentation: "desktop" }).includes("TabletSideBySide"));
+});
+
+test("the sheet renders again when the state catches up with a landscape tablet at startup", () => {
+  // The frame reads the device from the policy and already draws a landscape tablet, while the state
+  // still holds its phone defaults. The presenters pick standard or wide from the state, so the first
+  // sheet is the standard one. The layout key does not change when the state catches up.
+  const first = { ...initialAppState, route: "characters", status: "ready" };
+  assert.deepEqual([first.formFactor, first.orientation], ["phone", "portrait"]);
+  assert.equal(wideCharacterSheet(first), false);
+  const caughtUp = reduceAppState(first, { type: "layout-policy-changed", formFactor: "tablet", orientation: "landscape", canvasAvailable: false });
+  assert.equal(wideCharacterSheet(caughtUp), true);
+  assert.equal(sheetLayoutStateChanged(first, caughtUp), true, "the pane must render to become wide");
+
+  // Nothing to do when the layout state is the same, on another screen, or before the first render.
+  assert.equal(sheetLayoutStateChanged(caughtUp, { ...caughtUp, viewRevision: 9 }), false);
+  assert.equal(sheetLayoutStateChanged(first, { ...caughtUp, route: "chat" }), false);
+  assert.equal(sheetLayoutStateChanged(null, caughtUp), false);
+  // Split Screen and Side by side change the sheet's layout too.
+  assert.equal(sheetLayoutStateChanged(caughtUp, { ...caughtUp, splitScreen: true }), true);
+  assert.equal(sheetLayoutStateChanged(caughtUp, { ...caughtUp, sheetCompanion: true }), true);
+  // A phone that stays a phone never takes this path.
+  assert.equal(sheetLayoutStateChanged(first, reduceAppState(first, { type: "layout-policy-changed", formFactor: "phone", orientation: "portrait" })), false);
 });

@@ -3278,7 +3278,10 @@
       "ConditionSetElsewhere": "{condition} was set outside this sheet and cannot be cleared here.",
       "NoDeathMove": "There is no death move to make now.",
       "ScarsNotWritten": "The scar could not be written. Add it on the Foundry sheet.",
-      "NoRiskToSettle": "There is nothing left to clear from Risk It All."
+      "NoRiskToSettle": "There is nothing left to clear from Risk It All.",
+      "RestFromFoundrySheet": "Rest from the Foundry sheet.",
+      "RestChoicesLeft": "Choose every rest move before you rest.",
+      "RestRunning": "This rest is already under way."
     },
     "ItemCreate": {
       "Button": "Create item",

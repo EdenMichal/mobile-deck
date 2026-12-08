@@ -3278,7 +3278,10 @@
       "ConditionSetElsewhere": "Состояние «{condition}» установлено вне этого листа, и снять его здесь нельзя.",
       "NoDeathMove": "Сейчас нет хода смерти.",
       "ScarsNotWritten": "Не удалось записать шрам. Добавьте его в листе Foundry.",
-      "NoRiskToSettle": "После «Рискнуть всем» больше нечего снимать."
+      "NoRiskToSettle": "После «Рискнуть всем» больше нечего снимать.",
+      "RestFromFoundrySheet": "Отдыхайте через лист Foundry.",
+      "RestChoicesLeft": "Перед отдыхом выберите все действия отдыха.",
+      "RestRunning": "Этот отдых уже идёт."
     },
     "ItemCreate": {
       "Button": "Создать предмет",

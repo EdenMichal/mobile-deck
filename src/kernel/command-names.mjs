@@ -27,6 +27,7 @@ export const ACTOR_COMMANDS = Object.freeze({
   SET_DAGGERHEART_CONDITION: "actor.set-daggerheart-condition",
   TAKE_DAGGERHEART_DEATH_MOVE: "actor.take-daggerheart-death-move",
   SETTLE_DAGGERHEART_RISK: "actor.settle-daggerheart-risk",
+  TAKE_DAGGERHEART_REST: "actor.take-daggerheart-rest",
   ROLL_TOOL: "actor.roll-tool",
   ROLL_INITIATIVE: "actor.roll-initiative",
   ROLL_DEATH_SAVE: "actor.roll-death-save",

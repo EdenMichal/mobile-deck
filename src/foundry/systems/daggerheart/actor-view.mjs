@@ -8,6 +8,7 @@ import {
 import { actionBlock, actionFacts, actionId, actionUnavailable } from "./action-facts.mjs";
 import { conditionChoices } from "./conditions.mjs";
 import { deathMoveAvailable, deathMoves, hasBlazeOfGlory, pendingRiskAmount } from "./death-move.mjs";
+import { restRecord } from "./rest.mjs";
 
 /**
  * The Daggerheart part of a selected character's record (`record.daggerheart`).
@@ -49,6 +50,7 @@ import { deathMoveAvailable, deathMoves, hasBlazeOfGlory, pendingRiskAmount } fr
  *   The system stores no death-move field; `state` is the defeated status the actor carries, "" for none.
  *   `moveAvailable`: every Hit Point is marked and no outcome is chosen yet. `moves` is always the three.
  *   `riskToClear`: what a Risk It All on this client left to split between Hit Points and Stress, 0 otherwise.
+ * @property {import("./rest.mjs").DaggerheartRest | null} rest   The rest moves, or null when this character cannot rest from Mobile Deck.
  * @property {{ pronouns: string, age: string, faith: string }} biography   Header fields. The long text comes from the biography service.
  *
  * @typedef {object} DaggerheartTrait
@@ -351,6 +353,7 @@ function daggerheartRecord(actor, items) {
       blazeOfGlory: hasBlazeOfGlory(actor),
       riskToClear: pendingRiskAmount(actor)
     },
+    rest: restRecord(actor),
     biography: Object.fromEntries(["pronouns", "age", "faith"].map(key => [key, text(system.biography?.characteristics?.[key])]))
   };
 }

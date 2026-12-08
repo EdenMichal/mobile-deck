@@ -1,5 +1,6 @@
 import { selectSystemIntegration } from "./system-integration.mjs";
 import { resolveActiveCombat } from "./active-combat.mjs";
+import { withTokenLayerStandIn } from "./token-layer-stand-in.mjs";
 import { localizeFoundry } from "./localization.mjs";
 import { cameraTargetForToken, tokenCenter, tokenPortraitRecord, toggleTokenTarget } from "./token-movement-gateway.mjs";
 import { MODULE_ID } from "./preferences.mjs";
@@ -164,7 +165,8 @@ export function createFoundryCombatGateway({
       }
       progressionActionBusy = true;
       try {
-        await combat.nextTurn();
+        // A module that wraps nextTurn may read the token layer, which a map-off client lacks.
+        await withTokenLayerStandIn(getCanvas(), () => combat.nextTurn());
         assertSession(game, expected, getConnectionGeneration);
         return Object.freeze({ ok: true, combatId: String(combat.id ?? "") });
       } catch (error) {
@@ -244,7 +246,7 @@ export function createFoundryCombatGateway({
         if (!combatAdapter.turnOrder) throw unavailableCombatAction();
         if (!combat.started || !hasAppropriateTurn(combat) || !canGmMutateCombat(combat, getGame()?.user, "update", { round: 0, turn: 0 })) throw unavailableTurnAction();
         if (typeof combat.previousTurn !== "function") throw unavailableCombatAction();
-        await combat.previousTurn();
+        await withTokenLayerStandIn(getCanvas(), () => combat.previousTurn());
       }, expected);
     },
 
@@ -254,7 +256,7 @@ export function createFoundryCombatGateway({
         if (!combatAdapter.turnOrder) throw unavailableCombatAction();
         if (!combat.started || !hasAppropriateTurn(combat) || !canGmMutateCombat(combat, getGame()?.user, "update", { round: 0, turn: 0 })) throw unavailableTurnAction();
         if (typeof combat.nextTurn !== "function") throw unavailableCombatAction();
-        await combat.nextTurn();
+        await withTokenLayerStandIn(getCanvas(), () => combat.nextTurn());
       }, expected);
     },
 

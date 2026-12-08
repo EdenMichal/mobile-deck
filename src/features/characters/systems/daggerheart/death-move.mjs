@@ -89,17 +89,19 @@ export function openDeathMoveSheet(actor, commands, scope, { clear = 0 } = {}) {
         sheet.setAttribute("aria-busy", "true");
         for (const control of sheet.querySelectorAll("button")) control.disabled = true;
         let output = null;
+        // The outcome (Unconscious, Dead) reaches the sheet before the command resolves: keep it open meanwhile.
+        flow.taken = true;
         try {
           output = await commands.execute(ACTOR_COMMANDS.TAKE_DAGGERHEART_DEATH_MOVE, { actorSourceUuid: actor.sourceUuid, move: move.id });
         } catch (error) {
           failed(commands, actor, error, t(commands, "DeathMove.Failed", "The death move could not be made."));
         }
+        if (!output?.outcome) flow.taken = false;
         if (sheetScope.disposed) return;
         state.pending = false;
         sheet.removeAttribute("aria-busy");
         // A closed roll dialog takes no move: back to the choice.
         if (!output?.outcome) return confirm();
-        flow.taken = true;
         result(move, output);
       } });
       return [

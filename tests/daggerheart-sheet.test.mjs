@@ -765,6 +765,24 @@ test("the death banner offers the move, and the sheet chooses, confirms and show
   assert.equal(all(view.screen, ".ve-dh-death-sheet").length, 0);
 });
 
+test("the death move sheet stays open when the character changes while the move runs", async () => {
+  // Live, the outcome (Unconscious, Dead) reaches the sheet before the command resolves.
+  let view = null;
+  const output = { move: "avoidDeath", outcome: "noScar", die: 7, fear: null, critical: false, clear: 0, result: "You have avoided a new scar." };
+  view = sheet(dying(), { execute: async () => {
+    view.update(wren((_record, daggerheart) => { daggerheart.death = { ...daggerheart.death, state: "unconscious", moveAvailable: false }; }));
+    return output;
+  } });
+  await fire(one(view.screen, ".ve-dh-death-move-open"), "click");
+  const panel = one(view.screen, ".ve-dh-death-sheet");
+  await fire(step(panel, "next"), "click");
+  await fire(step(panel, "take"), "click");
+  await settle();
+  assert.equal(all(view.screen, ".ve-dh-death-sheet").length, 1);
+  assert.equal(panel.dataset.step, "result");
+  assert.equal(one(panel, ".ve-dh-death-outcome").textContent, "You have avoided a new scar.");
+});
+
 test("a death move not yet taken closes with the chance, and a move the world does not automate says so", async () => {
   const view = sheet(dying((_record, daggerheart) => { daggerheart.death.moves[2].automated = false; }));
   await fire(one(view.screen, ".ve-dh-death-move-open"), "click");

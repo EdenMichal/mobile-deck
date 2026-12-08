@@ -290,3 +290,20 @@ test("through the gateway an attack returns its card as an action session and it
   assert.deepEqual([response.rollResult.total, response.rollResult.messageId, response.rollResult.description.outcome], [13, "msgA", "Success with Hope"]);
   await assert.rejects(gatewayFor().execute(ACTOR_COMMANDS.USE_ITEM, { actorSourceUuid: "Actor.hero", itemId: "bow", actionId: "nope" }), refuses("TARGET_MISSING"));
 });
+
+test("the system's always-on desktop windows stay out of the mobile interface", async () => {
+  const { classifyMobileApplication } = await import("../src/foundry/mobile-presentation.mjs");
+  const fear = { id: "resources" };
+  const countdowns = { id: "countdowns" };
+  const effects = { id: "effects-display" };
+  const ui = { resources: fear, countdowns, effectsDisplay: effects };
+  for (const application of [fear, countdowns, effects]) assert.equal(daggerheartIntegration.ownsPersistentHud(application, ui), true);
+  // A roll dialog, an item sheet or a missing application is not one of them.
+  for (const application of [{ id: "resources" }, {}, null, undefined]) assert.equal(daggerheartIntegration.ownsPersistentHud(application, ui), false);
+  assert.equal(daggerheartIntegration.ownsPersistentHud(undefined, {}), false);
+  // The Fear tracker renders after the mobile interface starts; it must not be admitted as a floating window.
+  const element = { isConnected: true, matches: () => false, closest: () => null, parentElement: null };
+  const policy = { isPersistentOverlay: (_root, application) => daggerheartIntegration.ownsPersistentHud(application, ui) };
+  assert.equal(classifyMobileApplication(element, fear, policy).admitted, false);
+  assert.equal(classifyMobileApplication(element, { id: "item-sheet" }, policy).admitted, true);
+});

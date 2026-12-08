@@ -34,6 +34,12 @@ export const daggerheartIntegration = Object.freeze({
     directoryFieldsChanged(fields) { return fields.some(field => /^system\.levelData(?:\.|$)/u.test(field)); },
     directoryItemChanged(item) { return item?.type === "class"; }
   }),
+  /** The system's always-on desktop windows: the Fear tracker, the countdowns and the effects
+   * display. They render again whenever their data changes, so the mobile interface would
+   * otherwise admit each one as a floating window over the sheet and its dialogs. */
+  ownsPersistentHud(application, ui = globalThis.ui) {
+    return Boolean(application) && [ui?.resources, ui?.countdowns, ui?.effectsDisplay].includes(application);
+  },
   actions: daggerheartActorActions,
   messages: daggerheartActionMessages,
   // Homebrew, automation and variant-rule settings all change what a character record says.

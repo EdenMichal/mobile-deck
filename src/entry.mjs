@@ -714,7 +714,9 @@ if (isGamePage) {
       diagnostics.watch(scope);
       lowMemoryGateway.applyPresentationClass(scope);
       const nativeApplications = enableMobilePresentation(scope, {
-        isPersistentOverlay: moduleOverlayGateway.isPersistentRoot,
+        // A system may name its own always-on desktop HUD windows; they stay with the desktop shell.
+        isPersistentOverlay: (root, application) => moduleOverlayGateway.isPersistentRoot(root, application)
+          || systemIntegration.ownsPersistentHud?.(application) === true,
         isActorEditor: actorEditorGateway.ownsApplication,
         isSettingsApplication: (application, element) => settingsCompatibilityGateway.ownsApplication(application, element),
         trace: (event) => diagnostics.record("debug", `Application admission ${JSON.stringify(event)}`)

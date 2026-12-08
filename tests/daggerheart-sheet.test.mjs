@@ -601,6 +601,31 @@ test("an update redraws the pane on the same screen and keeps open rows open", (
   assert.equal(all(screen, ".ve-dh-features").length, 0);
 });
 
+test("a roll sheet closes when its card leaves the loadout, and the recall sheet when its card leaves the vault", async () => {
+  const facts = { unavailable: false, roll: "duality", advantage: 0, targeted: false, friendly: false, costs: [], uses: null };
+  const actor = wren();
+  const view = sheet(actor, { tab: "actions", commands: { readCharacterItemMenu: () => ({ action: facts, targets: [] }) } });
+  await fire(all(view.screen, ".ve-dh-action-button").find((button) => button.dataset.actionId === "trackAct"), "click");
+  assert.equal(all(view.screen, ".ve-dh-roll-sheet").length, 1);
+  // Another change to the character leaves it open.
+  view.update(wren((_record, daggerheart) => { daggerheart.resources.hope.value = 2; }));
+  assert.equal(all(view.screen, ".ve-dh-roll-sheet").length, 1);
+  view.update(wren((_record, daggerheart) => {
+    const [card] = daggerheart.domainCards.loadout.splice(0, 1);
+    daggerheart.domainCards.vault.push({ ...card, inVault: true });
+  }));
+  assert.equal(all(view.screen, ".ve-dh-roll-sheet").length, 0);
+
+  const cards = sheet(wren(), { tab: "cards" });
+  await fire(byItem(cards.screen, ".ve-dh-card-move", "card3"), "click");
+  assert.equal(all(cards.screen, ".ve-dh-recall-sheet").length, 1);
+  cards.update(wren((_record, daggerheart) => {
+    const [card] = daggerheart.domainCards.vault.splice(0, 1);
+    daggerheart.domainCards.loadout.push({ ...card, inVault: false });
+  }));
+  assert.equal(all(cards.screen, ".ve-dh-recall-sheet").length, 0);
+});
+
 test("an editor closes when another character takes the sheet", async () => {
   const actor = wren();
   const { screen, update } = sheet(actor, { tab: "inventory" });

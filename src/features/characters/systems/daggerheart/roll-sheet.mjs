@@ -31,8 +31,10 @@ function costText(costs, commands) {
  * @param {{ value: number, max: number } | null} [options.uses]
  * @param {(choices: { advantage: number, experiences: string[], reaction: boolean, targetUuid: string }) => Promise<void>} options.submit
  *   Runs the roll. The sheet closes when it resolves and stays open, with the error notified, when it rejects.
+ * @param {(actor: object) => boolean} [options.stillValid]   Asked with each new record: the sheet closes when it says no.
+ * @param {Element} [options.host]               Mount over this element instead of the sheet (the Scene's quickbar).
  */
-export function openRollSheet({ title, mode, duality = false, reaction = false, advantage = 0, targets = null, costs = [], uses = null, submit, failure = "" }, actor, commands, scope) {
+export function openRollSheet({ title, mode, duality = false, reaction = false, advantage = 0, targets = null, costs = [], uses = null, submit, failure = "", stillValid = null, host = null }, actor, commands, scope) {
   const experiences = duality ? actor.daggerheart?.experiences ?? [] : [];
   const hope = Math.max(0, Math.trunc(Number(actor.daggerheart?.resources?.hope?.value) || 0));
   const hopeCost = costs.filter((cost) => cost.key === "hope" && !cost.item).reduce((sum, cost) => sum + cost.value, 0);
@@ -149,5 +151,5 @@ export function openRollSheet({ title, mode, duality = false, reaction = false, 
     refresh();
     queueMicrotask(() => { if (!sheetScope.disposed) confirm.focus?.({ preventScroll: true }); });
     return sheet;
-  });
+  }, { stillValid, host });
 }

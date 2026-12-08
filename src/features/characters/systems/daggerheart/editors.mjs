@@ -13,15 +13,18 @@ const MAX_GOLD = 999999;
 const BLOCK_TAGS = /^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|SECTION|TABLE|PRE|HR|FIGURE|ASIDE)$/u;
 let sequence = 0;
 
-/** Mount one dialog layer over the sheet. Back, Escape and a backdrop tap close it unless a save is running. */
-export function mountLayer(commands, scope, name, className, build) {
+/** Mount one dialog layer over the sheet. Back, Escape and a backdrop tap close it unless a save is running.
+ * `stillValid(actor)` is asked again with each new record of the same Actor: the layer closes when it
+ * says no (the card it was opened for left the loadout). `host` mounts it somewhere other than the sheet. */
+export function mountLayer(commands, scope, name, className, build, { stillValid = null, host: hostOverride = null } = {}) {
   const owner = commands.characterShellScope ?? scope;
-  const host = commands.daggerheartLayerHost?.();
+  const host = hostOverride ?? commands.daggerheartLayerHost?.();
   if (!host || !owner || owner.disposed) return null;
   for (const closeOther of [...(commands.daggerheartLayers ?? [])]) closeOther();
   const layerScope = owner.child(`daggerheart-${name}`);
   const state = { pending: false };
   const close = () => { if (!layerScope.disposed) layerScope.dispose(); };
+  if (typeof stillValid === "function") close.stillValid = stillValid;
   const dismiss = () => { if (!state.pending) close(); };
   const layer = node("div", {
     className: `${className} ve-daggerheart-layer${host.classList?.contains("ve-character-screen") ? "" : " is-pane-scoped"}`,
@@ -224,6 +227,7 @@ export function openRecallSheet(card, actor, commands, scope) {
   const domainCards = actor.daggerheart?.domainCards ?? {};
   const { cost, blocked, canPay } = recallChoice(card, domainCards, actor.daggerheart?.resources?.stress);
   const id = ++sequence;
+  const stillValid = (next) => (next.daggerheart?.domainCards?.vault ?? []).some((entry) => entry.id === card.id);
   return mountLayer(commands, scope, "recall", "ve-currency-editor-layer ve-item-delete-layer", ({ scope: sheetScope, state, close, dismiss }) => {
     const buttons = [];
     const move = async (payRecallCost) => {
@@ -266,5 +270,5 @@ export function openRecallSheet(card, actor, commands, scope) {
     });
     queueMicrotask(() => { if (!sheetScope.disposed) cancel.focus?.({ preventScroll: true }); });
     return sheet;
-  });
+  }, { stillValid });
 }

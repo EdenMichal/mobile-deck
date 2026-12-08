@@ -11,12 +11,14 @@
  * (module/data/fields/action/saveField.mjs:125-142). */
 import { localizeFoundry } from "../../localization.mjs";
 import { armorSlotAnswer } from "../../../kernel/daggerheart-damage-reduction.mjs";
-import { SYSTEM_ID, equippedArmor, isCharacter, label, resourceState, text } from "./system-data.mjs";
+import { SYSTEM_ID, TRAIT_KEYS, equippedArmor, isCharacter, label, resourceState, text } from "./system-data.mjs";
+import { rollDuality } from "./trait-roll.mjs";
 
 const QUERY_WINDOW = 30000;
 const ANSWER_MARGIN = 3000;
 const DAMAGE_KEYS = Object.freeze(["none", "minor", "major", "severe", "massive", "any"]);
 const DAMAGE_FALLBACKS = Object.freeze(["None", "Minor", "Major", "Severe", "Massive", "Any"]);
+const TRAIT_FALLBACKS = Object.freeze({ agility: "Agility", strength: "Strength", finesse: "Finesse", instinct: "Instinct", presence: "Presence", knowledge: "Knowledge" });
 const KEY_NUMBERS = Object.freeze({ none: 0, minor: 1, major: 2, severe: 3, massive: 4, any: 5 });
 // getArmorSources (helpers/utils.mjs:752-790) orders sources by what they come from.
 const SOURCE_ORDER = Object.freeze({ class: 2, subclass: 2, ancestry: 2, community: 2, feature: 2, domainCard: 2, loot: 3, consumable: 3, character: 4, weapon: 5, armor: 6 });
@@ -113,6 +115,38 @@ export function armorPrompt(actor, { damage, type } = {}, { game = globalThis.ga
   });
 }
 
+/** The reaction prompt record (DaggerheartReactionPrompt), or null when the save is not one of the six traits. */
+export function reactionPrompt(actor, action) {
+  const trait = action?.save?.trait;
+  if (typeof trait !== "string" || !TRAIT_KEYS.includes(trait)) return null;
+  const difficulty = Number(action.save.difficulty ?? action.actor?.baseSaveDifficulty);
+  return Object.freeze({
+    kind: "daggerheart-reaction",
+    actorSourceUuid: text(actor?.uuid),
+    actorName: text(actor?.name),
+    trait,
+    traitLabel: label(`DAGGERHEART.CONFIG.Traits.${trait}.name`, TRAIT_FALLBACKS[trait]),
+    difficulty: Number.isInteger(difficulty) ? difficulty : null,
+    sourceName: text(action.item?.name ?? action.name),
+    experiences: Object.freeze(Object.entries(actor?.system?.experiences ?? {})
+      .map(([id, experience]) => Object.freeze({ id, name: text(experience?.name), value: whole(experience?.value) }))),
+    hope: resourceState(actor, "hope")?.value ?? 0
+  });
+}
+
+/** What the GM's card reads from a reaction roll, and what the prompt shows. */
+function rollSummary(result) {
+  const roll = result?.roll ?? {};
+  return Object.freeze({
+    total: Number.isFinite(Number(roll.total)) ? Number(roll.total) : null,
+    success: typeof roll.success === "boolean" ? roll.success : undefined,
+    label: text(roll.result?.label),
+    duality: whole(roll.result?.duality)
+  });
+}
+
+const answerFor = summary => summary ? { roll: { total: summary.total, success: summary.success } } : undefined;
+
 /**
  * @param {object} options
  * @param {() => boolean} options.isActive                 Mobile Deck is showing on this client.
@@ -125,6 +159,7 @@ export function createDaggerheartQueryGateway({
   prompt = async () => undefined,
   resolveUuid = uuid => globalThis.fromUuid?.(uuid),
   notify = message => globalThis.ui?.notifications?.warn?.(message, { console: false }),
+  roll = rollDuality,
   now = () => Date.now(),
   setTimer = (callback, delay) => setTimeout(callback, delay),
   clearTimer = handle => clearTimeout(handle)
@@ -169,13 +204,44 @@ export function createDaggerheartQueryGateway({
     catch { return undefined; }
   }
 
+  async function reactionRoll(original, data, context) {
+    const fallback = () => original(data, context);
+    if (!isActive()) return fallback();
+    const actor = await ownCharacter(data?.actorId);
+    const action = actor ? await resolve(data?.actionId) : null;
+    const request = action ? reactionPrompt(actor, action) : null;
+    if (!request) return fallback();
+    // null when a system hook refused the roll: the GM's card keeps waiting, as for "Not now".
+    const rollFor = async ({ advantage = 0, experiences = [] } = {}) => {
+      const result = await roll(actor, { trait: request.trait, advantage, experiences, reaction: true, difficulty: request.difficulty });
+      return result ? rollSummary(result) : null;
+    };
+    // The world rolls players' saves without asking: so does Mobile Deck.
+    if (setting(getGame(), "Automation")?.roll?.save?.players === "always") return answerFor(await rollFor());
+    // Otherwise the player chooses advantage and experiences, or declines ("Not now" leaves the
+    // GM's card waiting, as closing the system's dialog does). The GM's card gets the result as
+    // soon as the dice land; the prompt stays open to show it.
+    let rolled;
+    const landed = new Promise((settle) => { rolled = settle; });
+    const shown = prompt(Object.freeze({
+      ...request,
+      async roll(choice) {
+        const summary = await rollFor(choice);
+        rolled(summary);
+        return summary;
+      }
+    }));
+    const answer = await Promise.race([landed, shown.then(() => null, () => null)]);
+    return answerFor(answer);
+  }
+
   return Object.freeze({
     /** Wrap the system's two handlers for the life of `scope`; the originals come back after it. */
     install(scope) {
       const queries = getConfig()?.queries;
       if (!queries || typeof queries.armorSlot !== "function") return false;
       const wrapped = [];
-      for (const [name, wrapper] of [["armorSlot", armorSlot]]) {
+      for (const [name, wrapper] of [["armorSlot", armorSlot], ["reactionRoll", reactionRoll]]) {
         const original = queries[name];
         if (typeof original !== "function") continue;
         const handler = (data, context) => wrapper((...args) => original.apply(queries, args), data, context);

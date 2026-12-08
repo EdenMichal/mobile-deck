@@ -275,3 +275,114 @@ test("extra slots through Stress: one switch each, paid only when used", async (
   await fire(sheet.querySelector("[data-prompt='confirm']"), "click");
   assert.equal(answers[0].extraArmorStress, 0);
 });
+
+// ---- Reaction rolls ----
+
+const { reactionPrompt } = await import("../src/foundry/systems/daggerheart/user-queries.mjs");
+const { renderReactionPrompt } = await import("../src/features/characters/systems/daggerheart/reaction-prompt.mjs");
+
+const SAVE = { uuid: "Actor.gob.Item.claw.Action.save", name: "Claw", item: { name: "Claws" }, actor: { baseSaveDifficulty: 12 }, save: { trait: "agility", difficulty: 15 } };
+
+/** A gateway whose actor resolves, plus the action; `rolls` records each roll and returns `result`. */
+function reacting({ action = SAVE, savePlayers = "never", answer, result = { roll: { total: 19, success: true, result: { label: "With Hope", duality: 1 } } }, active = true } = {}) {
+  const actor = hero();
+  const setup = config();
+  const prompts = [];
+  const rolls = [];
+  const queries = createDaggerheartQueryGateway({
+    getGame: () => fakeGame({ actors: [actor], automation: automation("onWithToggle", savePlayers) }),
+    getConfig: () => setup.CONFIG,
+    isActive: () => active,
+    resolveUuid: async uuid => uuid === actor.uuid ? actor : uuid === action?.uuid ? action : null,
+    prompt: (request, options) => { prompts.push(request); return answer(request, options); },
+    roll: async (subject, options) => { rolls.push({ subject, options }); return result; }
+  });
+  queries.install(createScope());
+  const ask = () => setup.CONFIG.queries.reactionRoll({ actionId: SAVE.uuid, actorId: "Actor.hero", event: {}, message: { _id: "m1" } }, {});
+  return { ...setup, prompts, rolls, ask, actor };
+}
+
+test("the reaction prompt record names the trait, the difficulty and the source", () => {
+  const request = reactionPrompt(hero(), SAVE);
+  assert.equal(request.kind, "daggerheart-reaction");
+  assert.deepEqual([request.trait, request.traitLabel, request.difficulty, request.sourceName], ["agility", "Agility", 15, "Claws"]);
+  assert.deepEqual(request.experiences.map(experience => experience.id), ["exp1", "exp2"]);
+  assert.equal(request.hope, 3);
+  assert.equal(reactionPrompt(hero(), { ...SAVE, save: { trait: "agility", difficulty: null } }).difficulty, 12, "the adversary's base save difficulty");
+  assert.equal(reactionPrompt(hero(), { ...SAVE, save: { trait: "agility" }, actor: null }).difficulty, null);
+  assert.equal(reactionPrompt(hero(), { ...SAVE, save: { trait: "luck" } }), null);
+});
+
+test("a roll from the prompt answers with only the total and success, before the prompt closes", async () => {
+  let rollFromPrompt;
+  const setup = reacting({ answer: request => new Promise(() => { rollFromPrompt = request.roll; }) });
+  const pending = setup.ask();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(setup.prompts.length, 1);
+  const summary = await rollFromPrompt({ advantage: 1, experiences: ["exp1"] });
+  assert.deepEqual({ ...summary }, { total: 19, success: true, label: "With Hope", duality: 1 });
+  assert.deepEqual(await pending, { roll: { total: 19, success: true } });
+  assert.deepEqual(setup.rolls[0].options, { trait: "agility", advantage: 1, experiences: ["exp1"], reaction: true, difficulty: 15 });
+  assert.equal(setup.calls.length, 0, "the system's dialog never opens");
+});
+
+test("Not now answers undefined, and a refused roll does too", async () => {
+  assert.equal(await reacting({ answer: async () => null }).ask(), undefined);
+  const refused = reacting({ result: null, answer: async request => { assert.equal(await request.roll({}), null); return null; } });
+  assert.equal(await refused.ask(), undefined);
+});
+
+test("with saves automated for players the roll is made at once, flat", async () => {
+  const setup = reacting({ savePlayers: "always", answer: async () => assert.fail("no prompt") });
+  assert.deepEqual(await setup.ask(), { roll: { total: 19, success: true } });
+  assert.deepEqual(setup.rolls[0].options, { trait: "agility", advantage: 0, experiences: [], reaction: true, difficulty: 15 });
+});
+
+test("the system's handler rolls an unknown trait, an unresolved action, or when Mobile Deck is not showing", async () => {
+  for (const setup of [
+    reacting({ action: { ...SAVE, save: { trait: "spellcast" } }, answer: async () => assert.fail("no prompt") }),
+    reacting({ action: null, answer: async () => assert.fail("no prompt") }),
+    reacting({ active: false, answer: async () => assert.fail("no prompt") })
+  ]) {
+    assert.equal(await setup.ask(), "native-reaction");
+    assert.equal(setup.calls[0][0], "reactionRoll");
+  }
+});
+
+test("the reaction prompt: advantage, experiences within Hope, the roll and its result in place", async () => {
+  const answers = [];
+  const rolled = [];
+  const scope = createScope();
+  const request = { ...reactionPrompt(hero(), SAVE), hope: 1, roll: async choice => { rolled.push(choice); return { total: 21, success: false, label: "With Fear" }; } };
+  const sheet = renderReactionPrompt({ request, commands: { localize: key => key }, scope, resolve: value => answers.push(value), layer: null });
+  assert.match(sheet.textContent, /Reaction roll/u);
+  assert.match(sheet.textContent, /Agility against 15/u);
+  assert.match(sheet.textContent, /Wren · Claws/u);
+  await fire(sheet.querySelector("[data-advantage='-1']"), "click");
+  await fire(sheet.querySelector("[data-experience='exp1']"), "click");
+  assert.equal(sheet.querySelector("[data-experience='exp2']").disabled, true, "one Hope covers one experience");
+  await fire(sheet.querySelector("[data-prompt='roll']"), "click");
+  assert.deepEqual(rolled, [{ advantage: -1, experiences: ["exp1"] }]);
+  assert.match(sheet.textContent, /21With Fear/u);
+  assert.match(sheet.textContent, /Failure\./u);
+  assert.equal(sheet.querySelector("[data-prompt='roll']"), null);
+  assert.deepEqual(answers, [], "the result stays until Close");
+  await fire(sheet.querySelector("[data-prompt='close']"), "click");
+  assert.equal(answers[0].total, 21);
+  scope.dispose();
+});
+
+test("the reaction prompt keeps its choices when the roll fails, and Not now answers null", async () => {
+  const answers = [];
+  const scope = createScope();
+  const request = { ...reactionPrompt(hero(), { ...SAVE, save: { trait: "agility" }, actor: null }), roll: async () => { const error = new Error("Not enough Hope for this roll."); error.name = "CommandError"; error.code = "INVALID_STATE"; throw error; } };
+  const sheet = renderReactionPrompt({ request, commands: { localize: key => key }, scope, resolve: value => answers.push(value), layer: null });
+  assert.match(sheet.textContent, /Agility roll, with no difficulty set/u);
+  await fire(sheet.querySelector("[data-prompt='roll']"), "click");
+  assert.equal(sheet.querySelector(".ve-dh-prompt-hint").textContent, "Not enough Hope for this roll.");
+  assert.equal(sheet.querySelector("[data-prompt='roll']").disabled, false);
+  await fire(sheet.querySelector("[data-prompt='decline']"), "click");
+  assert.deepEqual(answers, [null]);
+  assert.equal(characterSheetFor("daggerheart").prompts["daggerheart-reaction"], renderReactionPrompt);
+  scope.dispose();
+});

@@ -96,7 +96,7 @@ export function renderDaggerheartCharacters({ state, commands, scope, overlayHos
     daggerheartRevealItem: { value: (group, itemId) => {
       if (ownerScope.disposed || !group || !itemId) return;
       shell.revealItem = { sourceUuid: shell.actorSourceUuid, key: `${group}:${itemId}` };
-      revealPendingItem(shell);
+      revealPendingItem(shell, ownerScope);
     } },
     daggerheartBiographySaved: { value: () => {
       if (ownerScope.disposed || presentationTab(shell.lastState?.characterTab) !== "biography") return;
@@ -136,7 +136,7 @@ export function renderDaggerheartCharacters({ state, commands, scope, overlayHos
     : emptyLine(t(commands, "Unsupported", "This Actor has no Daggerheart character sheet."));
   shell.panelHost.replaceChildren(...[actor.daggerheart ? setupNotice(actor, commands, paneScope) : null, body].filter(Boolean));
   restoreDisclosures(shell, context);
-  revealPendingItem(shell);
+  revealPendingItem(shell, ownerScope);
 
   screen.__veUpdateCharacter = (next) => renderDaggerheartCharacters({ ...next, scope: ownerScope, overlayHost, retained: shell });
   // Form factor changes remount the screen, so only a tablet screen needs to watch for a resize.
@@ -264,15 +264,43 @@ function captureDisclosures(shell, context) {
 }
 
 // Open the row Create item asked for, with the groups around it, once it is on the pane.
-function revealPendingItem(shell) {
+function revealPendingItem(shell, scope) {
   const pending = shell.revealItem;
-  if (!pending) return;
+  // A redraw while the late scroll waits restores the old position again: start the wait over.
+  if (!pending) { if (shell.revealScroll) scrollAfterRestore(shell, shell.revealScroll.key, scope); return; }
   if (pending.sourceUuid !== shell.actorSourceUuid) { shell.revealItem = null; return; }
   const row = disclosures(shell).find((details) => details.dataset.dhDisclosure === pending.key);
   if (!row) return;
   shell.revealItem = null;
   for (let details = row; details; details = details.parentElement?.closest?.("details") ?? null) details.open = true;
   row.scrollIntoView?.({ block: "nearest" });
+  scrollAfterRestore(shell, pending.key, scope);
+}
+
+// The app frame puts the remembered scroll position back for up to 12 frames after a redraw
+// (app-frame.mjs, restoreCharacterScroll), which undoes the scroll above. Scroll to the row again after that,
+// unless the player scrolls first.
+const RESTORE_FRAMES = 14;
+function scrollAfterRestore(shell, key, scope) {
+  shell.revealScroll?.dispose();
+  const wait = scope.child("daggerheart-reveal-scroll");
+  shell.revealScroll = { key, dispose: () => wait.dispose() };
+  const request = globalThis.requestAnimationFrame?.bind(globalThis) ?? ((callback) => setTimeout(callback, 16));
+  const cancel = globalThis.cancelAnimationFrame?.bind(globalThis) ?? clearTimeout;
+  let frame = null;
+  const handle = shell.revealScroll;
+  wait.own(() => { if (frame !== null) cancel(frame); if (shell.revealScroll === handle) shell.revealScroll = null; });
+  for (const type of ["touchmove", "wheel", "keydown"]) wait.listen(shell.scroller, type, () => wait.dispose(), { passive: true });
+  let left = RESTORE_FRAMES;
+  const tick = () => {
+    frame = null;
+    if (wait.disposed) return;
+    if (--left > 0) { frame = request(tick); return; }
+    const row = disclosures(shell).find((details) => details.dataset.dhDisclosure === key);
+    if (row?.isConnected) row.scrollIntoView?.({ block: "nearest" });
+    wait.dispose();
+  };
+  frame = request(tick);
 }
 
 // Reopen them on the new pane for the same Actor and tab.

@@ -3,7 +3,7 @@
 // Rendered from the gateway's record for the fixture character. Run: node --test tests/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { all, createScope, fire } from "./fixtures/fake-dom.mjs";
+import { all, createScope, element, fire } from "./fixtures/fake-dom.mjs";
 import { fakeCharacter, fakeGame } from "./fixtures/daggerheart-character.mjs";
 
 const { createActorViewRecord } = await import("../src/foundry/systems/daggerheart/actor-view.mjs");
@@ -126,6 +126,54 @@ test("a weapon form sends the draft, shows a live line, then closes, says so and
   update(next);
   const row = all(screen, ".ve-dh-item").find((details) => details.dataset.itemId === "newbow");
   assert.equal(row.open, true);
+});
+
+// The app frame puts the remembered scroll position back for a few frames after each redraw, so a scroll made
+// during the redraw is lost. The new row is scrolled to again once that is over, unless the player scrolls first.
+async function revealScrolls({ touchFirst = false } = {}) {
+  const frames = new Map();
+  let nextFrame = 0;
+  const saved = { raf: globalThis.requestAnimationFrame, caf: globalThis.cancelAnimationFrame };
+  globalThis.requestAnimationFrame = (callback) => { frames.set(++nextFrame, callback); return nextFrame; };
+  globalThis.cancelAnimationFrame = (id) => frames.delete(id);
+  const proto = Object.getPrototypeOf(element("div"));
+  const scrolled = [];
+  const savedScroll = Object.getOwnPropertyDescriptor(proto, "scrollIntoView");
+  proto.scrollIntoView = function () { scrolled.push(this.dataset.itemId); };
+  try {
+    const actor = wren();
+    const { screen, update } = sheet(actor, { execute: async () => ({ itemId: "newbow", itemName: "Moon Bow", type: "weapon" }) });
+    const form = await open(screen, "weapon");
+    input(form, "name").value = "Moon Bow";
+    input(form, "trait").value = "finesse";
+    await fire(form, "submit");
+    const next = structuredClone(actor);
+    next.daggerheart.weapons.push({ ...actor.daggerheart.weapons[0], id: "newbow", name: "Moon Bow", equipped: false });
+    update(next);
+    if (touchFirst) await fire(one(screen, ".ve-character-content-scroller"), "touchmove");
+    const during = [...scrolled];
+    for (let index = 0; index < 40 && frames.size; index += 1) {
+      const batch = [...frames.values()];
+      frames.clear();
+      for (const callback of batch) callback();
+    }
+    return { during, after: scrolled.slice(during.length) };
+  } finally {
+    if (savedScroll) Object.defineProperty(proto, "scrollIntoView", savedScroll); else delete proto.scrollIntoView;
+    globalThis.requestAnimationFrame = saved.raf;
+    globalThis.cancelAnimationFrame = saved.caf;
+  }
+}
+
+test("the new row is scrolled into view again after the app frame restores the old scroll position", async () => {
+  const { during, after } = await revealScrolls();
+  assert.deepEqual(during, ["newbow"]);
+  assert.deepEqual(after, ["newbow"]);
+});
+
+test("the late scroll to the new row gives way when the player scrolls first", async () => {
+  const { after } = await revealScrolls({ touchFirst: true });
+  assert.deepEqual(after, []);
 });
 
 test("each field's problem shows on that field and nothing is sent", async () => {

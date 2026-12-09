@@ -15,15 +15,16 @@ export function actionInPlay(actor, itemId, actionId) {
 
 const useFailed = (commands) => shared(commands, "VEMOBILE.Character.Errors.ItemUseFailed", "The item could not be used.");
 
-/** Send USE_ITEM and open the action's card, or show the roll when no card opens. Rejects when the gateway refuses. */
-async function runAction({ owner, action, facts, choices, actor, commands, scope }) {
+/** Send USE_ITEM and open the action's card, or show the roll when no card opens. Rejects when the gateway refuses.
+ * `origin` is where the card opens: "character" from the sheet, "scene" from the quickbar. */
+export async function runAction({ owner, action, facts, choices, actor, commands, scope, origin = "character" }) {
   let opened = "";
   // The card can arrive before the command resolves; open each one once, for the Actor still in view.
   const onActionSession = (session) => {
     const id = String(session?.rootMessageId ?? "");
     if (!id || id === opened || !current(commands, actor, scope)) return;
     opened = id;
-    commands.openActionSession?.(session, "character");
+    commands.openActionSession?.(session, origin);
   };
   const output = await commands.execute(ACTOR_COMMANDS.USE_ITEM, {
     actorSourceUuid: actor.sourceUuid, itemId: owner.itemId, actionId: action.id,
@@ -39,6 +40,25 @@ async function runAction({ owner, action, facts, choices, actor, commands, scope
   if (facts.roll && output.rollResult && !cardShown) commands.showRollResult?.({ label: action.type === "attack" ? owner.name : action.name, ...output.rollResult });
 }
 
+/** The action asks something before it runs: a roll, a target, a cost or a use to confirm. */
+export function actionNeedsSheet(facts) {
+  return Boolean(facts.roll || facts.targeted || facts.costs.length || facts.uses);
+}
+
+/** The roll sheet for one action, from its freshly read item menu. Returns the mounted layer, or null. */
+export function openActionSheet({ owner, action, facts, menu, actor, commands, scope, origin = "character" }) {
+  const title = owner.name && owner.name !== action.name ? `${owner.name}: ${action.name}` : action.name;
+  return openRollSheet({
+    title, mode: facts.roll ? "roll" : "use", duality: facts.roll === "duality", advantage: facts.advantage ?? 0,
+    targets: facts.targeted ? menu.targets ?? [] : null, costs: facts.costs, uses: facts.uses, failure: useFailed(commands),
+    stillValid: (next) => actionInPlay(next, owner.itemId, action.id),
+    submit: (choices) => runAction({ owner, action, facts, choices, actor, commands, scope, origin })
+  }, actor, commands, scope);
+}
+
+/** Use an action with nothing to choose: no advantage, no experiences, no target. */
+export const NO_CHOICES = Object.freeze({ advantage: 0, experiences: Object.freeze([]), reaction: false, targetUuid: "" });
+
 /** One tap on an action button. */
 async function useAction(owner, action, actor, commands, scope, button) {
   if (scope.disposed || button.disabled) return;
@@ -49,21 +69,15 @@ async function useAction(owner, action, actor, commands, scope, button) {
   const facts = menu?.action;
   if (!facts || facts.unavailable) { fail(null); return; }
   const base = { owner, action, facts, actor, commands, scope };
-  const title = owner.name && owner.name !== action.name ? `${owner.name}: ${action.name}` : action.name;
-  if (facts.roll || facts.targeted || facts.costs.length || facts.uses) {
-    openRollSheet({
-      title, mode: facts.roll ? "roll" : "use", duality: facts.roll === "duality", advantage: facts.advantage ?? 0,
-      targets: facts.targeted ? menu.targets ?? [] : null, costs: facts.costs, uses: facts.uses, failure: useFailed(commands),
-      stillValid: (next) => actionInPlay(next, owner.itemId, action.id),
-      submit: (choices) => runAction({ ...base, choices })
-    }, actor, commands, scope);
+  if (actionNeedsSheet(facts)) {
+    openActionSheet({ ...base, menu });
     return;
   }
   // Nothing to choose and nothing to pay.
   button.disabled = true;
   button.classList.add("is-pending");
   button.setAttribute("aria-busy", "true");
-  try { await runAction({ ...base, choices: { advantage: 0, experiences: [], reaction: false, targetUuid: "" } }); }
+  try { await runAction({ ...base, choices: NO_CHOICES }); }
   catch (error) { fail(error); }
   finally {
     if (!scope.disposed && button.isConnected !== false) { button.disabled = false; button.classList.remove("is-pending"); button.removeAttribute("aria-busy"); }

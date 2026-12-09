@@ -2,9 +2,13 @@
 // slot asks for before it runs. Run: node --test tests/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { all, createScope, element, fire } from "./fixtures/fake-dom.mjs";
 import { fakeCharacter, fakeGame } from "./fixtures/daggerheart-character.mjs";
-import { ACTOR_COMMANDS } from "../src/kernel/command-names.mjs";
-import { daggerheartIntegration } from "../src/foundry/systems/daggerheart/integration.mjs";
+
+const { ACTOR_COMMANDS } = await import("../src/kernel/command-names.mjs");
+const { daggerheartIntegration } = await import("../src/foundry/systems/daggerheart/integration.mjs");
+const { createActorViewRecord } = await import("../src/foundry/systems/daggerheart/actor-view.mjs");
+const { characterSheetFor } = await import("../src/features/characters/system-sheets.mjs");
 
 /** The fixture character with these quickbar slots saved, and its quickbar service. */
 function hero(slots = [], change = () => {}) {
@@ -93,4 +97,127 @@ test("adding an action that is gone, out of play or needs the scene is refused",
   await assert.rejects(add("dagger", "dagAtk"), { name: "QuickbarError", code: "TARGET_MISSING" });
   await assert.rejects(add("card1", "callAct"), { name: "QuickbarError", code: "CAPABILITY_UNAVAILABLE" });
   assert.deepEqual(actor.flags["mobile-deck"].quickbar.slots, [], "nothing was written");
+});
+
+// ---- Tapping a slot on the Scene: the roll sheet over the map, or the action straight away. ----
+
+const FACTS = Object.freeze({ id: "bowAtk", name: "Attack", type: "attack", unavailable: false, roll: "", advantage: 0, targeted: false, friendly: false, costs: [], uses: null });
+const GOBLIN = { uuid: "Actor.gob", name: "Goblin", img: "gob.webp", kind: "adversary", inCombat: true };
+
+/** The selected character's record, as the snapshot carries it. */
+function record() {
+  const actor = fakeCharacter();
+  const game = fakeGame({ actors: [actor] });
+  globalThis.game = game;
+  return structuredClone(createActorViewRecord(actor, game.user, (subject, user) => daggerheartIntegration.actions.capabilitiesForActor(subject, user), []));
+}
+
+/** Tap one resolved slot: what the kernel hands the Daggerheart prompt, and what came of it. */
+async function tapSlot(shortcut, { menu = () => ({ name: "Longbow", action: FACTS, targets: [] }), execute = async () => ({}), withRecord = true, observerSession = null } = {}) {
+  const host = element("section");
+  const scope = createScope();
+  const calls = [];
+  const notices = [];
+  const sessions = [];
+  const reads = [];
+  const commands = {
+    locale: "en",
+    localize: (_key, fallback) => fallback,
+    execute: async (name, payload, observer) => {
+      calls.push({ name, payload });
+      if (observerSession) observer?.onActionSession?.(observerSession);
+      return execute(name, payload, observer);
+    },
+    openActionSession: (session, origin) => sessions.push([session, origin]),
+    readActionSummaryPreferences: () => ({ showActionSummaries: true }),
+    showRollResult() {},
+    notifyCharacterStatus: () => { throw new Error("the sheet notice is not used on the Scene"); }
+  };
+  const prompt = characterSheetFor("daggerheart").quickbarPrompt;
+  const outcome = prompt({
+    shortcut, actorSourceUuid: "Actor.hero", record: withRecord ? record() : null, host, scope, commands,
+    readItemMenu: (request) => { reads.push(request); return menu(request); },
+    notify: (message, type) => { notices.push([message, type]); return true; }
+  });
+  let error = null;
+  try { await outcome; } catch (caught) { error = caught; }
+  const sheet = () => all(host, ".ve-dh-roll-sheet")[0] ?? null;
+  return { host, scope, calls, notices, sessions, reads, error, sheet };
+}
+
+const TRAIT = Object.freeze({ kind: "skill", skill: "agility", label: "Agility", available: true, prompt: "daggerheart-roll",
+  command: ACTOR_COMMANDS.ROLL_ABILITY, payload: Object.freeze({ ability: "agility" }) });
+const ATTACK = Object.freeze({ kind: "item", itemId: "bow", activityId: "bowAtk", label: "Longbow: Attack", available: true, prompt: "daggerheart-roll",
+  command: ACTOR_COMMANDS.USE_ITEM, payload: Object.freeze({ itemId: "bow", actionId: "bowAtk" }) });
+const button = (root, key, value) => all(root, "button").find((entry) => entry.dataset[key] === value);
+
+test("a trait slot opens the trait's roll sheet over the Scene and rolls with the choices", async () => {
+  const view = await tapSlot(TRAIT);
+  assert.equal(view.error, null);
+  const layer = all(view.host, ".ve-daggerheart-layer")[0];
+  assert.ok(layer, "the sheet mounts on the Scene");
+  assert.equal(layer.getAttribute("data-ve-scene-control"), "true", "map gestures leave it alone");
+  assert.equal(layer.classList.contains("ve-dh-scene-layer"), true);
+  const sheet = view.sheet();
+  assert.equal(all(sheet, "h3")[0].textContent, "Agility");
+  assert.deepEqual(all(sheet, ".ve-dh-roll-experience").map((chip) => chip.dataset.experience), ["exp1", "exp2"]);
+  await fire(button(sheet, "advantage", "1"), "click");
+  await fire(button(sheet, "experience", "exp2"), "click");
+  await fire(button(sheet, "roll", "confirm"), "click");
+  assert.deepEqual(view.calls, [{ name: ACTOR_COMMANDS.ROLL_ABILITY, payload: { actorSourceUuid: "Actor.hero", ability: "agility", advantage: 1, experiences: ["exp2"], reaction: false } }]);
+  assert.equal(view.sheet(), null, "it closes after the roll");
+});
+
+test("an item slot reads the action fresh and opens its roll sheet with targets", async () => {
+  const session = { rootMessageId: "msg1" };
+  const view = await tapSlot(ATTACK, { menu: () => ({ name: "Longbow", action: { ...FACTS, roll: "duality", targeted: true }, targets: [GOBLIN] }), observerSession: session });
+  assert.deepEqual(view.reads, [{ itemId: "bow", actionId: "bowAtk" }]);
+  const sheet = view.sheet();
+  assert.equal(all(sheet, "h3")[0].textContent, "Longbow: Attack");
+  await fire(button(sheet, "roll", "confirm"), "click");
+  assert.deepEqual(view.calls, [{ name: ACTOR_COMMANDS.USE_ITEM, payload: { actorSourceUuid: "Actor.hero", itemId: "bow", actionId: "bowAtk", targetUuid: "Actor.gob", advantage: 0, experiences: [] } }]);
+  assert.deepEqual(view.sessions, [[session, "scene"]], "the action card opens on the Scene");
+});
+
+test("an item slot with nothing to choose or pay runs straight away", async () => {
+  const session = { rootMessageId: "msg2" };
+  const view = await tapSlot({ ...ATTACK, itemId: "f-hope", activityId: "holdAct", label: "Hold Them Off" },
+    { menu: () => ({ name: "Hold Them Off", action: { ...FACTS, id: "holdAct", name: "Hold Them Off", type: "effect" }, targets: [] }), execute: async () => ({ actionSession: session }) });
+  assert.equal(view.sheet(), null);
+  assert.deepEqual(view.calls, [{ name: ACTOR_COMMANDS.USE_ITEM, payload: { actorSourceUuid: "Actor.hero", itemId: "f-hope", actionId: "holdAct" } }]);
+  assert.deepEqual(view.sessions, [[session, "scene"]]);
+});
+
+test("a slot whose card went to the vault, or whose action needs the scene, is refused before anything opens", async () => {
+  const vault = await tapSlot(ATTACK, { menu: () => ({ name: "Gifted Tracker", inVault: true, action: FACTS, targets: [] }) });
+  assert.match(vault.error?.message ?? "", /Longbow: Attack is no longer available/u);
+  const unequipped = await tapSlot(ATTACK, { menu: () => ({ name: "Longbow", canEquip: true, equipped: false, action: FACTS, targets: [] }) });
+  assert.match(unequipped.error?.message ?? "", /no longer available/u);
+  const scene = await tapSlot(ATTACK, { menu: () => ({ name: "Longbow", action: { ...FACTS, unavailable: true }, targets: [] }) });
+  assert.match(scene.error?.message ?? "", /no longer available/u);
+  for (const view of [vault, unequipped, scene]) {
+    assert.equal(view.sheet(), null);
+    assert.deepEqual(view.calls, []);
+  }
+});
+
+test("a refused roll is reported on the Scene, and the sheet stays open", async () => {
+  const refusal = Object.assign(new Error("Not enough Hope for this roll."), { name: "CommandError", code: "INVALID_STATE" });
+  const view = await tapSlot(TRAIT, { execute: async () => { throw refusal; } });
+  await fire(button(view.sheet(), "roll", "confirm"), "click");
+  assert.deepEqual(view.notices, [["Not enough Hope for this roll.", "error"]]);
+  assert.ok(view.sheet());
+});
+
+test("a slot whose Actor is not the selected character asks for it to be selected", async () => {
+  const view = await tapSlot(TRAIT, { withRecord: false });
+  assert.match(view.error?.message ?? "", /Choose this character on the Character tab/u);
+  assert.equal(view.sheet(), null);
+});
+
+test("the Scene's roll sheet closes with the action bar that opened it", async () => {
+  const view = await tapSlot(TRAIT);
+  assert.ok(view.sheet());
+  view.scope.dispose();
+  assert.equal(view.sheet(), null);
 });

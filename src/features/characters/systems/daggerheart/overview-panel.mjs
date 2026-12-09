@@ -89,8 +89,9 @@ export function defensesCard(actor, commands) {
   ], { className: "ve-dh-defenses-card" });
 }
 
-// The roll sheet for one trait: advantage, experiences and the reaction switch, then the result overlay.
-function openTraitRoll(trait, actor, commands, scope) {
+/** The roll sheet for one trait (`{ key, label }`): advantage, experiences and the reaction switch, then the
+ * result overlay. The quickbar opens it over the Scene too. Returns the mounted layer, or null. */
+export function openTraitRoll(trait, actor, commands, scope) {
   return openRollSheet({
     title: trait.label, mode: "roll", duality: true, reaction: true,
     submit: async ({ advantage, experiences, reaction }) => {

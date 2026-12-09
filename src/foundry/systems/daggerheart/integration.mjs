@@ -41,6 +41,12 @@ export const daggerheartIntegration = Object.freeze({
     // The chooser shows the level, and the class Item names the class and picks the theme.
     directoryFieldsChanged(fields) { return fields.some(field => /^system\.levelData(?:\.|$)/u.test(field)); },
     directoryItemChanged(item) { return item?.type === "class"; },
+    // A quickbar slot follows its item: added or removed, renamed, equipped, moved to or from the vault, actions edited.
+    quickbarItemChanged(hook, item, fields = []) {
+      if (item?.parent?.type !== "character") return false;
+      if (hook === "createItem" || hook === "deleteItem") return true;
+      return fields.some(field => /^(?:name|img|system\.(?:equipped|inVault|actions|attack))(?:\.|$)/u.test(field));
+    },
     // A party appearing, going away, or changing its members or ownership can change which party a
     // character shows, so the selected character re-reads it. Changes to the party it shows already
     // refresh through references.

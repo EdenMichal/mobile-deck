@@ -221,3 +221,31 @@ test("the Scene's roll sheet closes with the action bar that opened it", async (
   view.scope.dispose();
   assert.equal(view.sheet(), null);
 });
+
+// ---- The Scene's slots follow item changes. ----
+
+const { sessionInvalidationForHook } = await import("../src/foundry/session-gateway.mjs");
+const { selectSystemIntegration } = await import("../src/foundry/system-integration.mjs");
+
+test("moving a card, equipping a weapon or changing an item's actions refreshes the Scene's quickbar", () => {
+  const actor = fakeCharacter();
+  const card = actor.items.get("card1");
+  const domains = (hook, document, changes = {}) => sessionInvalidationForHook(hook, document, changes, daggerheartIntegration).domains;
+  for (const changes of [{ system: { inVault: true } }, { system: { equipped: false } }, { system: { actions: { trackAct: { name: "Hunt" } } } }, { system: { attack: { name: "Shoot" } } }, { name: "Renamed" }, { img: "new.webp" }]) {
+    assert.ok(domains("updateItem", card, changes).includes("scene"), JSON.stringify(changes));
+  }
+  assert.ok(domains("createItem", card).includes("scene"));
+  assert.ok(domains("deleteItem", card).includes("scene"));
+  assert.deepEqual(domains("updateItem", card, { system: { description: "<p>New.</p>" } }), ["actors"], "other edits leave the Scene alone");
+  assert.deepEqual(domains("updateItem", card, { system: { quantity: 2 } }), ["actors"]);
+});
+
+test("item changes in other systems still refresh the actors only", () => {
+  const owner = { type: "character", documentName: "Actor", id: "a1", uuid: "Actor.a1" };
+  const item = { id: "i1", type: "weapon", parent: owner };
+  for (const systemId of ["dnd5e", "pf2e"]) {
+    const integration = selectSystemIntegration(systemId);
+    assert.deepEqual(sessionInvalidationForHook("updateItem", item, { system: { equipped: true } }, integration).domains, ["actors"], systemId);
+    assert.deepEqual(sessionInvalidationForHook("deleteItem", item, {}, integration).domains, ["actors"], systemId);
+  }
+});

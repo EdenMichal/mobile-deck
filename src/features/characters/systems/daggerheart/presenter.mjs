@@ -92,6 +92,12 @@ export function renderDaggerheartCharacters({ state, commands, scope, overlayHos
     daggerheartLayers: { value: shell.layers },
     // The GM's Fear for the Resources heading (snapshot.table), read-only.
     daggerheartTable: { value: state.snapshot?.table ?? null },
+    // After Create item: open the new row, now if it is drawn, else on the redraw that brings it.
+    daggerheartRevealItem: { value: (group, itemId) => {
+      if (ownerScope.disposed || !group || !itemId) return;
+      shell.revealItem = { sourceUuid: shell.actorSourceUuid, key: `${group}:${itemId}` };
+      revealPendingItem(shell);
+    } },
     daggerheartBiographySaved: { value: () => {
       if (ownerScope.disposed || presentationTab(shell.lastState?.characterTab) !== "biography") return;
       screen.__veUpdateCharacter?.({ state: shell.lastState, commands: shell.lastCommands });
@@ -130,6 +136,7 @@ export function renderDaggerheartCharacters({ state, commands, scope, overlayHos
     : emptyLine(t(commands, "Unsupported", "This Actor has no Daggerheart character sheet."));
   shell.panelHost.replaceChildren(...[actor.daggerheart ? setupNotice(actor, commands, paneScope) : null, body].filter(Boolean));
   restoreDisclosures(shell, context);
+  revealPendingItem(shell);
 
   screen.__veUpdateCharacter = (next) => renderDaggerheartCharacters({ ...next, scope: ownerScope, overlayHost, retained: shell });
   // Form factor changes remount the screen, so only a tablet screen needs to watch for a resize.
@@ -254,6 +261,18 @@ function captureDisclosures(shell, context) {
   shell.panelState.delete(context);
   shell.panelState.set(context, open);
   while (shell.panelState.size > 24) shell.panelState.delete(shell.panelState.keys().next().value);
+}
+
+// Open the row Create item asked for, with the groups around it, once it is on the pane.
+function revealPendingItem(shell) {
+  const pending = shell.revealItem;
+  if (!pending) return;
+  if (pending.sourceUuid !== shell.actorSourceUuid) { shell.revealItem = null; return; }
+  const row = disclosures(shell).find((details) => details.dataset.dhDisclosure === pending.key);
+  if (!row) return;
+  shell.revealItem = null;
+  for (let details = row; details; details = details.parentElement?.closest?.("details") ?? null) details.open = true;
+  row.scrollIntoView?.({ block: "nearest" });
 }
 
 // Reopen them on the new pane for the same Actor and tab.

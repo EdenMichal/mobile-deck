@@ -277,6 +277,8 @@
     /* ---- Party: entry rows, members, gold and stash (the shared look is in ve-party.css) ---- */
     & .ve-dh-party-entry-card { padding: 0 !important; overflow: hidden !important; }
     & .ve-dh-inventory-card > .ve-dh-party-entry { border-bottom: 1px solid color-mix(in srgb, var(--ve-border) 76%, transparent) !important; }
+    /* Create item: the "+" sits at the end of the Inventory heading, square like the dnd5e one. */
+    & .ve-dh-inventory-card > .ve-sheet-card-heading > .ve-dh-item-create-controls { margin-left: auto !important; }
     /* The notice is a grid in ve-party.css, which would otherwise beat the hidden attribute. */
     & .ve-dh-party-needs-gm[hidden] { display: none !important; }
     & .ve-dh-party-gold .ve-dh-gold { grid-template-columns: repeat(var(--ve-dh-coin-count, 4), minmax(0, 1fr)) !important; }
@@ -390,6 +392,12 @@
   /* ---- Dialogs over the sheet (they mount beside the screen, not inside it) ---- */
   .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-daggerheart-layer {
     & .ve-dh-gold-row { --ve-coin: var(--ve-dh-hope) !important; }
+    /* Create item (ve-item-create.css draws the sheet): the damage row reads "d6 + 3 Physical", and the weapon line under it. */
+    & .ve-dh-item-create-damage { grid-template-columns: minmax(72px, 0.9fr) 12px minmax(56px, 0.7fr) minmax(0, 1.3fr) !important; align-items: center !important; }
+    & .ve-dh-item-create-plus { color: var(--ve-subtle) !important; font-weight: 850 !important; text-align: center !important; }
+    & .ve-dh-item-create-preview { margin: 0 !important; padding: 9px 11px !important; border: 1px dashed color-mix(in srgb, var(--ve-character-accent) 45%, var(--ve-border)) !important; border-radius: 10px !important; color: var(--ve-text) !important; font-size: 0.86rem !important; font-weight: 750 !important; font-variant-numeric: tabular-nums !important; overflow-wrap: anywhere !important; }
+    & .ve-dh-item-create-preview:empty { display: none !important; }
+    & .ve-dh-item-create-segments button.ve-item-create-coin { font-size: 0.76rem !important; }
     & .ve-dh-recall-actions { grid-template-columns: minmax(0, 1fr) !important; }
     & .ve-dh-recall-sheet h3 { overflow-wrap: anywhere !important; }
     & .ve-dh-recall-blocked { color: var(--ve-dh-hp) !important; }

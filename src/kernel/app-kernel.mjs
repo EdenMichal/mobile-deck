@@ -11,6 +11,7 @@ import { createNativeTokenPlacementController } from "./native-token-placement-s
 import { ACTOR_COMMANDS, isSheetGatedCommand, sheetGatedCommandTab } from "./command-names.mjs";
 import { rollDescription } from "./roll-breakdown.mjs";
 import { createActionSceneReturn } from "./action-scene-return.mjs";
+import { createQuickbarPrompt } from "./quickbar-prompt.mjs";
 import { routeVisible, tabletLayoutMode } from "./tablet-layout.mjs";
 import { readerClosed, readerSwipeTarget } from "./journal-navigation.mjs";
 import { createModeTransitionCoordinator, presentationLabel } from "./mode-transition.mjs";
@@ -127,6 +128,19 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
     store.dispatch({ type: "action-navigation-invalidated" });
     return store.dispatch(event);
   };
+  // A quickbar slot that asks before it runs (Daggerheart's roll sheet over the Scene). Only descriptors
+  // with `prompt` reach it, so dnd5e and pf2e slots never do.
+  const quickbarPrompt = createQuickbarPrompt({
+    readState: () => store.state,
+    resolveHandler: (systemId) => characterSheetFor(systemId)?.quickbarPrompt,
+    readItemMenu: (request, expected) => Object.freeze({ ...commandGateway.readItemMenu(request, expected),
+      preferences: preferencesGateway.actionMenu?.() ?? preferencesGateway.snapshot() }),
+    // The character notice, for the Scene: Foundry's toast shows over the map.
+    notify: (message, type) => activationCommitted && readPolicy().active && store.state.route === "scene"
+      ? commandGateway.notifyCharacterStatus?.({ message, type }) ?? false : false,
+    getCommands: () => commands,
+    localize
+  });
   const commands = Object.freeze({
     navigate: (route) => dispatchNavigation({ type: "navigate", route }),
     navigateBack: () => dispatchNavigation({ type: "navigate-back" }),
@@ -562,6 +576,7 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
     centerCombatant: (combatId, combatantId, viewport = null) => guardConnection((expected) => combatGateway.centerCombatant({ combatId, combatantId, viewport }, expected)),
     targetCombatant: (combatId, combatantId) => combatSceneActions.target(combatId, combatantId),
     addQuickbarAction: (actorSourceUuid, descriptor) => guardActionBar("character", (expected) => quickbarGateway.add({ actorSourceUuid, descriptor }, expected)),
+    promptQuickbarShortcut: (request) => guardActionBar("character", (expected) => quickbarPrompt(request, expected)),
     saveQuickbar: (actorSourceUuid, slots, expectedSlots) => guardActionBar("character", (expected) => quickbarGateway.save({ actorSourceUuid, slots, expectedSlots }, expected)),
     executeHotbarMacro: (request) => guardActionBar("foundry", expected => hotbarGateway.execute(request, expected)),
     assignHotbarMacro: (request) => guardActionBar("foundry", async expected => { const result = await hotbarGateway.assign(request, expected); if (activationCommitted) loadSnapshot(); return result; }),

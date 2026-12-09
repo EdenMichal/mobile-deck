@@ -192,6 +192,12 @@ export function renderActionBar({ actor, hotbar, source = "character", commands,
     if (native && !shortcut) { chooseMacro(index); return; }
     if (!shortcut?.available) throw new Error(localizedText(commands.localize, "VEMOBILE.Interface.ActionBar.IsNoLongerAvailable", "{labelShortcut} is no longer available", { labelShortcut: (shortcut?.label ?? localizedText(commands.localize, "VEMOBILE.ActionBar.Shortcut", "Shortcut")) }));
     if (native) { await commands.executeHotbarMacro({ slot: index + 1, macroId: shortcut.macroId }); return; }
+    // A system whose slots ask first (Daggerheart's roll sheet) marks them with `prompt`; its handler opens
+    // over the Scene and runs the slot itself. dnd5e and pf2e slots have no `prompt` and run below as before.
+    if (shortcut.prompt && typeof commands.promptQuickbarShortcut === "function") {
+      await commands.promptQuickbarShortcut({ shortcut, actorSourceUuid: actor.sourceUuid, host: wrapper.parentElement ?? null, scope });
+      return;
+    }
     const suppliedPayload = shortcut.payload;
     const hasGatewayAction = typeof shortcut.command === "string" && shortcut.command.trim().length > 0
       && suppliedPayload !== null && typeof suppliedPayload === "object" && !Array.isArray(suppliedPayload)

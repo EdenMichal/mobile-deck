@@ -249,7 +249,8 @@ export function openItemCreator(anchor, actor, commands, scope) {
   // Back (gesture or hardware) steps out of the form first, then closes.
   sheetScope.listen(layer, "ve-close", () => leave(draft ? "back" : "close"));
   sheetScope.listen(layer, "pointerdown", event => { if (event.target === layer) leave("close"); });
-  sheetScope.listen(layer, "keydown", event => { if (event.key === "Escape") { event.preventDefault(); leave(draft ? "back" : "close"); } });
+  // Stop Escape here: Foundry would also take it, open its main menu and pull focus out of the sheet.
+  sheetScope.listen(layer, "keydown", event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); leave(draft ? "back" : "close"); } });
   sheetScope.own(() => {
     layer.remove();
     const button = host?.querySelector?.(".ve-item-create-open") ?? (anchor?.isConnected ? anchor : null);

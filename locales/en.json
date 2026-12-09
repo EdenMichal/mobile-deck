@@ -3241,7 +3241,8 @@
           "OfRolled": "{amount} (rolled {rolled})"
         },
         "Quickbar": {
-          "SelectCharacter": "Choose this character on the Character tab to use its quickbar."
+          "SelectCharacter": "Choose this character on the Character tab to use its quickbar.",
+          "ShortcutUnavailable": "This shortcut is no longer available."
         }
       },
       "HoldsSpotlight": "This character already has the spotlight.",

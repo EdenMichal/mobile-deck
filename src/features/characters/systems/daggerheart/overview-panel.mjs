@@ -8,6 +8,7 @@ import { RESOURCE_KEYS, pipTapValue, plainTextBlocks, resourcePips, resourceText
 import { can, current, emptyLine, issueCommand, number, shared, sheetCard, t } from "./controls.mjs";
 import { fearChip } from "./table-strip.mjs";
 import { openRollSheet } from "./roll-sheet.mjs";
+import { traitShortcut } from "./shortcut-hold.mjs";
 import { deathMoveButton } from "./death-move.mjs";
 import { restButtons } from "./rest-sheet.mjs";
 import { partyEntryCard } from "./party-panel.mjs";
@@ -110,7 +111,7 @@ export function traitsCard(actor, commands, scope) {
       className: `ve-dh-trait${trait.tierMarked ? " is-marked" : ""}`,
       attrs: { type: "button", disabled: !enabled, title: trait.label,
         "aria-label": [enabled ? t(commands, "RollTrait", "Roll {trait} {modifier}", { trait: trait.label, modifier: signed(trait.value) }) : `${trait.label} ${signed(trait.value)}`, marked].filter(Boolean).join(", ") },
-      dataset: { trait: trait.key },
+      dataset: { trait: trait.key, ...(enabled ? { dhShortcut: traitShortcut(trait) } : {}) },
       on: { click: (event) => { if (!event.currentTarget.disabled) openTraitRoll(trait, actor, commands, scope); } },
       children: [
         node("small", { text: trait.label }),

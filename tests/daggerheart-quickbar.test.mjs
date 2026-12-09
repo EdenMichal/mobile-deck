@@ -249,3 +249,83 @@ test("item changes in other systems still refresh the actors only", () => {
     assert.deepEqual(sessionInvalidationForHook("deleteItem", item, {}, integration).domains, ["actors"], systemId);
   }
 });
+
+// ---- Adding a trait or an action from the sheet: a long press offers "Add to Quickbar". ----
+
+const { renderDaggerheartCharacters } = await import("../src/features/characters/systems/daggerheart/presenter.mjs");
+
+/** Render the sheet with these quickbar preferences. */
+function sheetWith({ tab = "overview", preferences = { quickbarEnabled: true, quickbarSource: "character" }, add = async () => ({ ok: true }), change = () => {} } = {}) {
+  const actor = record();
+  change(actor);
+  const added = [];
+  const commands = {
+    locale: "en",
+    localize: (_key, fallback) => fallback,
+    execute: async () => ({}),
+    selectCharacterTab() {},
+    readCharacterPreferences: () => preferences,
+    readCharacterItemMenu: () => ({ action: FACTS, targets: [] }),
+    addQuickbarAction: async (sourceUuid, descriptor) => { added.push([sourceUuid, descriptor]); return add(sourceUuid, descriptor); }
+  };
+  const scope = createScope();
+  const screen = renderDaggerheartCharacters({ scope, commands, state: { status: "ready", route: "characters", formFactor: "phone", characterTab: tab,
+    snapshot: { world: { systemId: "daggerheart" }, actors: [actor], selectedActor: actor } } });
+  const prompt = () => all(screen, ".ve-quickbar-add-prompt")[0] ?? null;
+  return { screen, added, prompt, scope };
+}
+const trait = (screen, key) => all(screen, ".ve-dh-trait").find((entry) => entry.dataset.trait === key);
+const actionButtonFor = (screen, actionId) => all(screen, ".ve-dh-action-button").find((entry) => entry.dataset.actionId === actionId);
+
+test("a long press on a trait offers Add to Quickbar and adds the trait", async () => {
+  const view = sheetWith();
+  assert.deepEqual(JSON.parse(trait(view.screen, "agility").dataset.dhShortcut), { kind: "skill", skill: "agility", label: "Agility" });
+  await fire(trait(view.screen, "agility"), "contextmenu");
+  const prompt = view.prompt();
+  assert.ok(prompt);
+  assert.equal(prompt.getAttribute("aria-label"), "Add to Quickbar: Agility");
+  await fire(prompt, "click");
+  assert.deepEqual(view.added, [["Actor.hero", { kind: "skill", skill: "agility", label: "Agility", img: "" }]]);
+  assert.equal(view.prompt(), null, "it closes once added");
+});
+
+test("a long press on an action button adds that action", async () => {
+  const view = sheetWith({ tab: "actions" });
+  const attack = actionButtonFor(view.screen, "bowAtk");
+  assert.deepEqual(JSON.parse(attack.dataset.dhShortcut), { kind: "item", itemId: "bow", activityId: "bowAtk", label: "Longbow: Attack" });
+  await fire(attack, "contextmenu");
+  await fire(view.prompt(), "click");
+  assert.deepEqual(view.added, [["Actor.hero", { kind: "item", itemId: "bow", activityId: "bowAtk", label: "Longbow: Attack", img: "" }]]);
+});
+
+test("an action that needs the scene offers no shortcut", () => {
+  const view = sheetWith({ tab: "actions", change: (actor) => {
+    const feature = actor.daggerheart.features.flatMap((group) => group.items).find((item) => item.id === "f-hope");
+    feature.actions = feature.actions.map((entry) => ({ ...entry, unavailable: true }));
+  } });
+  assert.equal(actionButtonFor(view.screen, "holdAct").dataset.dhShortcut, undefined);
+});
+
+test("no shortcut is offered with the quickbar off or showing the Foundry hotbar", async () => {
+  for (const preferences of [{ quickbarEnabled: false, quickbarSource: "character" }, { quickbarEnabled: true, quickbarSource: "foundry" }]) {
+    const view = sheetWith({ preferences });
+    await fire(trait(view.screen, "agility"), "contextmenu");
+    assert.equal(view.prompt(), null, JSON.stringify(preferences));
+  }
+});
+
+test("a full quickbar says so instead of adding", async () => {
+  const view = sheetWith({ change: (actor) => { actor.quickbar = Array.from({ length: 50 }, () => ({ kind: "skill", skill: "agility", label: "Agility" })); } });
+  await fire(trait(view.screen, "agility"), "contextmenu");
+  assert.equal(view.prompt().disabled, true);
+  assert.equal(view.prompt().textContent, "Quickbar full");
+});
+
+test("a refused add shows the reason in the prompt", async () => {
+  const refusal = Object.assign(new Error("This action is no longer available."), { name: "QuickbarError", code: "TARGET_MISSING" });
+  const view = sheetWith({ add: async () => { throw refusal; } });
+  await fire(trait(view.screen, "agility"), "contextmenu");
+  await fire(view.prompt(), "click");
+  assert.equal(view.prompt().textContent, "This action is no longer available.");
+  assert.equal(view.prompt().classList.contains("is-error"), true);
+});

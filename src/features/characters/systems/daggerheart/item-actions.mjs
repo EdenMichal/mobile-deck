@@ -6,6 +6,7 @@ import { ACTOR_COMMANDS } from "../../../../kernel/command-names.mjs";
 import { characterErrorMessage, notifyCharacter } from "../../notifications.mjs";
 import { can, current, number, shared, t } from "./controls.mjs";
 import { openRollSheet } from "./roll-sheet.mjs";
+import { actionShortcut } from "./shortcut-hold.mjs";
 import { actionGroups } from "./sheet-model.mjs";
 
 /** The item is still in play (an equipped weapon, a loadout card, a feature, a consumable) and still has this action. */
@@ -113,7 +114,9 @@ export function actionButtons(owner, actor, commands, scope) {
     return node("button", {
       className: `ve-dh-action-button${unavailable ? " is-unavailable" : ""}${reason ? " is-blocked" : ""}`,
       attrs: { type: "button", disabled: !allowed || unavailable || Boolean(reason), "aria-label": reason ? `${label}. ${reason}` : label },
-      dataset: { itemId: owner.itemId, actionId: action.id, actionType: action.type ?? "", unavailable: String(unavailable), blocked: reason ? action.blocked : "" },
+      dataset: { itemId: owner.itemId, actionId: action.id, actionType: action.type ?? "", unavailable: String(unavailable), blocked: reason ? action.blocked : "",
+        // Hold to add it to the quickbar (shortcut-hold.mjs); an action that needs the scene cannot go there.
+        ...(unavailable ? {} : { dhShortcut: actionShortcut(owner, action) }) },
       on: { click: (event) => useAction(owner, action, actor, commands, scope, event.currentTarget) },
       children: [
         icon(unavailable || reason ? "fa-ban" : action.type === "attack" ? "fa-burst" : "fa-play"),

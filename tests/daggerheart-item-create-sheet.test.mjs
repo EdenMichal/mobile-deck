@@ -240,6 +240,33 @@ test("leaving a form with typed values asks first; an untouched one goes straigh
   assert.equal(all(screen, ".ve-dh-item-create").length, 0);
 });
 
+test("Escape asks before dropping typed values and stops there, so Foundry's main menu stays shut", async () => {
+  const { screen } = sheet(wren());
+  const form = await open(screen, "loot");
+  input(form, "name").value = "Gem";
+  const layer = one(screen, ".ve-dh-item-create-layer");
+  const name = input(form, "name");
+  const focused = [];
+  name.focus = () => focused.push("name");
+  let stopped = 0;
+  const savedActive = globalThis.document.activeElement;
+  globalThis.document.activeElement = name;
+  try {
+    const escape = await fire(layer, "keydown", { key: "Escape", target: name, stopPropagation() { stopped += 1; } });
+    assert.equal(escape.defaultPrevented, true);
+    assert.equal(stopped, 1);
+    assert.equal(one(screen, ".ve-item-create-confirm h3").textContent, "Discard this item?");
+    // A second Escape answers Keep editing, and the typing goes on where it was, not on the page behind.
+    await fire(layer, "keydown", { key: "Escape", target: one(screen, ".ve-item-create-confirm .is-secondary"), stopPropagation() { stopped += 1; } });
+  } finally {
+    globalThis.document.activeElement = savedActive;
+  }
+  assert.equal(stopped, 2);
+  assert.equal(all(screen, ".ve-item-create-confirm").length, 0);
+  assert.equal(form.dataset.step, "form");
+  assert.deepEqual(focused, ["name"]);
+});
+
 test("a refused create keeps the form, says why and lets the player try again", async () => {
   const refusal = Object.assign(new Error("The item could not be created."), { name: "CommandError", code: "COMMAND_FAILED" });
   const { screen, notices } = sheet(wren(), { execute: async () => { throw refusal; } });

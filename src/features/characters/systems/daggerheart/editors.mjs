@@ -39,7 +39,8 @@ export function mountLayer(commands, scope, name, className, build, { stillValid
   layer.append(build({ scope: layerScope, state, close, dismiss, layer }));
   layerScope.listen(layer, "ve-close", () => dismiss("back"));
   layerScope.listen(layer, "pointerdown", (event) => { if (event.target === layer) dismiss("backdrop"); });
-  layerScope.listen(layer, "keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); dismiss("back"); } });
+  // Stop Escape here: Foundry would also take it, open its main menu and pull focus out of the dialog.
+  layerScope.listen(layer, "keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); dismiss("back"); } });
   layerScope.own(() => { layer.remove(); commands.daggerheartLayers?.delete(close); });
   commands.daggerheartLayers?.add(close);
   host.append(layer);

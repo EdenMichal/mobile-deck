@@ -158,11 +158,19 @@ function creatorForm(actor, options, commands, { scope, state, close, layer }, a
       node("p", { text: c(commands, "Discard.Body", "What you entered will be lost.") }),
       node("div", { className: "ve-modal-actions", children: [keep, discard] })
     ] });
+    // Where focus goes back to on Keep editing; otherwise it falls to the page and the next key reaches Foundry.
+    const returnTo = (form.ownerDocument ?? globalThis.document)?.activeElement;
     form.inert = true;
     form.classList.add("is-confirming");
     layer.append(panel);
     confirming = { scope: confirmScope };
-    confirmScope.own(() => { panel.remove(); form.inert = false; form.classList.remove("is-confirming"); });
+    confirmScope.own(() => {
+      panel.remove();
+      form.inert = false;
+      form.classList.remove("is-confirming");
+      const target = returnTo && returnTo !== panel && form.contains?.(returnTo) ? returnTo : form;
+      target.focus?.({ preventScroll: true });
+    });
     queueMicrotask(() => keep.focus?.({ preventScroll: true }));
   }
   function dismissConfirm() {

@@ -15,11 +15,12 @@ export function daggerheartStatsRailSections(actor) {
 }
 
 // Overview tab sections. The traits lead because they are what a player taps to roll.
-// In wide mode the trackers and defenses are already in the stats column.
+// The party entry sits under the trackers. In wide mode the trackers and defenses are already
+// in the stats column, so it follows the traits.
 export function daggerheartOverviewSections(layout) {
   return layout === SHEET_LAYOUT_WIDE
-    ? ["death", "traits", "experiences", "conditions"]
-    : ["death", "traits", "resources", "defenses", "experiences", "conditions"];
+    ? ["death", "traits", "party", "experiences", "conditions"]
+    : ["death", "traits", "resources", "party", "defenses", "experiences", "conditions"];
 }
 
 // No tab is left empty by the column: the Overview keeps traits, experiences and conditions.

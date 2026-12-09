@@ -1,5 +1,12 @@
 # Changelog
 
+## Mobile Deck 1.11.0
+
+- **Daggerheart party page.** Inventory has a Party row that opens your party. It shows every member's Hit Points, Stress, Hope, armor, evasion and thresholds, as the system's party sheet does. An adversary in the party shows only its name and portrait. Switch opens a member you own.
+- **Party stash.** Take items from the party, or send them with the new Send to party button in your inventory. Consumables and loot stack, and you can move part of a stack. Sending an equipped weapon or armor unequips it first.
+- **Party gold.** Put handfuls, bags, chests and coins into the party and take them out, under your world's own names. The system's gold drag between a character and the party doesn't work in 2.2.1, so this is the way to do it for now.
+- **A GM runs the moves.** Party members move things through the GM's client, since nobody owns a party by default. With no GM online, the buttons are off and the page says why. A player who owns the party can still move things alone.
+
 ## Mobile Deck 1.10.0
 
 - **Daggerheart rests.** The sheet has Short rest and Long rest buttons. Pick each move, what it does and who it's for, then Rest. The summary says what each move cleared, with the roll beside it. Healing on yourself lands even with no GM online. Healing aimed at someone else is rolled and left for the GM. A short rest no longer ends long-rest effects, which the system does by mistake.

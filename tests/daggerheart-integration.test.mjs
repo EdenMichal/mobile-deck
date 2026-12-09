@@ -48,9 +48,9 @@ test("Foundry before v14 is refused", () => {
 test("every service the shell requires is supplied, and the optional ones are left out", () => {
   const required = ["actorEditor", "biography", "templates", "tokenPlacement", "armorClass", "activeEffects", "actionSession", "quickbar", "hotbar"];
   // userQueries is optional for the shell: only Daggerheart answers its system's user queries.
-  assert.deepEqual(Object.keys(daggerheartIntegration.services).sort(), [...required, "userQueries", "chatGuards", "partyRest"].sort());
-  for (const name of [...required, "userQueries", "chatGuards", "partyRest"]) assert.equal(typeof daggerheartIntegration.services[name], "function", name);
-  for (const name of ["builder", "partyRelay", "turnEconomy", "crafting", "itemDetails"]) {
+  assert.deepEqual(Object.keys(daggerheartIntegration.services).sort(), [...required, "userQueries", "chatGuards", "partyRest", "partyRelay"].sort());
+  for (const name of [...required, "userQueries", "chatGuards", "partyRest", "partyRelay"]) assert.equal(typeof daggerheartIntegration.services[name], "function", name);
+  for (const name of ["builder", "turnEconomy", "crafting", "itemDetails"]) {
     assert.equal(Object.hasOwn(daggerheartIntegration.services, name), false, name);
   }
 });
@@ -224,10 +224,10 @@ test("every Daggerheart string the gateway uses is in all three locales, and mat
     "ActionMissing", "ActionNeedsScene", "ChatNeedsScene", "ChatRollFailed", "ChatRollFromSheet", "ConditionLocked", "ConditionSetElsewhere", "ConfirmCost", "GmAppliesDamage", "HoldsSpotlight", "InvalidInput", "ItemMissing", "MessageMissing", "NativeEditorRequired", "NeedsGm",
     "NoDamageToRoll", "NoDeathMove", "NoRiskToSettle", "NoSpotlight", "NoUsesLeft", "NotEnoughHope", "NotEnoughResources", "NotEnoughStress", "RequiresV14", "RestChoicesLeft", "RestFromFoundrySheet", "RestRunning", "ResultWith", "ScarsNotWritten", "TargetUnavailable", "Unavailable", "ValueChanged"
   ]);
-  // The character sheet's own strings sit under Sheet, and the table flow's under Combat, Prompts
-  // and Table; their own tests cover those.
+  // The character sheet's own strings sit under Sheet, the table flow's under Combat, Prompts and
+  // Table, and the party's under Party; their own tests cover those.
   const gatewayStrings = (locale) => {
-    const { Sheet: _sheet, Combat: _combat, Prompts: _prompts, Table: _table, ...strings } = readJson(`../locales/${locale}.json`).VEMOBILE.DAGGERHEART;
+    const { Sheet: _sheet, Combat: _combat, Prompts: _prompts, Table: _table, Party: _party, ...strings } = readJson(`../locales/${locale}.json`).VEMOBILE.DAGGERHEART;
     return strings;
   };
   const english = gatewayStrings("en");

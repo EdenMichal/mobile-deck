@@ -16,6 +16,7 @@ import { applyDamage, rollDamage } from "./damage-follow-up.mjs";
 import { settleRisk, takeDeathMove } from "./death-move.mjs";
 import { canDeleteItem, deleteItem, moveDomainCard, openItemSheet, setItemEquipped, setItemQuantity, updateGold } from "./inventory-controls.mjs";
 import { useItemAction } from "./item-actions.mjs";
+import { transferPartyGold, transferPartyItem } from "./party.mjs";
 import { setResource } from "./resource-controls.mjs";
 import { downtimeClass, takeRest } from "./rest.mjs";
 import { targetCandidates } from "./target-candidates.mjs";
@@ -40,7 +41,10 @@ const handlers = Object.freeze({
   [ACTOR_COMMANDS.DELETE_ITEM]: deleteItem,
   [ACTOR_COMMANDS.OPEN_ITEM_SHEET]: openItemSheet,
   [ACTOR_COMMANDS.UPDATE_CURRENCY]: updateGold,
-  [ACTOR_COMMANDS.UPDATE_BIOGRAPHY_SECTION]: updateBiography
+  [ACTOR_COMMANDS.UPDATE_BIOGRAPHY_SECTION]: updateBiography,
+  // The party stash and gold, written on the GM's client (party.mjs).
+  [ACTOR_COMMANDS.TRANSFER_PARTY_ITEM]: transferPartyItem,
+  [ACTOR_COMMANDS.TRANSFER_PARTY_CURRENCY]: transferPartyGold
 });
 
 const ITEM_COMMANDS = Object.freeze([
@@ -81,7 +85,9 @@ function capabilitiesForActor(actor, user) {
     // Avoid Death, Risk It All and Blaze of Glory, when every Hit Point is marked (record.death.moveAvailable).
     deathMove: editable,
     // Short and long rests through the system's Downtime dialog, on the 2.2 versions it was checked against.
-    rest: editable && downtimeClass() !== null
+    rest: editable && downtimeClass() !== null,
+    // Moving things to and from the party. The party record says whether this character may (membership or Owner).
+    transferParty: editable
   });
 }
 
@@ -102,6 +108,8 @@ export const daggerheartActorActions = Object.freeze({
     if (name === ACTOR_COMMANDS.SET_DAGGERHEART_CONDITION) return `${sourceUuid}:${name}:${payload.condition ?? ""}`;
     if (name === ACTOR_COMMANDS.UPDATE_BIOGRAPHY_SECTION) return `${sourceUuid}:${name}:${payload.section ?? ""}`;
     if (ITEM_COMMANDS.includes(name)) return `${sourceUuid}:${name}:${payload.itemId ?? ""}`;
+    if (name === ACTOR_COMMANDS.TRANSFER_PARTY_ITEM) return `${sourceUuid}:${name}:${payload.itemId ?? ""}`;
+    if (name === ACTOR_COMMANDS.TRANSFER_PARTY_CURRENCY) return `${sourceUuid}:${name}:party-gold`;
     return `${sourceUuid}:${name}`;
   },
   /** The item menu's facts, read fresh: what this item is and which of the edits apply to it now.
@@ -154,6 +162,10 @@ export const daggerheartActorActions = Object.freeze({
         return { messageId: output.messageId, rolled: output.rolled };
       case ACTOR_COMMANDS.APPLY_DAGGERHEART_DAMAGE:
         return { messageId: output.messageId, applied: output.applied };
+      case ACTOR_COMMANDS.TRANSFER_PARTY_ITEM:
+        return { direction: output.direction, itemId: output.itemId, moved: output.moved, name: output.name };
+      case ACTOR_COMMANDS.TRANSFER_PARTY_CURRENCY:
+        return { direction: output.direction, moved: output.moved };
       default:
         return {};
     }

@@ -10,6 +10,7 @@ import { fearChip } from "./table-strip.mjs";
 import { openRollSheet } from "./roll-sheet.mjs";
 import { deathMoveButton } from "./death-move.mjs";
 import { restButtons } from "./rest-sheet.mjs";
+import { partyEntryCard } from "./party-panel.mjs";
 
 const RESOURCE_ICONS = Object.freeze({ hitPoints: "fa-heart", stress: "fa-bolt", hope: "fa-sun", armor: "fa-shield-halved" });
 const RESOURCE_FALLBACKS = Object.freeze({ hitPoints: "Hit Points", stress: "Stress", hope: "Hope", armor: "Armor" });
@@ -211,6 +212,7 @@ export function deathBanner(actor, commands, scope = null) {
 const SECTION_CARDS = Object.freeze({
   death: (actor, commands, scope) => deathBanner(actor, commands, scope),
   resources: (actor, commands, scope) => actor.daggerheart?.resources ? resourcesCard(actor, commands, scope) : null,
+  party: (actor, commands, scope) => partyEntryCard(actor, commands, scope),
   defenses: (actor, commands) => defensesCard(actor, commands),
   traits: (actor, commands, scope) => actor.daggerheart?.traits?.length ? traitsCard(actor, commands, scope) : null,
   experiences: (actor, commands) => experiencesCard(actor, commands),

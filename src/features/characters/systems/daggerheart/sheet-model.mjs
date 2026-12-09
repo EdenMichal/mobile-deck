@@ -17,9 +17,17 @@ export const MAX_QUANTITY = 9999;
 const whole = (value) => { const n = Math.trunc(Number(value)); return Number.isFinite(n) ? n : 0; };
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
-/** Fall back to the overview when restored state names a tab this sheet does not have. */
+/** Pages without a tab of their own, and the tab each keeps highlighted. */
+const SHEET_PAGES = Object.freeze({ party: "inventory" });
+
+/** Fall back to the overview when restored state names a tab or page this sheet does not have. */
 export function presentationTab(tab) {
-  return DAGGERHEART_TABS.some(([key]) => key === tab) ? tab : "overview";
+  return DAGGERHEART_TABS.some(([key]) => key === tab) || Object.hasOwn(SHEET_PAGES, tab ?? "") ? tab : "overview";
+}
+
+/** The tab the tab bar marks for a page: the page itself, or the tab a secondary page belongs to. */
+export function selectedSheetTab(page) {
+  return Object.hasOwn(SHEET_PAGES, page ?? "") ? SHEET_PAGES[page] : page;
 }
 
 /** A signed modifier: "+2", "+0", "-1". A missing value is a dash. */

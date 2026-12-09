@@ -102,26 +102,27 @@ export function findStackTarget(moved, candidates) {
 }
 
 /** Plan a coin transfer between two balances. Neither side may go negative and
- * every amount must be a whole number of a known denomination. */
-export function planCurrencyTransfer(from, to, amounts) {
+ * every amount must be a whole number of a known denomination. `denominations` is the
+ * list of keys, in display order; it defaults to the dnd5e coins (Daggerheart passes its gold keys). */
+export function planCurrencyTransfer(from, to, amounts, denominations = PARTY_CURRENCY) {
   if (!amounts || typeof amounts !== "object" || Array.isArray(amounts)) return { ok: false, code: "EMPTY" };
   const moved = {};
   for (const [denomination, amount] of Object.entries(amounts)) {
-    if (!PARTY_CURRENCY.includes(denomination) || typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 0) {
+    if (!denominations.includes(denomination) || typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 0) {
       return { ok: false, code: "INVALID_AMOUNT", denomination };
     }
     if (amount > 0) moved[denomination] = amount;
   }
   if (!Object.keys(moved).length) return { ok: false, code: "EMPTY" };
-  const fromBalance = balance(from);
-  const toBalance = balance(to);
-  for (const denomination of PARTY_CURRENCY) {
+  const fromBalance = balance(from, denominations);
+  const toBalance = balance(to, denominations);
+  for (const denomination of denominations) {
     const amount = moved[denomination] ?? 0;
     if (amount > fromBalance[denomination]) return { ok: false, code: "INSUFFICIENT", denomination, available: fromBalance[denomination] };
     fromBalance[denomination] -= amount;
     toBalance[denomination] += amount;
   }
-  return { ok: true, moved: ordered(moved), from: fromBalance, to: toBalance };
+  return { ok: true, moved: ordered(moved, denominations), from: fromBalance, to: toBalance };
 }
 
 /** "2 gp, 5 sp" — coin amounts from platinum down, for chat notes. */
@@ -131,16 +132,16 @@ export function coinsText(amounts) {
 }
 
 // Normalize a stored currency record; malformed or negative values count as zero.
-function balance(currency) {
-  return Object.fromEntries(PARTY_CURRENCY.map(denomination => {
+function balance(currency, denominations = PARTY_CURRENCY) {
+  return Object.fromEntries(denominations.map(denomination => {
     const value = Number(currency?.[denomination]);
     return [denomination, Number.isSafeInteger(value) && value > 0 ? value : 0];
   }));
 }
 
 // Keep the moved record in denomination order for stable chat text and results.
-function ordered(moved) {
-  return Object.fromEntries(PARTY_CURRENCY.filter(denomination => moved[denomination]).map(denomination => [denomination, moved[denomination]]));
+function ordered(moved, denominations = PARTY_CURRENCY) {
+  return Object.fromEntries(denominations.filter(denomination => moved[denomination]).map(denomination => [denomination, moved[denomination]]));
 }
 
 /** Display order for a stash: loose items by name, each container followed by

@@ -2,13 +2,14 @@ import { readCustomHeaderImage } from "../../custom-header-image.mjs";
 import { daggerheartClassSlug, daggerheartClassThemeKey } from "../../../kernel/daggerheart-class-appearance.mjs";
 import { localizeFoundry } from "../../localization.mjs";
 import {
-  TRAIT_KEYS, collectionValues, currencyDenominations, currencyTitle, formulaNumber, isCharacter, label, loadoutState, number,
+  TRAIT_KEYS, collectionValues, currencyDenominations, damageFormula, currencyTitle, formulaNumber, isCharacter, label, loadoutState, number,
   resourceState, text
 } from "./system-data.mjs";
 import { actionBlock, actionFacts, actionId, actionUnavailable } from "./action-facts.mjs";
 import { conditionChoices } from "./conditions.mjs";
 import { deathMoveAvailable, deathMoves, hasBlazeOfGlory, pendingRiskAmount } from "./death-move.mjs";
 import { restRecord } from "./rest.mjs";
+import { partyViewRecord } from "./party.mjs";
 
 /**
  * The Daggerheart part of a selected character's record (`record.daggerheart`).
@@ -52,6 +53,7 @@ import { restRecord } from "./rest.mjs";
  *   `riskToClear`: what a Risk It All on this client left to split between Hit Points and Stress, 0 otherwise.
  * @property {import("./rest.mjs").DaggerheartRest | null} rest   The rest moves, or null when this character cannot rest from Mobile Deck.
  * @property {{ pronouns: string, age: string, faith: string }} biography   Header fields. The long text comes from the biography service.
+ * @property {import("./party.mjs").DaggerheartParty} party   The party's stash, gold and members, or why there is none.
  *
  * @typedef {object} DaggerheartTrait
  * @property {"agility" | "strength" | "finesse" | "instinct" | "presence" | "knowledge"} key
@@ -249,11 +251,12 @@ export function createActorDirectoryRecord(actor) {
 export function createActorViewRecord(actor, user, capabilitiesForActor = () => null, users = globalThis.game?.users ?? []) {
   const items = collectionValues(actor?.items).filter(Boolean);
   const hitPoints = resourceState(actor, "hitPoints");
+  const capabilities = typeof capabilitiesForActor === "function" ? capabilitiesForActor(actor, user) : null;
   const record = {
     ...createActorDirectoryRecord(actor),
     // Marks made out of the maximum. The shared HP editor stays closed (capabilities.editHitPoints is false).
     hp: hitPoints ? { value: hitPoints.value, max: hitPoints.max, temp: 0 } : null,
-    capabilities: typeof capabilitiesForActor === "function" ? capabilitiesForActor(actor, user) : null,
+    capabilities,
     // Id indexes for the shared frame, which closes an open item that has gone and rebuilds
     // when the set changes. A move between loadout and vault, or equipping, counts as a change.
     inventory: items.filter(item => INVENTORY_TYPES.includes(item.type)).map(item => ({
@@ -265,7 +268,7 @@ export function createActorViewRecord(actor, user, capabilitiesForActor = () => 
       containerId: item.type === "domainCard" ? (item.system?.inVault ? "vault" : "loadout") : ""
     })),
     items: [],
-    daggerheart: isCharacter(actor) ? deepFreeze(daggerheartRecord(actor, items)) : null
+    daggerheart: isCharacter(actor) ? deepFreeze({ ...daggerheartRecord(actor, items), party: partyRecord(actor, user, capabilities) }) : null
   };
   // `users` is accepted to match the shared actor projection signature.
   void users;
@@ -356,6 +359,15 @@ function daggerheartRecord(actor, items) {
     rest: restRecord(actor),
     biography: Object.fromEntries(["pronouns", "age", "faith"].map(key => [key, text(system.biography?.characteristics?.[key])]))
   };
+}
+
+// The party never stops the sheet from drawing: a failure reads as "not in a party".
+function partyRecord(actor, user, capabilities) {
+  try { return partyViewRecord(actor, { user, capabilities }) ?? { status: "none", reason: "noParty" }; }
+  catch (error) {
+    console.warn("Mobile Deck | Could not read the Daggerheart party", error);
+    return { status: "none", reason: "noParty" };
+  }
 }
 
 function resourceRecord(actor, key, labelKey, fallback, reversed) {
@@ -499,31 +511,6 @@ function damagePart(attack) {
   const parts = attack?.damage?.parts;
   if (!parts) return null;
   return parts.hitPoints ?? collectionValues(parts).find(part => part && typeof part === "object") ?? null;
-}
-
-/** The dice a weapon rolls, written the way the system's own label is (DHActionDiceData.getFormula
- * with `@prof` and friends replaced): the multiplier is the number of dice. */
-function damageFormula(value, actor) {
-  if (!value || typeof value !== "object") return "";
-  if (value.custom?.enabled) return text(value.custom.formula).trim();
-  const dice = text(value.dice).trim();
-  if (!dice) return "";
-  let count = 1;
-  // The cast and tier getters read other documents and a world setting, and may throw.
-  try { count = Math.trunc(number(multiplierValue(value, actor?.system ?? {}))) || 1; } catch { count = 1; }
-  const bonus = Math.trunc(number(value.bonus));
-  return `${count}${dice}${bonus ? (bonus < 0 ? ` - ${Math.abs(bonus)}` : ` + ${bonus}`) : ""}`;
-}
-
-function multiplierValue(value, system) {
-  switch (text(value.multiplier, "prof")) {
-    case "flat": return value.flatMultiplier ?? 1;
-    case "cast": return system.spellcastModifier ?? 1;
-    case "tier": return system.tier ?? 1;
-    case "prof": return system.proficiency ?? 1;
-    // Cost scaling and roll results are only known when the action is used.
-    default: return 1;
-  }
 }
 
 /** Subclass features exist on the character from the start; the subclass's featureState says

@@ -274,6 +274,82 @@
     & .ve-dh-gold > span > strong { font-size: 0.8rem !important; }
     & .ve-dh-gold > button.ve-currency-edit { min-width: 44px !important; min-height: 44px !important; }
 
+    /* ---- Party: entry rows, members, gold and stash (the shared look is in ve-party.css) ---- */
+    & .ve-dh-party-entry-card { padding: 0 !important; overflow: hidden !important; }
+    & .ve-dh-inventory-card > .ve-dh-party-entry { border-bottom: 1px solid color-mix(in srgb, var(--ve-border) 76%, transparent) !important; }
+    /* The notice is a grid in ve-party.css, which would otherwise beat the hidden attribute. */
+    & .ve-dh-party-needs-gm[hidden] { display: none !important; }
+    & .ve-dh-party-gold .ve-dh-gold { grid-template-columns: repeat(var(--ve-dh-coin-count, 4), minmax(0, 1fr)) !important; }
+    & .ve-dh-party-gold .ve-dh-gold[data-count="1"] { --ve-dh-coin-count: 1; }
+    & .ve-dh-party-gold .ve-dh-gold[data-count="2"] { --ve-dh-coin-count: 2; }
+    & .ve-dh-party-gold .ve-dh-gold[data-count="3"] { --ve-dh-coin-count: 3; }
+    & .ve-dh-party-member-list { display: grid !important; }
+    & .ve-dh-party-member { padding: 10px 13px !important; display: grid !important; gap: 7px !important; border-top: 1px solid color-mix(in srgb, var(--ve-border) 76%, transparent) !important; }
+    & .ve-dh-party-member.is-current { background: color-mix(in srgb, var(--ve-character-accent) 7%, transparent) !important; }
+    & .ve-dh-party-member > header { min-width: 0 !important; display: flex !important; align-items: center !important; gap: 10px !important; }
+    & .ve-dh-party-member > header > .ve-sheet-item-art { flex: 0 0 auto !important; }
+    & .ve-dh-party-member-copy { min-width: 0 !important; flex: 1 1 auto !important; display: grid !important; gap: 1px !important; }
+    & .ve-dh-party-member-copy > strong { min-width: 0 !important; display: flex !important; align-items: center !important; gap: 6px !important; font-size: 0.86rem !important; }
+    & .ve-dh-party-member-copy > strong > span { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+    & .ve-dh-party-member-copy > small { color: var(--ve-subtle) !important; font-size: 0.72rem !important; line-height: 1.3 !important; overflow-wrap: anywhere !important; }
+    & .ve-dh-party-you {
+      flex: 0 0 auto !important;
+      padding: 1px 7px !important;
+      border-radius: 999px !important;
+      color: var(--ve-party-on-accent, #151313) !important;
+      background: var(--ve-character-accent) !important;
+      font-size: 0.6rem !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.04em !important;
+      text-transform: uppercase !important;
+    }
+    & button.ve-dh-party-switch {
+      min-width: 44px !important;
+      min-height: 44px !important;
+      margin: 0 !important;
+      padding: 0 12px !important;
+      flex: 0 0 auto !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      border: 1px solid var(--ve-border) !important;
+      border-radius: 10px !important;
+      color: var(--ve-text) !important;
+      background: var(--ve-surface-up) !important;
+      font-size: 0.74rem !important;
+      font-weight: 700 !important;
+    }
+    & button.ve-dh-party-switch > i { color: var(--ve-party-accent-text, var(--ve-character-accent)) !important; }
+    & .ve-dh-party-state {
+      justify-self: start !important;
+      padding: 3px 9px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      border: 1px solid color-mix(in srgb, var(--ve-dh-hp) 60%, var(--ve-border)) !important;
+      border-radius: 999px !important;
+      background: color-mix(in srgb, var(--ve-dh-hp) 14%, var(--ve-surface)) !important;
+      font-size: 0.7rem !important;
+      font-weight: 800 !important;
+    }
+    & .ve-dh-party-state > i { color: var(--ve-dh-hp) !important; }
+    & .ve-dh-party-trackers { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 5px 12px !important; }
+    & .ve-dh-party-tracker { --ve-dh-pip: var(--ve-character-accent); min-width: 0 !important; display: flex !important; align-items: center !important; gap: 6px !important; }
+    & .ve-dh-party-tracker[data-resource="hitPoints"] { --ve-dh-pip: var(--ve-dh-hp); }
+    & .ve-dh-party-tracker[data-resource="stress"] { --ve-dh-pip: var(--ve-dh-stress); }
+    & .ve-dh-party-tracker[data-resource="hope"] { --ve-dh-pip: var(--ve-dh-hope); }
+    & .ve-dh-party-tracker[data-resource="armor"] { --ve-dh-pip: var(--ve-dh-armor); }
+    & .ve-dh-party-tracker > i { width: 14px !important; flex: 0 0 auto !important; color: var(--ve-dh-pip) !important; font-size: 0.72rem !important; text-align: center !important; }
+    & .ve-dh-party-pips { min-width: 0 !important; flex: 1 1 auto !important; display: flex !important; flex-wrap: wrap !important; gap: 3px !important; }
+    & .ve-dh-party-pips > i { width: 8px !important; height: 8px !important; border: 1.5px solid var(--ve-dh-pip) !important; border-radius: 50% !important; }
+    & .ve-dh-party-pips > i.is-on { background: var(--ve-dh-pip) !important; }
+    & .ve-dh-party-tracker > b { margin-inline-start: auto !important; font-size: 0.72rem !important; font-variant-numeric: tabular-nums !important; }
+    & .ve-dh-party-defenses { margin: 0 !important; color: var(--ve-subtle) !important; font-size: 0.72rem !important; }
+    & .ve-dh-party-conditions { margin: 0 !important; }
+    & button.ve-dh-send-party > i { color: var(--ve-party-accent-text, var(--ve-character-accent)) !important; }
+    & button.ve-dh-send-party:disabled { opacity: 0.45 !important; }
+    & :is(button.ve-dh-party-switch, button.ve-dh-send-party):focus-visible { outline: 2px solid var(--ve-character-accent) !important; outline-offset: 1px !important; }
+
     /* ---- Biography ---- */
     & .ve-dh-biography.is-loading { opacity: 0.85 !important; }
     & .ve-dh-biography-facts { margin: 0 !important; padding: 11px 13px !important; display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; gap: 6px 14px !important; }

@@ -10,6 +10,7 @@ import {
 } from "./controls.mjs";
 import { openGoldEditor, openRecallSheet } from "./editors.mjs";
 import { actionButtons } from "./item-actions.mjs";
+import { createItemButton } from "./item-create.mjs";
 import { partyEntryRow, partyGate, sendToPartyButton } from "./party-panel.mjs";
 
 // A control inside a row's summary must not also open or close the row.
@@ -186,7 +187,7 @@ export function inventoryPanel(actor, commands, scope) {
   gate?.start();
   return node("div", { className: "ve-sheet-stack ve-dh-inventory", children: [
     node("section", { className: "ve-sheet-card ve-sheet-collection ve-dh-inventory-card", children: [
-      sectionHeading(shared(commands, "VEMOBILE.Character.Tabs.Inventory", "Inventory"), "fa-box-open"),
+      sectionHeading(shared(commands, "VEMOBILE.Character.Tabs.Inventory", "Inventory"), "fa-box-open", createItemButton(actor, commands, scope)),
       partyEntryRow(actor, commands, scope, "inventory"),
       gate?.notice ?? null,
       goldStrip(actor, commands, scope),

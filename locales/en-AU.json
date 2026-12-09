@@ -3409,6 +3409,82 @@
           "SendFailed": "{item} could not be sent.",
           "GoldFailed": "The gold could not be moved."
         }
+      },
+      "ItemCreate": {
+        "Button": "Create item",
+        "ChooseType": "Create item",
+        "Back": "Back to item types",
+        "Close": "Close item creator",
+        "Unavailable": "Items can't be created on this character.",
+        "Hints": {
+          "weapon": "Swords, bows, staves",
+          "armor": "Worn protection",
+          "consumable": "Potions, food, ammo",
+          "loot": "Gems, keys, trade goods"
+        },
+        "Titles": {
+          "weapon": "New weapon",
+          "armor": "New armour",
+          "consumable": "New consumable",
+          "loot": "New loot"
+        },
+        "Details": {
+          "weapon": "Weapon details",
+          "armor": "Armour details",
+          "consumable": "Consumable details",
+          "loot": "Loot details"
+        },
+        "Name": "Name",
+        "Picture": "Picture",
+        "PictureChange": "Change picture",
+        "PictureDefault": "Default picture",
+        "Description": "Description",
+        "DescriptionPlaceholder": "What it looks like, where it came from",
+        "Quantity": "Quantity",
+        "Decrease": "One fewer",
+        "Increase": "One more",
+        "Tier": "Tier",
+        "Slot": "Slot",
+        "Primary": "Primary",
+        "Secondary": "Secondary",
+        "Burden": "Burden",
+        "Trait": "Trait",
+        "ChooseTrait": "Choose a trait",
+        "Range": "Range",
+        "Damage": "Damage",
+        "DamageDie": "Damage die",
+        "DamageBonus": "Damage bonus",
+        "DamageType": "Damage type",
+        "Preview": "Preview",
+        "ArmorScore": "Armour score",
+        "Major": "Major threshold",
+        "Severe": "Severe threshold",
+        "FeaturesHint": "Add features from the Foundry sheet.",
+        "Create": "Create",
+        "Creating": "Creating…",
+        "Created": "{item} added to {actor}.",
+        "Failed": "The item could not be created.",
+        "Discard": {
+          "Title": "Discard this item?",
+          "Body": "What you entered will be lost.",
+          "Keep": "Keep editing",
+          "Confirm": "Discard"
+        },
+        "Errors": {
+          "NameRequired": "Give it a name.",
+          "NameTooLong": "Keep the name under 100 characters.",
+          "Description": "Keep the description under 5000 characters.",
+          "Image": "Pick one of the pictures shown.",
+          "Tier": "Tier is a whole number from 1 to 4.",
+          "Trait": "Choose a trait.",
+          "DamageBonus": "Damage bonus is a whole number from 0 to 99.",
+          "ArmorScore": "Armour score is a whole number from 0 to 12.",
+          "Major": "Major is a whole number from 1 to 99.",
+          "Severe": "Severe is a whole number from 1 to 99.",
+          "Order": "Major must be below severe.",
+          "Quantity": "Quantity is a whole number from 1 to 9999.",
+          "Choice": "Pick one of the listed options."
+        }
       }
     },
     "ItemCreate": {

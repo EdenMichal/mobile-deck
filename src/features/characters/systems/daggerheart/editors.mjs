@@ -25,15 +25,22 @@ export function mountLayer(commands, scope, name, className, build, { stillValid
   const state = { pending: false };
   const close = () => { if (!layerScope.disposed) layerScope.dispose(); };
   if (typeof stillValid === "function") close.stillValid = stillValid;
-  const dismiss = () => { if (!state.pending) close(); };
+  // A dialog that asks before it drops typed values sets `state.onDismiss(reason)`: "back" for the back
+  // gesture and Escape, "backdrop" for a tap outside, "close" for its own close button.
+  const dismiss = (reason) => {
+    if (state.pending) return;
+    if (typeof state.onDismiss === "function") return state.onDismiss(typeof reason === "string" ? reason : "close");
+    close();
+  };
   const layer = node("div", {
     className: `${className} ve-daggerheart-layer${host.classList?.contains("ve-character-screen") ? "" : " is-pane-scoped"}`,
     attrs: { role: "presentation" }, dataset: { daggerheartLayer: name }
   });
-  layer.append(build({ scope: layerScope, state, close, dismiss }));
-  layerScope.listen(layer, "ve-close", dismiss);
-  layerScope.listen(layer, "pointerdown", (event) => { if (event.target === layer) dismiss(); });
-  layerScope.listen(layer, "keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); dismiss(); } });
+  layer.append(build({ scope: layerScope, state, close, dismiss, layer }));
+  layerScope.listen(layer, "ve-close", () => dismiss("back"));
+  layerScope.listen(layer, "pointerdown", (event) => { if (event.target === layer) dismiss("backdrop"); });
+  // Stop Escape here: Foundry would also take it, open its main menu and pull focus out of the dialog.
+  layerScope.listen(layer, "keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); dismiss("back"); } });
   layerScope.own(() => { layer.remove(); commands.daggerheartLayers?.delete(close); });
   commands.daggerheartLayers?.add(close);
   host.append(layer);

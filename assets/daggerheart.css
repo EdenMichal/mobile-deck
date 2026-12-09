@@ -519,7 +519,9 @@
   .ve-mobile-app[data-ve-style-authority][data-form-factor] .ve-action-session-messages.daggerheart.ve-native-cards {
     /* The cards sit in a list shaped like the native chat log, so the system's own card styles apply. */
     & > .ve-dh-card-list { margin: 0 !important; padding: 0 !important; display: block !important; height: auto !important; overflow: visible !important; list-style: none !important; }
-    /* The card keeps the system's dark face in either theme, so its heading keeps the system's light text. */
+    /* The card keeps the system's dark face in either theme. The system picks its text colors with
+       light-dark(), so the cards read the dark scheme too, or the light theme gives dark text on the dark face. */
+    color-scheme: dark !important;
     & .chat-message .message-header h4 { color: var(--beige, #efe6d8) !important; }
     & .ve-dh-inert { pointer-events: none !important; cursor: default !important; }
     & .ve-dh-inert:is(.duality-action-damage, .damage-button, .action-areas, .button-target-selection, .roll-all-save-button),

@@ -14,6 +14,7 @@ import { updateBiography } from "./character-edits.mjs";
 import { setCondition } from "./conditions.mjs";
 import { applyDamage, rollDamage } from "./damage-follow-up.mjs";
 import { settleRisk, takeDeathMove } from "./death-move.mjs";
+import { canCreateItem, createItem, readItemCreator } from "./item-create.mjs";
 import { canDeleteItem, deleteItem, moveDomainCard, openItemSheet, setItemEquipped, setItemQuantity, updateGold } from "./inventory-controls.mjs";
 import { useItemAction } from "./item-actions.mjs";
 import { transferPartyGold, transferPartyItem } from "./party.mjs";
@@ -39,6 +40,8 @@ const handlers = Object.freeze({
   [ACTOR_COMMANDS.MOVE_DAGGERHEART_DOMAIN_CARD]: moveDomainCard,
   [ACTOR_COMMANDS.SET_DAGGERHEART_ITEM_QUANTITY]: setItemQuantity,
   [ACTOR_COMMANDS.DELETE_ITEM]: deleteItem,
+  // Weapons, armor, consumables and loot made on the phone (item-create.mjs).
+  [ACTOR_COMMANDS.CREATE_ITEM]: createItem,
   [ACTOR_COMMANDS.OPEN_ITEM_SHEET]: openItemSheet,
   [ACTOR_COMMANDS.UPDATE_CURRENCY]: updateGold,
   [ACTOR_COMMANDS.UPDATE_BIOGRAPHY_SECTION]: updateBiography,
@@ -74,6 +77,8 @@ function capabilitiesForActor(actor, user) {
     moveDomainCard: character,
     editQuantity: character,
     deleteItem: character,
+    // The Inventory tab's Create item button.
+    createItem: character && canCreateItem(actor),
     openItemSheet: owner,
     currency: editable && Boolean(actor.system?.gold) && currencyDenominations().length > 0,
     editBiography: editable,
@@ -94,6 +99,7 @@ function capabilitiesForActor(actor, user) {
 export const daggerheartActorActions = Object.freeze({
   handlers,
   capabilitiesForActor,
+  readItemCreator,
   resolveItem: embeddedItem,
   assertActorCommand(actor, name) {
     if (!Object.hasOwn(handlers, name) || !actor) unavailable();
@@ -110,6 +116,8 @@ export const daggerheartActorActions = Object.freeze({
     if (ITEM_COMMANDS.includes(name)) return `${sourceUuid}:${name}:${payload.itemId ?? ""}`;
     if (name === ACTOR_COMMANDS.TRANSFER_PARTY_ITEM) return `${sourceUuid}:${name}:${payload.itemId ?? ""}`;
     if (name === ACTOR_COMMANDS.TRANSFER_PARTY_CURRENCY) return `${sourceUuid}:${name}:party-gold`;
+    // A second tap on Create while the first is running is the same item, not a new one.
+    if (name === ACTOR_COMMANDS.CREATE_ITEM) return `${sourceUuid}:${name}:${payload.draft?.type ?? ""}:${String(payload.draft?.name ?? "").trim()}`;
     return `${sourceUuid}:${name}`;
   },
   /** The item menu's facts, read fresh: what this item is and which of the edits apply to it now.
@@ -154,6 +162,8 @@ export const daggerheartActorActions = Object.freeze({
         return { itemId: output.itemId, quantity: output.quantity };
       case ACTOR_COMMANDS.DELETE_ITEM:
         return { itemId: output.itemId, itemName: output.itemName, contentsDeleted: output.contentsDeleted };
+      case ACTOR_COMMANDS.CREATE_ITEM:
+        return { itemId: output.itemId, itemName: output.itemName, type: output.type };
       case ACTOR_COMMANDS.UPDATE_CURRENCY:
         return { changed: output.changed, currency: output.currency };
       case ACTOR_COMMANDS.USE_ITEM:

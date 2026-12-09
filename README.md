@@ -136,13 +136,14 @@ The actor chooser lists player characters. Mobile Deck doesn't cover PF2e charac
 - Take a short or long rest. Pick your moves, what they do and who they're for, then see what the rest cleared. When the GM starts a party rest, the same sheet opens on your phone.
 - Make a death move when your last Hit Point is marked: Avoid Death, Risk It All or Blaze of Glory. Scars lower your Hope, and the journey ends when the last Hope slot is crossed out, as the rulebook says.
 - Turn Vulnerable, Hidden and Restrained on and off. Vulnerable from full Stress is marked as such.
+- Create a weapon, armor, a consumable or loot from the + in the Inventory heading. The GMs get a whisper about it.
 - Open your party from Inventory. See how every member is doing, take items and gold from the party stash, and send your own. A GM needs to be online to move things, unless you own the party.
 
 Damage follows your world's rules for who applies it. By default that's the GM, and the card says so. Healing you aim at someone else is left for the GM too.
 
 ### Not in the beta yet
 
-Character creation and levelling up still need the standard sheet. Creating Daggerheart items on the phone, beastform and companions aren't covered, and you can't add Daggerheart traits or actions to the Character Quickbar yet. Fear and countdowns are read-only, so the GM changes them from the desktop.
+Character creation and levelling up still need the standard sheet. Weapon and armor features still need the standard item sheet. Beastform and companions aren't covered, and you can't add Daggerheart traits or actions to the Character Quickbar yet. Fear and countdowns are read-only, so the GM changes them from the desktop.
 
 ## Controls and shortcuts
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Mobile Deck 1.12.0
+
+- **Create Daggerheart items.** The "+" in the Inventory heading makes a weapon, armor, a consumable or loot on your character. Weapons take tier, trait, range, burden, damage die, bonus and damage type, and the sheet shows the result as you go. Armor takes its score and thresholds. Consumables and loot take a quantity. The item is yours straight away and the GMs get a whisper.
+- **Weapons come out ready to use.** Each new weapon starts from the system's own default and gets its own attack, so it rolls and deals damage like a weapon from the compendium.
+- **Escape stays in Daggerheart dialogs.** It no longer opens Foundry's main menu behind the dialog.
+
 ## Mobile Deck 1.11.0
 
 - **Daggerheart party page.** Inventory has a Party row that opens your party. It shows every member's Hit Points, Stress, Hope, armor, evasion and thresholds, as the system's party sheet does. An adversary in the party shows only its name and portrait. Switch opens a member you own.

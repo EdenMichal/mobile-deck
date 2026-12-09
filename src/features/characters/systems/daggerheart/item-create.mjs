@@ -230,6 +230,14 @@ function creatorForm(actor, options, commands, { scope, state, close, layer }, a
     scope.listen(viewport, "scroll", inset, { passive: true });
     inset();
   }
+  // Keep the focused field in view, after the keyboard's slide-in so the visual viewport has its final height.
+  scope.listen(form, "focusin", (event) => {
+    const target = event.target;
+    if (!target?.matches?.("input, select, textarea")) return;
+    const reveal = () => { if (!scope.disposed && target.isConnected) target.scrollIntoView?.({ block: "nearest" }); };
+    if (typeof scope.timeout === "function") scope.timeout(reveal, 320);
+    else setTimeout(reveal, 320);
+  });
 
   showTypes();
   return form;

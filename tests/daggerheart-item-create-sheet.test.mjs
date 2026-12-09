@@ -267,6 +267,18 @@ test("Escape asks before dropping typed values and stops there, so Foundry's mai
   assert.deepEqual(focused, ["name"]);
 });
 
+test("a focused field is scrolled into view once the keyboard has slid in", async () => {
+  const { screen } = sheet(wren());
+  const form = await open(screen, "weapon");
+  const bonus = input(form, "damageBonus");
+  const scrolled = [];
+  bonus.scrollIntoView = (options) => scrolled.push(options);
+  await fire(form, "focusin", { target: bonus });
+  assert.deepEqual(scrolled, [], "not before the keyboard has its final height");
+  await new Promise((resolve) => setTimeout(resolve, 360));
+  assert.deepEqual(scrolled, [{ block: "nearest" }]);
+});
+
 test("a refused create keeps the form, says why and lets the player try again", async () => {
   const refusal = Object.assign(new Error("The item could not be created."), { name: "CommandError", code: "COMMAND_FAILED" });
   const { screen, notices } = sheet(wren(), { execute: async () => { throw refusal; } });

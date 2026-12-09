@@ -186,7 +186,7 @@ test("an observer reads the written biography only, with no editor fields", asyn
   await assert.rejects(biography.read({ actorSourceUuid: "Actor.hero" }), refuses("CAPABILITY_UNAVAILABLE"));
 });
 
-test("a quickbar trait slot rolls that trait, and an item slot waits for item use", () => {
+test("a quickbar trait slot opens the roll sheet, and an item slot saved without an action is unavailable", () => {
   const actor = fakeCharacter();
   const game = fakeGame({ actors: [actor] });
   actor.flags = { "mobile-deck": { quickbar: { version: 2, slots: [
@@ -196,8 +196,8 @@ test("a quickbar trait slot rolls that trait, and an item slot waits for item us
   ] } } };
   const quickbar = daggerheartIntegration.services.quickbar({ getGame: () => game });
   const slots = quickbar.snapshotForActor(actor, game.user);
-  assert.deepEqual(slots[0], { kind: "skill", skill: "agility", label: "Agility", img: "", available: true, command: ACTOR_COMMANDS.ROLL_ABILITY, payload: { ability: "agility" } });
-  assert.deepEqual(slots[1], { kind: "item", itemId: "bow", label: "Longbow", img: "bow.webp", itemType: "weapon", available: false, command: ACTOR_COMMANDS.USE_ITEM, payload: { itemId: "bow" } });
+  assert.deepEqual(slots[0], { kind: "skill", skill: "agility", label: "Agility", img: "", available: true, prompt: "daggerheart-roll", command: ACTOR_COMMANDS.ROLL_ABILITY, payload: { ability: "agility" } });
+  assert.deepEqual(slots[1], { kind: "item", itemId: "bow", label: "Longbow", img: "bow.webp", itemType: "weapon", available: false, prompt: "daggerheart-roll", command: ACTOR_COMMANDS.USE_ITEM, payload: { itemId: "bow", actionId: "" } });
   assert.equal(slots[2].available, false, "a slot saved under another system is shown as unavailable");
   assert.equal(slots[3], null);
 });

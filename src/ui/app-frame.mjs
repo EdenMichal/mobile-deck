@@ -560,6 +560,9 @@ export function createAppFrame({ store, commands, policy, scope, mobileBackGatew
             commands,
             scope: splitSceneContentOwner.current,
             presentationScope: newPresentation ? splitSceneScope : null,
+            // The quickbar's roll sheet stays open while the HUD redraws (combat, Scene and quickbar changes).
+            overlayScope: splitSceneScope,
+            overlayHost: root,
             focusSelectedToken: newPresentation || renderedSplitSceneFocusKey !== nextFocusKey,
             splitViewport: true,
             carouselState: splitSceneContentOwner.carouselState,
@@ -644,6 +647,9 @@ export function createAppFrame({ store, commands, policy, scope, mobileBackGatew
             commands,
             scope: sceneContentOwner.current,
             presentationScope: newPresentation ? screenScope : null,
+            // The quickbar's roll sheet stays open while the HUD redraws (combat, Scene and quickbar changes).
+            overlayScope: screenScope,
+            overlayHost: root,
             focusSelectedToken: newPresentation || renderedSceneFocusKey !== nextFocusKey,
             carouselState: sceneContentOwner.carouselState,
             performanceObserver

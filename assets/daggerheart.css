@@ -630,7 +630,8 @@
   /* ---- System prompts (armor, reaction): above every route and sheet, below the reconnect overlay. ---- */
   .ve-mobile-app[data-form-factor] .ve-system-prompt-host[hidden] { display: none !important; }
   .ve-mobile-app[data-form-factor] .ve-system-prompt-layer { z-index: calc(var(--ve-layer-modal, 5000) + 10) !important; }
-  .ve-mobile-app[data-form-factor] .ve-system-prompt-layer.ve-daggerheart-layer {
+  /* The quickbar's roll sheet on the Scene (quickbar-roll.mjs) mounts outside the character screen too. */
+  .ve-mobile-app[data-form-factor] :is(.ve-system-prompt-layer, .ve-dh-scene-layer).ve-daggerheart-layer {
     /* The prompt mounts outside the character screen, which is where the sheet's accent is set. */
     --ve-character-accent: var(--ve-red-bright, #cf2347);
     /* Nor does it get the sheet's typography (ve-mobile.css, "Character typography"): set the same

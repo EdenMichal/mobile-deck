@@ -3239,6 +3239,10 @@
           "Gained": "{move}: получено {amount}.",
           "Cleared": "{move}: снято {amount}.",
           "OfRolled": "{amount} (выпало {rolled})"
+        },
+        "Quickbar": {
+          "SelectCharacter": "Выберите этого персонажа на вкладке «Персонаж», чтобы пользоваться его панелью быстрого доступа.",
+          "ShortcutUnavailable": "Этот ярлык больше недоступен."
         }
       },
       "HoldsSpotlight": "Этот персонаж уже в центре внимания.",

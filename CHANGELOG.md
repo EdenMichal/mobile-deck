@@ -1,5 +1,11 @@
 # Changelog
 
+## Mobile Deck 1.13.0
+
+- **Daggerheart quickbar.** Hold a trait or an action on the sheet and choose Add to Quickbar. On the Scene, a trait opens the roll sheet with experiences and advantage, and an action runs as it does from the sheet, with Roll damage under a weapon attack's card.
+- **Slots keep up with the sheet.** A card moved to the vault or an unequipped weapon or armor turns its slot off at once, and turns it back on when you undo it.
+- **The roll sheet stays open while the Scene changes.** A combat update or a card moving to the vault no longer closes it before you roll.
+
 ## Mobile Deck 1.12.0
 
 - **Create Daggerheart items.** The "+" in the Inventory heading makes a weapon, armor, a consumable or loot on your character. Weapons take tier, trait, range, burden, damage die, bonus and damage type, and the sheet shows the result as you go. Armor takes its score and thresholds. Consumables and loot take a quantity. The item is yours straight away and the GMs get a whisper.

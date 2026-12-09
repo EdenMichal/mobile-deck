@@ -42,7 +42,8 @@ class FakeElement extends FakeNode {
     this.className = "";
     this.childNodes = [];
     this.listeners = {};
-    this.style = { setProperty(name, value) { this[name] = String(value); }, removeProperty(name) { delete this[name]; } };
+    this.style = { setProperty(name, value) { this[name] = String(value); }, removeProperty(name) { delete this[name]; },
+      getPropertyValue(name) { return typeof this[name] === "string" ? this[name] : ""; }, getPropertyPriority() { return ""; } };
     const element = this;
     const names = () => element.className.split(/\s+/u).filter(Boolean);
     this.classList = {

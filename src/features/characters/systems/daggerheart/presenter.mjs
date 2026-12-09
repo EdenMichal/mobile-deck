@@ -23,6 +23,7 @@ import { biographyPanel } from "./biography-panel.mjs";
 import { partyPanel, partySheetModal } from "./party-panel.mjs";
 import { emptyLine, t } from "./controls.mjs";
 import { attachDamageFollowUp } from "./damage-follow-up.mjs";
+import { bindDaggerheartShortcuts } from "./shortcut-hold.mjs";
 
 const SCREEN_CLASS = "ve-character-screen ve-character-shared-shell ve-daggerheart-character-screen";
 const PANELS = Object.freeze({
@@ -137,6 +138,8 @@ export function renderDaggerheartCharacters({ state, commands, scope, overlayHos
   shell.panelHost.replaceChildren(...[actor.daggerheart ? setupNotice(actor, commands, paneScope) : null, body].filter(Boolean));
   restoreDisclosures(shell, context);
   revealPendingItem(shell, ownerScope);
+  // Hold a trait or an action to add it to the quickbar. The stats rail's traits are on the screen too.
+  if (actor.daggerheart) bindDaggerheartShortcuts(screen, actor, commands, paneScope);
 
   screen.__veUpdateCharacter = (next) => renderDaggerheartCharacters({ ...next, scope: ownerScope, overlayHost, retained: shell });
   // Form factor changes remount the screen, so only a tablet screen needs to watch for a resize.

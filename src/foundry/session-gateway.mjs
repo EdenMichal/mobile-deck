@@ -650,6 +650,10 @@ export function sessionInvalidationForHook(hook, document, changes = {}, systemI
   const sourceUuid = actorSourceUuid(actor);
   const worldActor = actor && !actor.isToken;
   const classItemChanged = ["createItem", "updateItem", "deleteItem"].includes(hook) && systemIntegration.actors.directoryItemChanged(document);
+  // A system whose quickbar slots depend on item state (Daggerheart: a card in the vault, an unequipped
+  // weapon) re-reads the Scene's quickbar; systems without the hook keep the actors-only refresh.
+  const quickbarItemChanged = ["createItem", "updateItem", "deleteItem"].includes(hook)
+    && systemIntegration.actors.quickbarItemChanged?.(hook, document, changedPaths(changes)) === true;
   const directoryActorId = worldActor && (["createActor", "deleteActor"].includes(hook) || classItemChanged) ? String(actor.id ?? "") : "";
   const controlledSelection = hook === "controlToken";
   const validatesSelectedSource = ["canvasReady", "canvasTearDown", "deleteScene", "deleteToken"].includes(hook);
@@ -657,7 +661,8 @@ export function sessionInvalidationForHook(hook, document, changes = {}, systemI
   const replacementTokenUuid = hook === "deleteToken" ? String(changes?.replacements?.[document?.id] ?? "") : "";
   const domains = Object.freeze([...new Set([
     ...configuredDomains,
-    ...(sourceUuid || controlledSelection || validatesSelectedSource ? ["actors"] : [])
+    ...(sourceUuid || controlledSelection || validatesSelectedSource ? ["actors"] : []),
+    ...(quickbarItemChanged ? ["scene"] : [])
   ])]);
   const fullDirectoryRead = hook === "createActor" || hook === "deleteActor" ? false : configuredDomains.includes("actors") && !sourceUuid && !controlledSelection && !validatesSelectedSource;
   return Object.freeze({

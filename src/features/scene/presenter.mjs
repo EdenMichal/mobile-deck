@@ -19,6 +19,9 @@ export function renderScene({
   commands,
   scope,
   presentationScope = scope,
+  // A quickbar prompt (Daggerheart's roll sheet) belongs to these, not to this redrawn HUD.
+  overlayScope = null,
+  overlayHost = null,
   focusSelectedToken = true,
   splitViewport = false,
   carouselState = null,
@@ -158,13 +161,16 @@ export function renderScene({
       source: preferences.quickbarSource,
       hotbar: state.snapshot?.scene?.hotbar,
       collapsed: state.quickbarCollapsed,
-
+      promptScope: overlayScope ?? scope,
+      promptHost: overlayHost,
       onCollapsedVisualChange: (value) => surface?.classList.toggle("quickbar-collapsed", value)
     })
     : null;
   const actionModal = shouldRenderSceneActionSession(state, splitViewport)
     ? renderActionSessionModal(state.actionSession, commands, scope)
     : null;
+  // A system's own controls under the card, as on its sheet (Daggerheart: Roll damage). Others add none.
+  if (actionModal) commands.attachActionSessionFollowUp?.(actionModal, state.actionSession, scope);
   const rollModal = !actionResultsDeferred(state) && !splitViewport && state.rollResult?.sceneReturn
     ? renderRollResultOverlay(state.rollResult, commands, scope) : null;
   const templateUi = placement ? renderTemplatePlacement({ placement, commands, scope, liveStatus }) : null;

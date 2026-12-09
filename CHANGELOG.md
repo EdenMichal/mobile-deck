@@ -1,5 +1,10 @@
 # Changelog
 
+## Mobile Deck 1.13.1
+
+- **Daggerheart cards in the light theme.** The roll and action cards keep their dark face, and now keep their gold and light text too. Titles and results were dark on dark.
+- **Escape in the dnd5e Create item sheet.** It stays in the sheet and no longer opens Foundry's main menu behind it, so a second Escape answers the Discard question.
+
 ## Mobile Deck 1.13.0
 
 - **Daggerheart quickbar.** Hold a trait or an action on the sheet and choose Add to Quickbar. On the Scene, a trait opens the roll sheet with experiences and advantage, and an action runs as it does from the sheet, with Roll damage under a weapon attack's card.

@@ -12,6 +12,7 @@ import { ACTOR_COMMANDS, isSheetGatedCommand, sheetGatedCommandTab } from "./com
 import { rollDescription } from "./roll-breakdown.mjs";
 import { createActionSceneReturn } from "./action-scene-return.mjs";
 import { createQuickbarPrompt } from "./quickbar-prompt.mjs";
+import { createActionSessionFollowUp } from "./action-session-follow-up.mjs";
 import { routeVisible, tabletLayoutMode } from "./tablet-layout.mjs";
 import { readerClosed, readerSwipeTarget } from "./journal-navigation.mjs";
 import { createModeTransitionCoordinator, presentationLabel } from "./mode-transition.mjs";
@@ -128,6 +129,9 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
     store.dispatch({ type: "action-navigation-invalidated" });
     return store.dispatch(event);
   };
+  // The character notice, for the Scene: Foundry's toast shows over the map.
+  const notifyOnScene = (message, type) => activationCommitted && readPolicy().active && store.state.route === "scene"
+    ? commandGateway.notifyCharacterStatus?.({ message, type }) ?? false : false;
   // A quickbar slot that asks before it runs (Daggerheart's roll sheet over the Scene). Only descriptors
   // with `prompt` reach it, so dnd5e and pf2e slots never do.
   const quickbarPrompt = createQuickbarPrompt({
@@ -135,11 +139,16 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
     resolveHandler: (systemId) => characterSheetFor(systemId)?.quickbarPrompt,
     readItemMenu: (request, expected) => Object.freeze({ ...commandGateway.readItemMenu(request, expected),
       preferences: preferencesGateway.actionMenu?.() ?? preferencesGateway.snapshot() }),
-    // The character notice, for the Scene: Foundry's toast shows over the map.
-    notify: (message, type) => activationCommitted && readPolicy().active && store.state.route === "scene"
-      ? commandGateway.notifyCharacterStatus?.({ message, type }) ?? false : false,
+    notify: (message, type) => notifyOnScene(message, type),
     getCommands: () => commands,
     localize
+  });
+  // What a system adds under the Scene's action card (Daggerheart: Roll damage and Apply damage).
+  const actionSessionFollowUp = createActionSessionFollowUp({
+    readState: () => store.state,
+    resolveHandler: (systemId) => characterSheetFor(systemId)?.actionSessionFollowUp,
+    notify: (message, type) => notifyOnScene(message, type),
+    getCommands: () => commands
   });
   const commands = Object.freeze({
     navigate: (route) => dispatchNavigation({ type: "navigate", route }),
@@ -577,6 +586,7 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
     targetCombatant: (combatId, combatantId) => combatSceneActions.target(combatId, combatantId),
     addQuickbarAction: (actorSourceUuid, descriptor) => guardActionBar("character", (expected) => quickbarGateway.add({ actorSourceUuid, descriptor }, expected)),
     promptQuickbarShortcut: (request) => guardActionBar("character", (expected) => quickbarPrompt(request, expected)),
+    attachActionSessionFollowUp: (modal, session, scope) => actionSessionFollowUp(modal, session, scope),
     saveQuickbar: (actorSourceUuid, slots, expectedSlots) => guardActionBar("character", (expected) => quickbarGateway.save({ actorSourceUuid, slots, expectedSlots }, expected)),
     executeHotbarMacro: (request) => guardActionBar("foundry", expected => hotbarGateway.execute(request, expected)),
     assignHotbarMacro: (request) => guardActionBar("foundry", async expected => { const result = await hotbarGateway.assign(request, expected); if (activationCommitted) loadSnapshot(); return result; }),

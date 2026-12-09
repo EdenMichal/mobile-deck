@@ -169,6 +169,8 @@ export function renderScene({
   const actionModal = shouldRenderSceneActionSession(state, splitViewport)
     ? renderActionSessionModal(state.actionSession, commands, scope)
     : null;
+  // A system's own controls under the card, as on its sheet (Daggerheart: Roll damage). Others add none.
+  if (actionModal) commands.attachActionSessionFollowUp?.(actionModal, state.actionSession, scope);
   const rollModal = !actionResultsDeferred(state) && !splitViewport && state.rollResult?.sceneReturn
     ? renderRollResultOverlay(state.rollResult, commands, scope) : null;
   const templateUi = placement ? renderTemplatePlacement({ placement, commands, scope, liveStatus }) : null;

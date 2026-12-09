@@ -2,6 +2,7 @@
 // slot asks for before it runs. Run: node --test tests/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { all, createScope, element, fire } from "./fixtures/fake-dom.mjs";
 import { fakeCharacter, fakeGame } from "./fixtures/daggerheart-character.mjs";
 
@@ -328,4 +329,60 @@ test("a refused add shows the reason in the prompt", async () => {
   await fire(view.prompt(), "click");
   assert.equal(view.prompt().textContent, "This action is no longer available.");
   assert.equal(view.prompt().classList.contains("is-error"), true);
+});
+
+// ---- The action card a slot opens on the Scene: Roll damage and Apply damage, as on the sheet. ----
+
+const { createActionSessionFollowUp } = await import("../src/kernel/action-session-follow-up.mjs");
+const { attachDamageFollowUp } = await import("../src/features/characters/systems/daggerheart/damage-follow-up.mjs");
+
+/** The kernel side, with the Scene state it reads and the handler it resolves for the world's system. */
+function sceneFollowUp(state) {
+  const attached = [];
+  const systems = { daggerheart: (...args) => { attached.push(args); } };
+  const notices = [];
+  const commands = { marker: true, notifyCharacterStatus: () => { throw new Error("the sheet notice is not used on the Scene"); } };
+  const attach = createActionSessionFollowUp({
+    readState: () => state,
+    resolveHandler: (systemId) => systems[systemId] ?? null,
+    notify: (message, type) => { notices.push([message, type]); return true; },
+    getCommands: () => commands
+  });
+  return { attach, attached, notices, commands };
+}
+
+test("the Daggerheart sheet entry follows an action card up with damage on the Scene too", () => {
+  assert.equal(characterSheetFor("daggerheart").actionSessionFollowUp, attachDamageFollowUp);
+});
+
+test("the Scene's action card gets the system's follow-up for the session's Actor, with notices on the Scene", () => {
+  const state = { route: "scene", selectedActorSourceUuid: "Actor.hero", snapshot: { world: { systemId: "daggerheart" }, scene: { quickbarActorSourceUuid: "Actor.hero" } } };
+  const view = sceneFollowUp(state);
+  const modal = element("div");
+  const scope = createScope();
+  view.attach(modal, { rootMessageId: "m1", actorId: "hero" }, scope);
+  assert.equal(view.attached.length, 1);
+  const [givenModal, actor, commands, givenScope] = view.attached[0];
+  assert.equal(givenModal, modal);
+  assert.deepEqual(actor, { sourceUuid: "Actor.hero" });
+  assert.equal(givenScope, scope);
+  assert.equal(commands.marker, true);
+  assert.equal(commands.notifyCharacterStatus({ actorSourceUuid: "Actor.hero", message: "That could not be rolled.", type: "error" }), true);
+  assert.deepEqual(view.notices, [["That could not be rolled.", "error"]]);
+  view.attach(modal, { rootMessageId: "m2", actorSourceUuid: "Scene.s.Token.t.Actor.hero" }, scope);
+  assert.deepEqual(view.attached[1][1], { sourceUuid: "Scene.s.Token.t.Actor.hero" });
+});
+
+test("a system without a follow-up leaves the Scene's action card as it was", () => {
+  const state = { route: "scene", selectedActorSourceUuid: "Actor.hero", snapshot: { world: { systemId: "dnd5e" }, scene: {} } };
+  const view = sceneFollowUp(state);
+  view.attach(element("div"), { rootMessageId: "m1" }, createScope());
+  assert.equal(view.attached.length, 0);
+});
+
+test("the Scene asks for the follow-up when it draws an action card", () => {
+  const scene = fs.readFileSync(new URL("../src/features/scene/presenter.mjs", import.meta.url), "utf8");
+  assert.match(scene, /if \(actionModal\) commands\.attachActionSessionFollowUp\?\.\(actionModal, state\.actionSession, scope\);/u);
+  const kernel = fs.readFileSync(new URL("../src/kernel/app-kernel.mjs", import.meta.url), "utf8");
+  assert.match(kernel, /resolveHandler: \(systemId\) => characterSheetFor\(systemId\)\?\.actionSessionFollowUp/u);
 });

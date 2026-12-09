@@ -4,6 +4,7 @@ import { renderDaggerheartCharacters } from "./systems/daggerheart/presenter.mjs
 import { DAGGERHEART_PROMPTS } from "./systems/daggerheart/prompts.mjs";
 import { tableStrip as daggerheartTableStrip } from "./systems/daggerheart/table-strip.mjs";
 import { promptDaggerheartQuickbar } from "./systems/daggerheart/quickbar-roll.mjs";
+import { attachDamageFollowUp } from "./systems/daggerheart/damage-follow-up.mjs";
 
 // D&D5e's secondary pages return to their parent tab.
 const DND5E_BACK_TABS = Object.freeze({ party: "inventory", abilities: "overview", effects: "overview" });
@@ -30,7 +31,9 @@ export const CHARACTER_SHEETS = Object.freeze({
     // The Combat tab's read-only Fear and countdowns strip.
     tableStrip: daggerheartTableStrip,
     // A quickbar slot tapped on the Scene: the roll sheet over the map (the kernel's promptQuickbarShortcut).
-    quickbarPrompt: promptDaggerheartQuickbar
+    quickbarPrompt: promptDaggerheartQuickbar,
+    // Roll damage and Apply damage under an action card on the Scene (the kernel's attachActionSessionFollowUp).
+    actionSessionFollowUp: attachDamageFollowUp
   })
 });
 

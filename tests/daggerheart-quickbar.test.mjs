@@ -215,7 +215,7 @@ test("a slot whose Actor is not the selected character asks for it to be selecte
   assert.equal(view.sheet(), null);
 });
 
-test("the Scene's roll sheet closes with the action bar that opened it", async () => {
+test("the Scene's roll sheet closes with the scope it was opened in", async () => {
   const view = await tapSlot(TRAIT);
   assert.ok(view.sheet());
   view.scope.dispose();

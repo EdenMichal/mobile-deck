@@ -13,7 +13,7 @@ const { ACTOR_COMMANDS } = await import("../src/kernel/command-names.mjs");
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Render the character quickbar for one Actor with these slots. */
-function actionBar(slots, commands = {}) {
+function actionBar(slots, commands = {}, owner = {}) {
   const scope = createScope();
   const calls = [];
   const supplied = {
@@ -25,7 +25,7 @@ function actionBar(slots, commands = {}) {
     execute: async (name, payload) => { calls.push({ name, payload }); return {}; },
     ...commands
   };
-  const wrapper = renderActionBar({ actor: { sourceUuid: "Actor.hero", quickbar: slots }, source: "character", commands: supplied, scope });
+  const wrapper = renderActionBar({ actor: { sourceUuid: "Actor.hero", quickbar: slots }, source: "character", commands: supplied, scope, ...owner });
   const tap = async (index) => {
     const slot = all(wrapper, ".ve-quickbar-slot").find((element) => element.dataset.veQuickbarSlot === String(index));
     await fire(wrapper.querySelector(".ve-quickbar"), "click", { target: slot, detail: 0 });
@@ -49,6 +49,25 @@ test("a slot with a prompt goes to the system's quickbar prompt and does not run
   assert.equal(prompts[0].actorSourceUuid, "Actor.hero");
   assert.equal(prompts[0].scope, view.scope);
   assert.ok("host" in prompts[0]);
+});
+
+test("a prompt slot opens in the Scene's longer-lived overlay owner when the Scene passes one", async () => {
+  // The bar is redrawn with every Scene or combat change; the roll sheet must not close with it.
+  const prompts = [];
+  const promptScope = createScope();
+  const promptHost = { id: "app-root" };
+  const view = actionBar([DH_TRAIT], { promptQuickbarShortcut: async (request) => { prompts.push(request); } }, { promptScope, promptHost });
+  await view.tap(0);
+  assert.equal(prompts[0].scope, promptScope);
+  assert.equal(prompts[0].host, promptHost);
+});
+
+test("the Scene hands the action bar its screen scope and the app root for prompts", () => {
+  const frame = fs.readFileSync(new URL("../src/ui/app-frame.mjs", import.meta.url), "utf8");
+  assert.match(frame, /scope: sceneContentOwner\.current,[\s\S]{0,200}overlayScope: screenScope,\s*overlayHost: root,/u);
+  assert.match(frame, /scope: splitSceneContentOwner\.current,[\s\S]{0,200}overlayScope: splitSceneScope,\s*overlayHost: root,/u);
+  const scene = fs.readFileSync(new URL("../src/features/scene/presenter.mjs", import.meta.url), "utf8");
+  assert.match(scene, /promptScope: overlayScope \?\? scope,\s*promptHost: overlayHost,/u);
 });
 
 test("a slot without a prompt runs its command directly, as before", async () => {

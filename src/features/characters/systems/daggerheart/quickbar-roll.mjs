@@ -1,7 +1,7 @@
 // A Daggerheart quickbar slot tapped on the Scene. A trait opens its roll sheet (advantage,
 // experiences), as on the sheet; an action reads its facts fresh and opens the same roll sheet as
 // the sheet's action button, or runs straight away when there is nothing to choose or pay. The
-// sheet mounts over the Scene and belongs to the action bar that opened it.
+// sheet mounts over the Scene and belongs to the Scene screen, so it stays open while the HUD redraws.
 import { shared, t } from "./controls.mjs";
 import { NO_CHOICES, actionNeedsSheet, openActionSheet, runAction } from "./item-actions.mjs";
 import { openTraitRoll } from "./overview-panel.mjs";
@@ -15,8 +15,8 @@ const sceneLayers = new Set();
  * @param {object} context.shortcut          The resolved slot (quickbar-gateway.mjs).
  * @param {string} context.actorSourceUuid
  * @param {object | null} context.record      The Actor's sheet record when it is the selected character.
- * @param {Element | null} context.host       Where to mount: the Scene.
- * @param {object} context.scope              The action bar's scope; the sheet closes with it.
+ * @param {Element | null} context.host       Where to mount: the app root, over the Scene.
+ * @param {object} context.scope              The Scene screen's scope; the sheet closes with it.
  * @param {(request: object) => object} context.readItemMenu   The item menu for this Actor.
  * @param {(message: string, type: string) => boolean} context.notify   A notice that shows on the Scene.
  * @param {object} context.commands           The kernel commands.

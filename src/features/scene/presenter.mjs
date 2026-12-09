@@ -19,6 +19,9 @@ export function renderScene({
   commands,
   scope,
   presentationScope = scope,
+  // A quickbar prompt (Daggerheart's roll sheet) belongs to these, not to this redrawn HUD.
+  overlayScope = null,
+  overlayHost = null,
   focusSelectedToken = true,
   splitViewport = false,
   carouselState = null,
@@ -158,7 +161,8 @@ export function renderScene({
       source: preferences.quickbarSource,
       hotbar: state.snapshot?.scene?.hotbar,
       collapsed: state.quickbarCollapsed,
-
+      promptScope: overlayScope ?? scope,
+      promptHost: overlayHost,
       onCollapsedVisualChange: (value) => surface?.classList.toggle("quickbar-collapsed", value)
     })
     : null;

@@ -6,7 +6,9 @@ import { ACTION_BAR_PAGE_SIZE, ACTION_BAR_SLOT_COUNT, actionBarPage, actionBarCo
 
 /** Both sources share a presentation, while all native reads/writes stay injected. */
 // Render the Scene action bar from current hotbar records and injected commands.
-export function renderActionBar({ actor, hotbar, source = "character", commands, scope, collapsed = false, onCollapsedVisualChange = () => {} }) {
+// `promptScope` and `promptHost` own a system's quickbar prompt (Daggerheart's roll sheet): the Scene passes
+// ones that outlive this bar, which is redrawn with every Scene or combat change.
+export function renderActionBar({ actor, hotbar, source = "character", commands, scope, collapsed = false, onCollapsedVisualChange = () => {}, promptScope = scope, promptHost = null }) {
   const native = source === "foundry";
   const label = native ? localizedText(commands.localize, "VEMOBILE.Interface.ActionBar.FoundryHotbar", "Foundry Hotbar") : localizedText(commands.localize, "VEMOBILE.Interface.ActionBar.CharacterQuickbar", "Character Quickbar");
   const memory = commands.readActionBarPreferences?.(source, actor?.sourceUuid) ?? {};
@@ -195,7 +197,7 @@ export function renderActionBar({ actor, hotbar, source = "character", commands,
     // A system whose slots ask first (Daggerheart's roll sheet) marks them with `prompt`; its handler opens
     // over the Scene and runs the slot itself. dnd5e and pf2e slots have no `prompt` and run below as before.
     if (shortcut.prompt && typeof commands.promptQuickbarShortcut === "function") {
-      await commands.promptQuickbarShortcut({ shortcut, actorSourceUuid: actor.sourceUuid, host: wrapper.parentElement ?? null, scope });
+      await commands.promptQuickbarShortcut({ shortcut, actorSourceUuid: actor.sourceUuid, host: promptHost ?? wrapper.parentElement ?? null, scope: promptScope });
       return;
     }
     const suppliedPayload = shortcut.payload;

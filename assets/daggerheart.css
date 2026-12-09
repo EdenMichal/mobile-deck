@@ -398,6 +398,8 @@
     & .ve-dh-item-create-preview { margin: 0 !important; padding: 9px 11px !important; border: 1px dashed color-mix(in srgb, var(--ve-character-accent) 45%, var(--ve-border)) !important; border-radius: 10px !important; color: var(--ve-text) !important; font-size: 0.86rem !important; font-weight: 750 !important; font-variant-numeric: tabular-nums !important; overflow-wrap: anywhere !important; }
     & .ve-dh-item-create-preview:empty { display: none !important; }
     & .ve-dh-item-create-segments button.ve-item-create-coin { font-size: 0.76rem !important; }
+    /* Daggerheart centres a button's content, which would centre each type tile's column: keep it full width, left aligned. */
+    & .ve-dh-item-create button.ve-item-create-type { justify-content: stretch !important; }
     & .ve-dh-recall-actions { grid-template-columns: minmax(0, 1fr) !important; }
     & .ve-dh-recall-sheet h3 { overflow-wrap: anywhere !important; }
     & .ve-dh-recall-blocked { color: var(--ve-dh-hp) !important; }

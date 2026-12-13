@@ -1,5 +1,9 @@
 # Changelog
 
+## Mobile Deck 1.13.2
+
+- **Weapon masteries in the character creator.** Barbarians, Fighters, Paladins, Rangers and Rogues from D&D Beyond imports now get a Weapon Mastery step. Their imported class data has none, so the creator skipped masteries. The step offers the weapons you're proficient with, shows each one's mastery, and asks for as many as the 2024 class table gives. Level-up asks too when the table adds one. Your picks show on the sheet's Weapon masteries card.
+
 ## Mobile Deck 1.13.1
 
 - **Daggerheart cards in the light theme.** The roll and action cards keep their dark face, and now keep their gold and light text too. Titles and results were dark on dark.

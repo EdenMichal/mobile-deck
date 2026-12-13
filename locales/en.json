@@ -1088,7 +1088,8 @@
         "UnknownTurnResource": "That turn resource isn't known.",
         "NotInStartedCombat": "This character isn't in a combat that has started.",
         "NotInThisCombat": "{name} isn't in this combat. Ask your GM to add them.",
-        "InitiativeAlreadyRolled": "{name} has already rolled initiative."
+        "InitiativeAlreadyRolled": "{name} has already rolled initiative.",
+        "AttunementFull": "All {max} attunement slots are in use. End attunement to another item first."
       },
       "ActiveEffectContextGateway": {
         "DDESNativeActiveEffectProviderIs": "D&D5e's native Active Effect provider is unavailable.",
@@ -1317,6 +1318,17 @@
           "SprintText": "Chase rules. Move up to 3 times your Speed. At the end of your turn, make a DC 15 Constitution save or gain 1 level of Exhaustion. Every Sprint runs into a hazard."
         },
         "NotInCombat": "{name} isn't in this combat, so there's no turn tracker. Ask your GM to add them."
+      },
+      "ItemToggles": {
+        "Equip": "Equip {name}",
+        "Unequip": "Unequip {name}",
+        "Attune": "Attune to {name}",
+        "EndAttunement": "End attunement to {name}",
+        "EquipFailed": "{name} couldn't be equipped or unequipped.",
+        "AttuneFailed": "Attunement to {name} couldn't be changed.",
+        "AttunementFull": "All {max} attunement slots are in use. End attunement to another item first.",
+        "Attunement": "Attunement",
+        "AttunementSlots": "{value} of {max} attunement slots in use"
       }
     },
     "Chat": {

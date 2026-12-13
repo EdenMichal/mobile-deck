@@ -9,6 +9,7 @@ import { resolveActiveCombat } from "../../active-combat.mjs";
 import { MODULE_ID } from "../../preferences.mjs";
 import { TURN_ECONOMY_FLAG, TURN_ECONOMY_KINDS, nextTurnEconomy } from "../../../kernel/turn-economy.mjs";
 import { combatantTurnRound, ownedCombatantInCombat } from "./turn-economy-tracking.mjs";
+import { attunementSlots } from "./attunement.mjs"; // Player feedback (fork): the attunement limit
 
 const CURRENCY_DENOMINATIONS = Object.freeze(["pp", "gp", "ep", "sp", "cp"]);
 const PREPARING_SPELL_METHODS = new Set(["pact", "spell"]);
@@ -680,6 +681,12 @@ async function setItemAttuned(actor, payload) {
   }
   if (item.system.attuned === intended) {
     throw new CommandError("STALE_STATE", localizeFoundry("VEMOBILE.Character.CommandGateway.ThisItemIsAlready2", "This item is already {state}.", { state: localizeFoundry(intended ? "VEMOBILE.Character.CommandGateway.Attuned" : "VEMOBILE.Character.CommandGateway.Unattuned", intended ? "attuned" : "unattuned") }));
+  }
+  // Player feedback (fork): refuse an Attune past the actor's limit. Ending attunement is always allowed.
+  const slots = intended ? attunementSlots(actor) : null;
+  if (slots && slots.value >= slots.max) {
+    throw new CommandError("CAPABILITY_UNAVAILABLE", localizeFoundry("VEMOBILE.Character.CommandGateway.AttunementFull",
+      "All {max} attunement slots are in use. End attunement to another item first.", { max: slots.max }));
   }
   await item.update({ "system.attuned": intended });
   return Object.freeze({ itemId: String(item.id), attuned: intended });

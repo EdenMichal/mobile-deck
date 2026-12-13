@@ -780,6 +780,20 @@
 .ve-mobile-app .ve-item-status.ve-prepare-toggle:focus-visible { outline: 2px solid var(--ve-character-accent, var(--ve-gold)); outline-offset: -2px; }
 .ve-mobile-app .ve-item-status.ve-prepare-toggle:disabled { opacity: 0.5; cursor: progress; }
 
+/* Inventory (fork): attunement slots in use, under the weight meter. Same row as VE's encumbrance meter. */
+.ve-mobile-app .ve-attunement-meter {
+  min-height: 31px; padding: 5px 10px; display: flex; align-items: center; justify-content: space-between; gap: 9px;
+  border-bottom: 1px solid var(--ve-border); background: var(--ve-surface);
+}
+.ve-mobile-app .ve-attunement-label { display: inline-flex; align-items: center; gap: 6px; color: var(--ve-subtle); font-size: 0.66rem; white-space: nowrap; }
+.ve-mobile-app .ve-attunement-label i { color: var(--ve-character-accent); }
+.ve-mobile-app .ve-attunement-label strong { color: var(--ve-text); font-size: 0.7rem; }
+.ve-mobile-app .ve-attunement-pips { display: inline-flex; align-items: center; gap: 4px; }
+.ve-mobile-app .ve-attunement-pip { width: 8px; height: 8px; border: 1px solid var(--ve-border); border-radius: 50%; background: var(--ve-surface-up); }
+.ve-mobile-app .ve-attunement-pip.is-used { border-color: var(--ve-character-accent); background: var(--ve-character-accent); }
+.ve-mobile-app .ve-attunement-meter.is-over .ve-attunement-label strong,
+.ve-mobile-app .ve-attunement-meter.is-over .ve-attunement-label i { color: var(--ve-bad); }
+
 /* Character chooser (fork): "New character" uses the same row as VE's character rows. */
 .ve-mobile-app button.ve-character-menu-new {
   width: 100%;

@@ -7,6 +7,7 @@ import { collectiveActorData } from "./collective-actor-view.mjs";
 import { partyViewRecord } from "./party-stash.mjs";
 import { canDeleteItem, containedItemCount } from "./item-delete-actions.mjs";
 import { spellTagRecord } from "./spell-tags.mjs";
+import { attunementSlots } from "./attunement.mjs"; // Player feedback (fork): attunement used / max in Inventory
 import { masterySummary } from "./builder/weapon-mastery.mjs"; // Player feedback (fork): the Weapon masteries card // Player feedback (fork): Delete in the item menu
 
 const ABILITY_LABELS = Object.freeze({
@@ -196,6 +197,7 @@ export function createActorViewRecord(actor, user, capabilitiesForActor = () => 
     traits,
     currency: currencyRecord(system.currency),
     encumbrance: encumbranceRecord(attributes.encumbrance),
+    attunement: attunementSlots(actor),
     party: partyViewRecord(actor, user),
     biography: biographyRecord(system.details, actor.type),
     resources,

@@ -20,6 +20,7 @@ import { bindActorPlacementHold } from "../../portrait-token-gesture.mjs";
 import { characterLevelUpButton } from "../../../builder/level-up-button.mjs"; // Character Builder (fork)
 import { newCharacterRow } from "../../../builder/new-character-row.mjs"; // Character Builder (fork)
 import { withPrepareToggle } from "../../../builder/sheet-prepare.mjs"; // Character Builder (fork)
+import { withItemStateToggles } from "./item-state-toggles.mjs"; // Player feedback (fork): tap the shield to equip, the sun to attune
 import { actorSheetTabs, actorOriginBack, collectiveHeaderContent, renderCollectivePanel } from "./collective-sheet.mjs";
 import { createItemButton } from "./item-create.mjs"; // Player feedback (fork): Create item
 import { confirmItemDelete, itemDeleteMenuAction } from "./item-delete.mjs"; // Player feedback (fork): Delete in the item menu
@@ -1580,6 +1581,7 @@ function inventoryPanel(actor, commands, openItem, expandedItemId, openSectionId
   const card = collectionCard(localizedText(commands.localize, "VEMOBILE.Character.Tabs.Inventory", "Inventory"), sheetTabIcon("inventory"), [
     currencyStrip(actor, commands, scope),
     encumbranceMeter(actor.encumbrance, commands.readLocale?.() ?? "en", commands.localize),
+    attunementMeter(actor.attunement, actor.inventory, commands.localize), // Player feedback (fork)
     partyEntryRow(actor, commands, scope),
     body
   ].filter(Boolean), controls.element);
@@ -2454,7 +2456,9 @@ function itemMiddle(item, actor, commands, scope, subtitle = itemSubtitle(item) 
   if (actor.type === "npc" && item.npcGroup && item.activation) subtitle = [subtitle, item.activation].filter(Boolean).join(" · ");
   const displayName = characterItemDisplayName(item);
   const copy = node("span", { className: "ve-sheet-item-copy", children: [node("strong", { text: displayName }), itemSubtitleLine(item, subtitle, commands.localize)] });
-  const middle = node("span", { className: "ve-sheet-item-middle", children: [copy, withPrepareToggle(itemStatusCluster(item, commands.localize), item, commands, scope, characterRecordSourceUuid(actor))] }); // Character Builder (fork): tap the book to prepare
+  const sourceUuid = characterRecordSourceUuid(actor);
+  const cluster = withItemStateToggles(withPrepareToggle(itemStatusCluster(item, commands.localize), item, commands, scope, sourceUuid), item, commands, scope, sourceUuid, actor.attunement ?? null); // Fork: tap the book to prepare, the shield to equip, the sun to attune
+  const middle = node("span", { className: "ve-sheet-item-middle", children: [copy, cluster] });
   return middle;
 }
 
@@ -2779,6 +2783,29 @@ function encumbranceMeter(encumbrance = {}, locale = "en", localize = null) {
   meter.dataset.thresholdEncumbered = String(encumbrance.thresholds?.encumbered ?? "");
   meter.dataset.thresholdHeavilyEncumbered = String(encumbrance.thresholds?.heavilyEncumbered ?? "");
   return meter;
+}
+
+// Player feedback (fork): attunement slots in use, as dnd5e's own sheet shows them beside the weight.
+// Shown when the actor tracks attunement and has, or has used, an item that can be attuned.
+export function attunementMeter(attunement, inventory = [], localize = null) {
+  if (!attunement || !Number.isFinite(attunement.max)) return null;
+  if (!attunement.value && !(inventory ?? []).some(item => item.attunementApplicable)) return null;
+  const { value, max } = attunement;
+  const over = value > max;
+  const full = value >= max;
+  const label = localizedText(localize, "VEMOBILE.Character.ItemToggles.AttunementSlots", "{value} of {max} attunement slots in use", { value, max });
+  const pips = max > 0 && max <= 10 ? node("span", {
+    className: "ve-attunement-pips", attrs: { "aria-hidden": "true" },
+    children: Array.from({ length: max }, (_, index) => node("i", { className: `ve-attunement-pip${index < value ? " is-used" : ""}` }))
+  }) : null;
+  return node("div", {
+    className: `ve-attunement-meter${full ? " is-full" : ""}${over ? " is-over" : ""}`,
+    attrs: { role: "meter", "aria-valuenow": value, "aria-valuemin": "0", "aria-valuemax": max, "aria-valuetext": label, title: label },
+    children: [
+      node("span", { className: "ve-attunement-label", children: [icon("fa-sun"), node("span", { text: localizedText(localize, "VEMOBILE.Character.ItemToggles.Attunement", "Attunement") }), node("strong", { text: `${value} / ${max}` })] }),
+      pips
+    ]
+  });
 }
 
 // Place one labeled capacity marker along the encumbrance track.

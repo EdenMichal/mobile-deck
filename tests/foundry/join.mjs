@@ -10,7 +10,7 @@ export async function joinTestWorld(name = "Claude Test GM", options = { width: 
   if (options.initScript) await ctx.addInitScript(options.initScript);
   const page = await ctx.newPage();
   page.on("pageerror", e => console.log("[pageerror]", e.message));
-  await page.goto("http://localhost:30000/join");
+  await page.goto(`${process.env.FOUNDRY_URL ?? "http://localhost:30000"}/join`); // FOUNDRY_URL: a Foundry on another machine
   await page.waitForSelector("select[name=userid]");
   const title = await page.title();
   if (!/test 5e world/i.test(title)) throw new Error("wrong world: " + title);

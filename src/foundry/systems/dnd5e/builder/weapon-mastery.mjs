@@ -9,7 +9,7 @@ import { checkMasteryChange, isProficient, masteryAllowance, shouldAskSwap } fro
 
 export const MASTERY_SWAP_FLAG = "masterySwap";
 
-const rulesOf = item => {
+export const rulesOf = item => {
   const rules = String(item?.system?.source?.rules ?? "");
   if (rules) return rules;
   if (item?.flags?.ddbimporter?.is2024) return "2024";
@@ -17,7 +17,7 @@ const rulesOf = item => {
 };
 
 /** Masteries a class's data gives up to its level (dnd5e Trait steps in "mastery" mode), or null when it has none. */
-function dataCount(cls) {
+export function masteryDataCount(cls) {
   const levels = Number(cls.system?.levels) || 0;
   const advs = [...Object.values(cls.advancement?.byId ?? {}), ...Object.values(cls.subclass?.advancement?.byId ?? {})]
     .filter(a => a.constructor?.typeName === "Trait" && a.configuration?.mode === "mastery");
@@ -29,7 +29,7 @@ function dataCount(cls) {
 export function allowanceOf(actor) {
   const hasFeature = actor.items.some(i => i.type === "feat" && /^weapon[- ]mastery$/i.test(String(i.system?.identifier || i.name).trim()));
   return masteryAllowance(Object.values(actor.classes ?? {}).map(cls => ({
-    identifier: cls.identifier, levels: Number(cls.system?.levels) || 0, dataCount: dataCount(cls), is2024: rulesOf(cls) === "2024"
+    identifier: cls.identifier, levels: Number(cls.system?.levels) || 0, dataCount: masteryDataCount(cls), is2024: rulesOf(cls) === "2024"
   })), { hasFeature });
 }
 
@@ -71,7 +71,7 @@ export function loadMasteryIndex(game = globalThis.game, config = globalThis.CON
 }
 
 /** The mastery property of a base weapon ("Sap", "Vex"), or "" when its base item isn't indexed. */
-function masteryOf(key) {
+export function masteryLabel(key) {
   try {
     const index = globalThis.dnd5e.documents.Trait.getBaseItem?.(globalThis.CONFIG.DND5E.weaponIds?.[key], { indexOnly: true });
     const value = index?.system?.mastery;
@@ -85,7 +85,7 @@ export function masterySummary(actor) {
   const { total } = allowanceOf(actor);
   const chosen = chosenOf(actor);
   if (!total && !chosen.length) return null;
-  return { allowance: total, chosen: chosen.map(key => ({ key, label: weaponLabel(key), mastery: masteryOf(key) })).sort((a, b) => a.label.localeCompare(b.label)),
+  return { allowance: total, chosen: chosen.map(key => ({ key, label: weaponLabel(key), mastery: masteryLabel(key) })).sort((a, b) => a.label.localeCompare(b.label)),
     free: Math.max(0, total - chosen.length), swap: swapOf(actor) };
 }
 
@@ -106,7 +106,7 @@ export function createMasteryManager(actor) {
       for (const [category, data] of Object.entries(categories)) {
         const children = data.children ? Object.entries(data.children) : [[category, data]];
         for (const [key, child] of children) {
-          const mastery = masteryOf(key);
+          const mastery = masteryLabel(key);
           out.push({ key, label: String(child.label ?? key), category: data.children ? category : "", categoryLabel: data.children ? String(data.label ?? category) : "",
             mastery, proficient: isProficient(proficiencies, key, data.children ? category : ""), chosen: chosen.has(key) });
         }

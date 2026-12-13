@@ -12,8 +12,7 @@ const tr = (key, fallback, data = {}) => {
   return String(template).replace(/\{(\w+)\}/g, (m, k) => (data[k] !== undefined ? String(data[k]) : m));
 };
 
-/** 2024 classes with a Weapon Mastery choice at level 1, and Expertise levels the 2024 tables give. */
-const MASTERY_CLASSES = ["barbarian", "fighter", "paladin", "ranger", "rogue"];
+/** Expertise levels the 2024 tables give. */
 const EXPERTISE_LEVELS = { rogue: [1, 6], bard: [2, 9] };
 
 /**
@@ -23,9 +22,8 @@ const EXPERTISE_LEVELS = { rogue: [1, 6], bard: [2, 9] };
 export function dataWarningsFor(facts, t = tr) {
   const out = [];
   const name = facts.className ?? facts.identifier;
-  if (facts.newClass && facts.original && facts.rules === "2024" && MASTERY_CLASSES.includes(facts.identifier) && !facts.masteryTrait) {
-    out.push({ key: `data:mastery:${facts.identifier}`, text: t("Data.NoMastery", "{name}'s data has no Weapon Mastery step (2024 rules give one at level 1). Set the masteries on the sheet.", { name }) });
-  }
+  // A 2024 mastery class with no Weapon Mastery step in its data needs no warning: the builder asks for the masteries
+  // itself (mastery-step.mjs).
   for (const level of EXPERTISE_LEVELS[facts.identifier] ?? []) {
     if (facts.rules !== "2024" || level <= facts.levelsBefore || level > facts.levelsAfter) continue;
     if (!(facts.expertiseLevels ?? []).includes(level)) {

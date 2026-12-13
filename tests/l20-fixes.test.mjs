@@ -174,7 +174,8 @@ test("Elemental Affinity may name a resistance the character already has", () =>
 test("GM data warnings for incomplete imports", () => {
   const base = { className: "Fighter", identifier: "fighter", rules: "2024", newClass: true, original: true, levelsBefore: 0, levelsAfter: 1,
     masteryTrait: false, expertiseLevels: [], fallback: {}, weaponsGained: [] };
-  assert.deepEqual(dataWarningsFor(base).map(w => w.key), ["data:mastery:fighter"]);
+  // No mastery step in the data: the builder asks for the masteries itself (mastery-step.mjs), so no warning.
+  assert.deepEqual(dataWarningsFor(base), []);
   assert.deepEqual(dataWarningsFor({ ...base, masteryTrait: true }), []);
   assert.deepEqual(dataWarningsFor({ ...base, identifier: "rogue", className: "Rogue", masteryTrait: true, newClass: false, levelsBefore: 5, levelsAfter: 6, expertiseLevels: [1] })
     .map(w => w.key), ["data:expertise:rogue:6"]);

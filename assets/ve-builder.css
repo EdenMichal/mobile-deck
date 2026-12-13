@@ -792,7 +792,7 @@
 .ve-mobile-app .ve-attunement-pip { width: 8px; height: 8px; border: 1px solid var(--ve-border); border-radius: 50%; background: var(--ve-surface-up); }
 .ve-mobile-app .ve-attunement-pip.is-used { border-color: var(--ve-character-accent); background: var(--ve-character-accent); }
 .ve-mobile-app .ve-attunement-meter.is-over .ve-attunement-label strong,
-.ve-mobile-app .ve-attunement-meter.is-over .ve-attunement-label i { color: var(--ve-bad); }
+.ve-mobile-app .ve-attunement-meter.is-over .ve-attunement-label i { color: var(--ve-red-bright, var(--ve-red)); }
 
 /* Character chooser (fork): "New character" uses the same row as VE's character rows. */
 .ve-mobile-app button.ve-character-menu-new {

@@ -1,4 +1,5 @@
 // Phone-size UI test of the Inventory equip and attune toggles in test-5e-world (Mobile Deck (DEV) enabled there).
+// dnd5e keeps attunement only on Magical items, so the attunable items carry the mgc property.
 // Claude Test GM (desktop) builds "VE Equip Test Ayla", owned by and assigned to Claude Test Player, carrying:
 //   Longsword (not equipped), Cloak of Protection and Amulet of Health (attuned), Ring of Protection and Wand of
 //   Magic Missiles (need attunement, not attuned), and Rope (no shield, no sun).
@@ -55,13 +56,13 @@ const setup = await gm.page.evaluate(async ({ playerId, AYLA }) => {
   for (const a of game.actors.filter(x => x.name === AYLA)) await a.delete();
   const owned = { default: 0, [playerId]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER };
   const ayla = await Actor.implementation.create({ name: AYLA, type: "character", ownership: owned });
-  const trinket = (name, attuned, attunement = "required") => ({ name, type: "equipment", system: { quantity: 1, equipped: true, attunement, attuned, type: { value: "trinket" } } });
+  const trinket = (name, attuned, attunement = "required") => ({ name, type: "equipment", system: { quantity: 1, equipped: true, attunement, attuned, properties: ["mgc"], type: { value: "trinket" } } });
   await ayla.createEmbeddedDocuments("Item", [
     { name: "Longsword", type: "weapon", system: { quantity: 1, equipped: false } },
     trinket("Cloak of Protection", true),
     trinket("Amulet of Health", true),
     trinket("Ring of Protection", false),
-    { name: "Wand of Magic Missiles", type: "equipment", system: { quantity: 1, equipped: false, attunement: "required", attuned: false, type: { value: "trinket" } } },
+    { name: "Wand of Magic Missiles", type: "equipment", system: { quantity: 1, equipped: false, attunement: "required", attuned: false, properties: ["mgc"], type: { value: "trinket" } } },
     { name: "Rope", type: "loot", system: { quantity: 1 } }
   ]);
   await game.users.get(playerId).update({ character: ayla.id });
@@ -76,7 +77,13 @@ const page = pl.page;
 const row = name => page.locator(".ve-sheet-item-row", { hasText: name }).first();
 const openSections = () => page.evaluate(() => document.querySelectorAll("details.ve-sheet-collection-section").forEach(s => { s.open = true; }));
 const meterText = async () => (await page.locator(".ve-attunement-meter strong").innerText()).trim();
-const toastText = () => page.evaluate(() => document.body.innerText);
+// The warning is a Foundry toast; settle() hides the toast area, so record what reaches ui.notifications.
+const spyWarnings = () => page.evaluate(() => {
+  globalThis.__veWarnings = [];
+  const warn = ui.notifications.warn.bind(ui.notifications);
+  ui.notifications.warn = (message, options) => { globalThis.__veWarnings.push(String(message)); return warn(message, options); };
+});
+const warnings = () => page.evaluate(() => globalThis.__veWarnings ?? []);
 
 try {
   await page.locator('[data-character-tab="inventory"]').click({ timeout: 30000 });
@@ -114,10 +121,11 @@ try {
   await shot(page, "full");
 
   // ---- At the limit: warns and changes nothing
+  await spyWarnings();
   await row("Wand of Magic Missiles").locator(".ve-item-state-toggle.is-attunement").tap();
   await page.waitForTimeout(1500);
   check("At the limit: Wand stays unattuned", (await itemState(page, "Wand of Magic Missiles")).attuned === false);
-  check("At the limit: warning names the 3 slots", /All 3 attunement slots are in use/.test(await toastText()));
+  check("At the limit: warning names the 3 slots", (await warnings()).some(m => /All 3 attunement slots are in use/.test(m)), await warnings());
   await shot(page, "limit-warning");
 
   // ---- End attunement frees a slot
@@ -140,7 +148,12 @@ try {
   // ---- Over the limit: the GM lowers it to 1
   await gm.page.evaluate(AYLA => game.actors.getName(AYLA).update({ "system.attributes.attunement.max": 1 }), AYLA);
   await page.waitForFunction(() => document.querySelector(".ve-attunement-meter")?.classList.contains("is-over"), null, { timeout: 15000 });
-  check("Limit lowered to 1: strip reads 3 / 1 and turns red", await meterText() === "3 / 1");
+  // Over the limit uses the theme's warning colour (--ve-red-bright: red by default, gold in some themes), as the spell counter does.
+  const over = await page.locator(".ve-attunement-meter strong").evaluate(el => {
+    const resolve = value => { const probe = document.createElement("span"); probe.style.color = value; el.parentElement.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return c; };
+    return { color: getComputedStyle(el).color, expected: resolve("var(--ve-red-bright, var(--ve-red))"), text: resolve("var(--ve-text)") };
+  });
+  check("Limit lowered to 1: strip reads 3 / 1 in the theme's warning colour", await meterText() === "3 / 1" && over.color === over.expected && over.color !== over.text, over);
   await shot(page, "over-limit");
   await gm.page.evaluate(AYLA => game.actors.getName(AYLA).update({ "system.attributes.attunement.max": 3 }), AYLA);
 } catch (error) {

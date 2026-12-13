@@ -13,6 +13,7 @@
  * Spells added here carry flags.<module>.grant (isBuilderGrant), so they never count as the class's own picks.
  */
 import { castingState, spellSteps } from "./spell-step.mjs";
+import { masterySteps } from "./mastery-step.mjs";
 import { findEntries, spellsForList } from "./content-sources.mjs";
 import { GRANT_SCOPE, LAND_TYPES, featSpellRule, landSpellsFor } from "./spell-rules.mjs";
 
@@ -244,6 +245,8 @@ export async function builderSpellSteps(manager, actor) {
   const found = levelledClass(manager, actor);
   const steps = [...featSteps(clone, actor)];
   if (found) steps.push(...landSteps(found, clone), ...discoverySteps(found, clone));
+  // Weapon Mastery for imported 2024 classes whose data has no mastery step (mastery-step.mjs).
+  steps.push(...(await masterySteps(manager, actor)));
   steps.push({ defer: () => spellSteps(manager, actor) });
   return steps;
 }

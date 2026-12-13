@@ -1,5 +1,9 @@
 # Changelog
 
+## Mobile Deck 1.14.0
+
+- **Equip and attune from the Inventory tab.** Tap an item's shield to equip or unequip it, and its sun to attune or end attunement. The long-press menu still has both. A new Attunement strip under the weight shows the slots in use, such as 2 / 3, and changes colour when a character is over the limit. At the limit, Attune warns and changes nothing until you end attunement to another item. The GM can still raise the limit or attune past it from Foundry.
+
 ## Mobile Deck 1.13.2
 
 - **Weapon masteries in the character creator.** Barbarians, Fighters, Paladins, Rangers and Rogues from D&D Beyond imports now get a Weapon Mastery step. Their imported class data has none, so the creator skipped masteries. The step offers the weapons you're proficient with, shows each one's mastery, and asks for as many as the 2024 class table gives. Level-up asks too when the table adds one. Your picks show on the sheet's Weapon masteries card.

@@ -102,11 +102,16 @@ export async function createActorItem(actor, payload, context = {}) {
 
 /** "<Player> created <item> (<type>) on <Actor>.", whispered to every GM. Nothing is sent when the world has no GM. */
 export async function whisperItemCreated(actor, item, typeLabel, game = globalThis.game, ChatMessage = globalThis.ChatMessage) {
-  const whisper = Array.from(game?.users ?? []).filter(user => user?.isGM).map(user => user.id).filter(Boolean);
-  if (!whisper.length || typeof ChatMessage?.create !== "function") return null;
   const line = localizeFoundry("VEMOBILE.ItemCreate.ChatNote", "{user} created {item} ({type}) on {actor}.", {
     user: escapeHtml(game.user?.name ?? ""), item: escapeHtml(item?.name ?? ""), type: escapeHtml(typeLabel), actor: escapeHtml(actor?.name ?? "")
   });
+  return whisperGMs(actor, line, game, ChatMessage);
+}
+
+/** One line of (already escaped) HTML, whispered to every GM; null when the world has none. */
+export async function whisperGMs(actor, line, game = globalThis.game, ChatMessage = globalThis.ChatMessage) {
+  const whisper = Array.from(game?.users ?? []).filter(user => user?.isGM).map(user => user.id).filter(Boolean);
+  if (!whisper.length || typeof ChatMessage?.create !== "function") return null;
   const speaker = typeof ChatMessage.getSpeaker === "function" ? ChatMessage.getSpeaker({ actor }) : { alias: game.user?.name ?? "" };
   return ChatMessage.create({ speaker, whisper, content: `<p class="ve-item-created-note">${line}</p>` });
 }

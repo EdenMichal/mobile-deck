@@ -362,6 +362,74 @@ img.ve-item-create-picture-art { object-fit: contain; border: 0; border-radius: 
 .ve-mobile-app button.ve-modal-button.is-danger:active { background: color-mix(in srgb, var(--ve-roll-failure) 22%, var(--ve-roll-failure-surface)); }
 .ve-mobile-app .ve-item-delete-confirm button.ve-modal-button:disabled { opacity: 0.62; }
 
+/* Add from compendiums (item-library.mjs): the way in, above the six types. */
+.ve-mobile-app .ve-item-create button.ve-item-library-open {
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid color-mix(in srgb, var(--ve-character-accent) 62%, var(--ve-border));
+  border-radius: 14px 6px 14px 6px;
+  color: var(--ve-text);
+  background: color-mix(in srgb, var(--ve-character-accent) 13%, var(--ve-surface-up));
+  text-align: left;
+}
+.ve-item-library-open > i { color: var(--ve-character-accent); text-align: center; }
+.ve-item-library-open > i:first-child { font-size: 1.3rem; }
+.ve-item-library-or { margin: 14px 0 8px; color: var(--ve-subtle); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.02em; }
+
+/* The list. The sheet keeps one height while the search narrows it, so nothing jumps under the thumb. */
+.ve-currency-editor.ve-item-create[data-step="library"] { height: 100%; }
+.ve-item-library-controls { display: grid; gap: 8px; padding-bottom: 10px; }
+.ve-item-library-controls[hidden], .ve-item-library-controls > [hidden] { display: none; }
+.ve-item-library-types { flex-wrap: nowrap; margin: 0 -14px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+.ve-item-library-types::-webkit-scrollbar { display: none; }
+.ve-item-library-types > button { flex: none; }
+.ve-item-library-status { margin: 0 0 10px; color: var(--ve-character-accent); font-size: 0.8rem; font-weight: 750; }
+.ve-item-library-status:empty { display: none; }
+.ve-item-library-list { display: grid; gap: 6px; padding-bottom: 14px; }
+.ve-item-library-list > div { min-width: 0; }
+.ve-mobile-app .ve-item-create button.ve-item-library-row {
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--ve-border);
+  border-radius: 10px;
+  color: var(--ve-text);
+  background: var(--ve-surface-up);
+  text-align: left;
+}
+.ve-mobile-app .ve-item-create button.ve-item-library-row:active { border-color: color-mix(in srgb, var(--ve-character-accent) 72%, var(--ve-border)); }
+.ve-item-library-row > i { color: var(--ve-subtle); font-size: 0.7rem; }
+.ve-item-library-art { flex: none; width: 40px; height: 40px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: var(--ve-surface); }
+.ve-item-library-art img { width: 100%; height: 100%; border: 0; object-fit: cover; }
+.ve-item-library-copy { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.ve-item-library-copy strong { font-size: 0.88rem; line-height: 1.2; overflow-wrap: anywhere; }
+.ve-item-library-copy small { color: var(--ve-subtle); font-size: 0.7rem; line-height: 1.3; }
+.ve-item-library-tier { flex: none; padding: 0 5px; border: 1px solid var(--ve-border); border-radius: 6px; color: var(--ve-subtle); font-size: 0.56rem; font-weight: 800; line-height: 1.6; white-space: nowrap; }
+.ve-item-library-message { margin: 0; padding: 24px 8px; color: var(--ve-subtle); font-size: 0.82rem; text-align: center; }
+.ve-mobile-app .ve-item-create button.ve-item-library-more { width: 100%; min-height: 46px; margin: 0; border: 1px solid var(--ve-border); border-radius: 10px; color: var(--ve-text); background: var(--ve-surface); font-weight: 750; }
+
+/* The details window: VE's own, with the quantity and Add in a bar at the bottom. */
+.ve-item-library-details .ve-item-modal-screen { display: flex; flex-direction: column; }
+.ve-item-library-details .ve-item-modal-content { flex: 1; }
+.ve-item-library-bar { position: sticky; z-index: 2; bottom: 0; display: flex; gap: 10px; padding: 12px 16px calc(max(12px, var(--ve-safe-bottom, 0px)) + var(--ve-keyboard-inset, 0px)); border-top: 1px solid var(--ve-border); background: var(--ve-surface); }
+.ve-item-library-stepper { flex: none; display: grid; grid-template-columns: 46px 56px 46px; gap: 4px; }
+.ve-mobile-app .ve-item-library-bar :is(button, input) { box-sizing: border-box; width: 100%; height: 50px; min-height: 50px; margin: 0; padding: 0 4px; border: 1px solid var(--ve-border); border-radius: 10px; color: var(--ve-text); background: var(--ve-surface-up); }
+.ve-mobile-app .ve-item-library-bar input { font: 800 1rem/1 system-ui, -apple-system, sans-serif; text-align: center; font-variant-numeric: tabular-nums; }
+.ve-mobile-app .ve-item-library-bar button.ve-item-library-add { min-width: 0; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; border-color: color-mix(in srgb, var(--ve-character-accent) 58%, var(--ve-border)); color: #fff; background: color-mix(in srgb, var(--ve-character-accent) 72%, #351019); font-weight: 850; }
+.ve-item-library-add > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ve-mobile-app .ve-item-library-bar button:disabled { opacity: 0.55; }
+.ve-mobile-app .ve-item-library-bar :is(button, input):focus-visible { outline: 2px solid var(--ve-character-accent); outline-offset: 1px; }
+
 @media (prefers-reduced-motion: reduce) {
   .ve-mobile-app .ve-item-create button.ve-item-create-type { transition: none; }
   .ve-item-create.is-pending .ve-item-create-submit i { animation: none; }

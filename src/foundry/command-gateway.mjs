@@ -73,6 +73,17 @@ export function createFoundryCommandGateway({
       if (typeof actions.readItemCreator !== "function") throw new CommandError("CAPABILITY_UNAVAILABLE", localizeFoundry("VEMOBILE.ItemCreate.Unavailable", "Items can't be created on this actor."));
       return actions.readItemCreator(actor);
     },
+    // The compendium items an Actor this user owns may be given; `uuid` asks for one item's details. Resolves later.
+    async readItemLibrary(payload, expectedSession = {}) {
+      const game = getGame();
+      assertSession(game, expectedSession, getConnectionGeneration);
+      assertSystemIntegration(systemIntegration, game);
+      const actor = resolveActorSource(validSourceUuid(payload.actorSourceUuid), { game });
+      if (!actor) throw new CommandError("TARGET_MISSING", localizeFoundry("VEMOBILE.Character.BiographyGateway.TheSelectedActorIsNoLongerAvailable", "The selected actor is no longer available."));
+      if (!canOwn(actor, game.user)) throw new CommandError("FORBIDDEN", localizeFoundry("VEMOBILE.Character.CommandGateway.YouNoLongerHavePermissionToControlThisActor", "You no longer have permission to control this actor."));
+      if (typeof actions.readItemLibrary !== "function") throw new CommandError("CAPABILITY_UNAVAILABLE", localizeFoundry("VEMOBILE.ItemCreate.Unavailable", "Items can't be created on this actor."));
+      return actions.readItemLibrary(actor, { uuid: payload.uuid });
+    },
     // Rebuild the current eligible item menu from the requested Actor and item context.
     readItemMenu(payload, expectedSession = {}) {
       const game = getGame();

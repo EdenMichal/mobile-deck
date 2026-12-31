@@ -49,6 +49,7 @@ export const ACTOR_COMMANDS = Object.freeze({
   TAKE_REST: "actor.take-rest",
   USE_ITEM: "actor.use-item",
   SET_TURN_ECONOMY: "actor.set-turn-economy", // Actions tab: mark this turn's Action, Bonus Action or Reaction spent or ready
+  ADD_LIBRARY_ITEM: "actor.add-library-item", // Add an existing item from the compendiums
   CREATE_ITEM: "actor.create-item", // Player feedback (fork): create an inventory item from the mobile sheet
   DELETE_ITEM: "actor.delete-item", // Player feedback (fork): delete an inventory item (a container with its contents)
   TRANSFER_PARTY_ITEM: "actor.transfer-party-item",
@@ -78,6 +79,7 @@ export const SHEET_GATED_COMMANDS = Object.freeze({
     [ACTOR_COMMANDS.SET_EXHAUSTION_LEVEL]: ANY_TAB,
     [ACTOR_COMMANDS.UPDATE_IDENTITY]: "biography",
     [ACTOR_COMMANDS.CREATE_ITEM]: ANY_TAB,
+    [ACTOR_COMMANDS.ADD_LIBRARY_ITEM]: ANY_TAB,
     [ACTOR_COMMANDS.DELETE_ITEM]: ANY_TAB,
     [ACTOR_COMMANDS.TRANSFER_PARTY_ITEM]: ANY_TAB,
     [ACTOR_COMMANDS.TRANSFER_PARTY_CURRENCY]: ANY_TAB

@@ -326,7 +326,7 @@ async function postNote(actor, text) {
 }
 
 // Plain stacking identity for an item document (see findStackTarget).
-function stackKey(item) {
+export function stackKey(item) {
   const price = item?.system?.price;
   return {
     id: String(item?.id ?? ""), type: String(item?.type ?? ""), name: String(item?.name ?? ""),

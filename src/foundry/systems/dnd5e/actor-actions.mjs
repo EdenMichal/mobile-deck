@@ -3,6 +3,7 @@ import { ACTOR_COMMANDS } from "../../../kernel/command-names.mjs";
 import { biographyPlainText, createItemMenuRecord, resolveItemSourceItem } from "./actor-view.mjs";
 import { CommandError, canOwn, identifier } from "../../command-support.mjs";
 import { canCreateItems, createActorItem, readItemCreatorOptions } from "./item-create-actions.mjs"; // Player feedback (fork): item creation
+import { addLibraryItem, readItemLibrary, readLibraryItem } from "./item-library.mjs";
 import { transferPartyCurrency, transferPartyItem } from "./party-stash.mjs";
 import { deleteActorItem } from "./item-delete-actions.mjs"; // Player feedback (fork): Delete in the item menu
 import { resolveActiveCombat } from "../../active-combat.mjs";
@@ -47,6 +48,7 @@ const handlers = Object.freeze({
   [ACTOR_COMMANDS.USE_ITEM]: (actor, payload) => useItem(actor, payload.itemId, payload.activityId),
   [ACTOR_COMMANDS.SET_TURN_ECONOMY]: (actor, payload) => setTurnEconomy(actor, payload),
   [ACTOR_COMMANDS.CREATE_ITEM]: (actor, payload, context) => createActorItem(actor, payload, context), // Player feedback (fork)
+  [ACTOR_COMMANDS.ADD_LIBRARY_ITEM]: (actor, payload, context) => addLibraryItem(actor, payload, context),
   [ACTOR_COMMANDS.DELETE_ITEM]: (actor, payload, context) => deleteActorItem(actor, payload, context), // Player feedback (fork)
   [ACTOR_COMMANDS.TRANSFER_PARTY_ITEM]: (actor, payload, context) => transferPartyItem(actor, payload, context),
   [ACTOR_COMMANDS.TRANSFER_PARTY_CURRENCY]: (actor, payload, context) => transferPartyCurrency(actor, payload, context)
@@ -122,6 +124,11 @@ function resultFields(name, output) {
     response.itemId = output.itemId;
     response.itemName = output.itemName;
   }
+  if (name === ACTOR_COMMANDS.ADD_LIBRARY_ITEM && output) {
+    response.itemId = output.itemId;
+    response.itemName = output.itemName;
+    response.quantity = output.quantity;
+  }
   if (name === ACTOR_COMMANDS.DELETE_ITEM && output) {
     response.itemId = output.itemId;
     response.itemName = output.itemName;
@@ -152,7 +159,10 @@ function readItemCreator(actor) {
 
 /** Native D&D5e Actor commands and capability checks used by the command gateway. */
 export const dnd5eActorActions = Object.freeze({
-  handlers, capabilitiesForActor, readItemMenu, readItemCreator, resultFields, assertActorCommand,
+  handlers, capabilitiesForActor, readItemMenu, readItemCreator, resultFields,
+  // The compendium items this Actor may be given, or one item's details when `uuid` names it.
+  readItemLibrary: (actor, { uuid } = {}) => (uuid ? readLibraryItem(actor, uuid) : readItemLibrary(actor)),
+  assertActorCommand,
   fingerprint: commandFingerprint, resolveItem
 });
 
@@ -459,6 +469,8 @@ function commandFingerprint(name, actorId, payload) {
   else if (name === ACTOR_COMMANDS.SET_EXHAUSTION_LEVEL) option = "exhaustion";
   else if (name === ACTOR_COMMANDS.ROLL_SKILL) option = payload.skill;
   else if (name === ACTOR_COMMANDS.ROLL_TOOL) option = payload.tool;
+  // One add of the same item at a time, so a double tap can't add it twice.
+  else if (name === ACTOR_COMMANDS.ADD_LIBRARY_ITEM) option = payload.uuid;
   // A second tap on Create while the first is running is the same item, not a new one.
   else if (name === ACTOR_COMMANDS.CREATE_ITEM) option = `${payload.draft?.type ?? ""}:${String(payload.draft?.name ?? "").trim()}`;
   return `${name}:${actorId}:${String(option ?? "")}`;

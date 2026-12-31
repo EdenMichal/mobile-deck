@@ -3589,6 +3589,28 @@
         "Body": "What you've entered so far will be lost.",
         "Keep": "Keep editing",
         "Confirm": "Discard"
+      },
+      "Library": {
+        "Open": "Add from compendiums",
+        "OpenHint": "Potions, gear, magic items and homebrew",
+        "OrCreate": "Or make your own",
+        "Title": "Add an item",
+        "Search": "Search items",
+        "All": "All",
+        "Types": "Item type",
+        "Rarity": "Rarity",
+        "AnyRarity": "Any rarity",
+        "Loading": "Looking through the compendiums…",
+        "LoadFailed": "The compendiums couldn't be read.",
+        "Retry": "Try again",
+        "NoMatch": "No items match.",
+        "Empty": "Your GM's sources have no items to add.",
+        "More": "Show more ({count} left)",
+        "Add": "Add to {actor}",
+        "Added": "Added {quantity}× {item}.",
+        "Failed": "The item could not be added.",
+        "Missing": "This item is no longer in your compendiums.",
+        "ChatNote": "{user} added {quantity}× {item} to {actor} from the compendiums."
       }
     },
     "ItemDelete": {

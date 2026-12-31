@@ -80,6 +80,7 @@ try {
   const details = page.locator(".ve-item-library-details");
   await details.waitFor();
   check("details: name, description, quantity 1", /Potion of Healing/.test(await details.innerText()) && /hit points/i.test(await details.innerText()) && (await details.locator("input").inputValue()) === "1");
+  check("the description is readable, with no codes in it", /2d4 \+ 2/.test(await details.innerText()) && !/\[\[|@UUID/.test(await details.innerText()));
   check("details open at the top", (await details.evaluate(el => el.scrollTop)) === 0, await details.evaluate(el => el.scrollTop));
   await shot("details");
   await details.getByRole("button", { name: "Increase quantity" }).click();

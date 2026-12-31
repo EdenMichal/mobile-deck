@@ -83,6 +83,17 @@ async function filledContainer(doc, rules, copies) {
   return doc;
 }
 
+/**
+ * A description as Foundry shows it ("2d4 + 2" for a roll, an item's name for a link) in place of its codes. Reading
+ * only: links and roll buttons become plain text, so a tap can't roll or open a sheet over the picker.
+ */
+async function readableDescription(html, doc) {
+  const editor = globalThis.foundry?.applications?.ux?.TextEditor?.implementation;
+  if (!html || typeof editor?.enrichHTML !== "function") return html;
+  const enriched = await editor.enrichHTML(html, { secrets: false, relativeTo: doc }).catch(() => null);
+  return typeof enriched === "string" ? enriched.replace(/<(?:a|span)\b[^>]*>/giu, "<span>").replace(/<\/a>/giu, "</span>") : html;
+}
+
 /** One item's details window, with the quantity a single entry stands for (a quiver's 20 arrows). */
 export async function readLibraryItem(actor, uuid, { find = findEntries } = {}) {
   assertCanAdd(actor);
@@ -91,7 +102,8 @@ export async function readLibraryItem(actor, uuid, { find = findEntries } = {}) 
   const record = await itemDetails(doc.uuid);
   // Nobody carries it yet, so "Not Equipped" says nothing.
   const notEquipped = label("DND5E.Unequipped");
-  return Object.freeze({ ...record, uuid: doc.uuid, details: record.details.filter(row => row.key !== "Equipped"),
+  return Object.freeze({ ...record, uuid: doc.uuid, descriptionHtml: await readableDescription(record.descriptionHtml, doc),
+    details: record.details.filter(row => row.key !== "Equipped"),
     properties: record.properties.filter(property => property !== notEquipped),
     single: doc.type === "container",
     startQuantity: doc.type === "container" ? 1 : Math.min(MAX_QUANTITY, Math.max(1, quantity || 1)) });

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { all, createScope, element, fire } from "./fixtures/fake-dom.mjs";
 import { ACTOR_COMMANDS } from "../src/kernel/command-names.mjs";
-import { addLibraryItem, readItemLibrary } from "../src/foundry/systems/dnd5e/item-library.mjs";
+import { addLibraryItem, readItemLibrary, readLibraryItem } from "../src/foundry/systems/dnd5e/item-library.mjs";
 import { filterLibrary } from "../src/features/characters/systems/dnd5e/item-library.mjs";
 
 const { openItemCreator } = await import("../src/features/characters/systems/dnd5e/item-create.mjs");
@@ -120,6 +120,24 @@ test("an imported pack with nothing inside is swapped for a filled copy of the s
   const actor = hero();
   await addLibraryItem(actor, { uuid: uuid("Explorer's Pack") }, {}, { find, copies: packs });
   assert.equal(actor.created[0].data[0]._stats.compendiumSource, "full");
+});
+
+test("details show a readable description, without roll buttons or links to tap", async () => {
+  world();
+  const saved = globalThis.foundry;
+  const doc = { id: "potion", uuid: uuid("Potion of Healing"), name: "Potion of Healing", type: "consumable", effects: [], labels: {},
+    system: { quantity: 1, identified: true, equipped: false, description: { value: "Regain [[/heal 2d4 + 2]]." }, equippableItemCardProperties: ["DND5E.Unequipped"] } };
+  globalThis.fromUuid = async () => doc;
+  globalThis.foundry = { applications: { ux: { TextEditor: { implementation: { enrichHTML: async (html, options) => {
+    assert.equal(options.secrets, false);
+    return html.replace("[[/heal 2d4 + 2]]", '<span class="roll-link-group" data-type="heal"><a class="roll-link" data-action="roll">2d4 + 2</a></span>');
+  } } } } } };
+  try {
+    const record = await readLibraryItem(hero(), doc.uuid, { find });
+    assert.equal(record.descriptionHtml, "Regain <span><span>2d4 + 2</span></span>.");
+    assert.deepEqual([record.startQuantity, record.single, record.properties], [1, false, []]);
+    assert.equal(record.details.some(row => row.key === "Equipped"), false);
+  } finally { globalThis.foundry = saved; }
 });
 
 test("search matches every word in any order, with the type and rarity filters", () => {

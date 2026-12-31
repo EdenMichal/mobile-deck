@@ -903,7 +903,8 @@
 /* Player feedback (fork): Manage spells. */
 .ve-builder .ve-builder-spell-counter.is-over strong { color: var(--ve-red-bright, var(--ve-red)); font-weight: 700; }
 .ve-spell-manager-card .ve-builder-spell-counters { margin: 0 12px; }
-.ve-spell-manager-card > .ve-builder-hint { margin: 8px 13px; }
+.ve-spell-manager-card > .ve-builder-hint,
+.ve-builder-spell-section > .ve-builder-hint { margin: 8px 13px; }
 .ve-spell-manager-card > .ve-builder-empty { margin: 8px 13px 12px; }
 .ve-spell-manager-card .ve-builder-card-actions { padding-top: 12px; }
 .ve-spell-manager-fixed { display: grid; place-items: center; color: var(--ve-subtle); font-size: 0.8rem; }

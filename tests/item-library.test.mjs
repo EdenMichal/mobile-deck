@@ -23,7 +23,7 @@ function world() {
   globalThis.fromUuid = async uuid => docs[uuid] ?? null;
   globalThis.CONFIG = { Item: { typeLabels: { weapon: "Weapon", consumable: "Consumable", container: "Container" },
     documentClass: { createWithContents: async ([doc], { transformFirst }) => [{ ...transformFirst(doc), _id: "new-pack" }, { _id: "rope", name: "Rope", type: "loot", system: { container: "new-pack", quantity: 1 } }] } },
-  DND5E: { itemRarity: { common: "Common", veryRare: "Very Rare" } } };
+  DND5E: { itemRarity: { common: "Common", veryRare: "very rare" } } };
   globalThis.game = { i18n: { localize: key => key }, user: { name: "Mira <b>" }, users: [{ id: "gm", isGM: true }, { id: "p", isGM: false }],
     items: { fromCompendium: doc => ({ name: doc.name, type: doc.type, img: doc.img, system: { ...doc.system, equipped: true }, _stats: { compendiumSource: doc.uuid } }) } };
   globalThis.ChatMessage = { create: async data => { sent.push(data); return data; } };
@@ -35,13 +35,14 @@ function hero(items = []) {
   return { created, id: "a", name: "Tamsin", type: "character", items: { get: id => map.get(id), [Symbol.iterator]: () => map.values() },
     createEmbeddedDocuments: async (_type, data, options) => { created.push({ data, options }); return data.map((entry, index) => ({ id: entry._id ?? `new${index}`, name: entry.name })); } };
 }
+const copies = async () => [];
 const uuid = name => ENTRIES.find(entry => entry.name === name).uuid;
 
 test("the list holds carried items only, with labels and where each comes from", async () => {
   world();
   const items = await readItemLibrary(hero(), { find });
   assert.deepEqual(items.map(item => item.name), ["Potion of Healing", "Ash Blade", "Explorer's Pack"]);
-  assert.deepEqual([items[1].typeLabel, items[1].rarityLabel, items[1].source], ["Weapon", "Very Rare", "Homebrew"]);
+  assert.deepEqual([items[1].typeLabel, items[1].rarityLabel, items[1].source], ["Weapon", "Very rare", "Homebrew"]);
   await assert.rejects(readItemLibrary({ type: "npc" }, { find }), error => error.code === "CAPABILITY_UNAVAILABLE");
 });
 
@@ -49,7 +50,7 @@ test("adding makes a loose, unequipped copy that remembers its source, and whisp
   const sent = world();
   const actor = hero();
   let checked = 0;
-  const result = await addLibraryItem(actor, { uuid: uuid("Potion of Healing"), quantity: 3 }, { assertCurrent: () => { checked += 1; } }, { find });
+  const result = await addLibraryItem(actor, { uuid: uuid("Potion of Healing"), quantity: 3 }, { assertCurrent: () => { checked += 1; } }, { find, copies });
   assert.deepEqual(result, { itemId: "new0", itemName: "Potion of Healing", quantity: 3 });
   const [data] = actor.created[0].data;
   assert.equal(data.system.quantity, 3);
@@ -67,10 +68,10 @@ test("a second potion joins the stack; another weapon doesn't", async () => {
   const potion = own("p1", "Potion of Healing", "consumable", 2);
   const blade = own("b1", "Ash Blade", "weapon", 1);
   const actor = hero([potion, blade]);
-  assert.equal((await addLibraryItem(actor, { uuid: uuid("Potion of Healing"), quantity: 2 }, {}, { find })).itemId, "p1");
+  assert.equal((await addLibraryItem(actor, { uuid: uuid("Potion of Healing"), quantity: 2 }, {}, { find, copies })).itemId, "p1");
   assert.deepEqual(potion.updates, [{ "system.quantity": 4 }]);
   assert.equal(actor.created.length, 0);
-  await addLibraryItem(actor, { uuid: uuid("Ash Blade") }, {}, { find });
+  await addLibraryItem(actor, { uuid: uuid("Ash Blade") }, {}, { find, copies });
   assert.equal(blade.updates.length, 0);
   assert.equal(actor.created.length, 1);
 });
@@ -78,7 +79,7 @@ test("a second potion joins the stack; another weapon doesn't", async () => {
 test("a container comes with its contents, one at a time", async () => {
   world();
   const actor = hero();
-  const result = await addLibraryItem(actor, { uuid: uuid("Explorer's Pack"), quantity: 5 }, {}, { find });
+  const result = await addLibraryItem(actor, { uuid: uuid("Explorer's Pack"), quantity: 5 }, {}, { find, copies });
   assert.equal(result.quantity, 1);
   assert.deepEqual(actor.created[0].options, { keepId: true });
   assert.deepEqual(actor.created[0].data.map(entry => entry.name), ["Explorer's Pack", "Rope"]);
@@ -89,14 +90,36 @@ test("anything the list doesn't offer, and a bad quantity, is refused without a 
   const sent = world();
   const actor = hero();
   for (const bad of [uuid("Fireball"), "Compendium.secret.items.Item.x", "Actor.boss.Item.y", null, { uuid: 1 }]) {
-    await assert.rejects(addLibraryItem(actor, { uuid: bad }, {}, { find }), error => error.code === "TARGET_MISSING");
+    await assert.rejects(addLibraryItem(actor, { uuid: bad }, {}, { find, copies }), error => error.code === "TARGET_MISSING");
   }
   for (const quantity of [0, -1, 1.5, 10000, "3", NaN]) {
-    await assert.rejects(addLibraryItem(actor, { uuid: uuid("Ash Blade"), quantity }, {}, { find }), error => error.code === "INVALID_INPUT");
+    await assert.rejects(addLibraryItem(actor, { uuid: uuid("Ash Blade"), quantity }, {}, { find, copies }), error => error.code === "INVALID_INPUT");
   }
-  await assert.rejects(addLibraryItem(actor, { uuid: uuid("Ash Blade") }, { assertCurrent: () => { throw new Error("stale"); } }, { find }), /stale/u);
+  await assert.rejects(addLibraryItem(actor, { uuid: uuid("Ash Blade") }, { assertCurrent: () => { throw new Error("stale"); } }, { find, copies }), /stale/u);
   assert.equal(actor.created.length, 0);
   assert.equal(sent.length, 0);
+});
+
+test("monster attacks, stored items and lesser copies stay out of the list", async () => {
+  world();
+  const entry = (name, more) => ({ uuid: `x.${name}.${more.pack}`, name, img: "", type: "weapon", system: {}, rules: "2024", priority: 10, ...more });
+  const list = [entry("Bite", { system: { type: { value: "natural" } } }), entry("Chain", { pack: "dnd5e.monsterfeatures24" }),
+    entry("Bedroll", { type: "loot", system: { container: "pack" } }),
+    entry("Crowbar", { type: "equipment", pack: "world.ddb", priority: 30 }), entry("crowbar", { type: "loot", pack: "dnd5e.equipment24" }),
+    entry("Torch", { type: "consumable", pack: "world.ddb", rules: "2014", priority: 30 }), entry("Torch", { type: "consumable", pack: "dnd5e.equipment24" })];
+  const items = await readItemLibrary(hero(), { find: async filter => list.filter(filter) });
+  assert.deepEqual(items.map(item => item.uuid), ["x.Crowbar.world.ddb", "x.Torch.world.ddb", "x.Torch.dnd5e.equipment24"], "both editions of the torch stay");
+});
+
+test("an imported pack with nothing inside is swapped for a filled copy of the same edition", async () => {
+  world();
+  const docs = { old: 5, full: 7 };
+  const fromPacks = globalThis.fromUuid;
+  globalThis.fromUuid = async id => (id in docs ? { uuid: id, name: "Explorer's Pack", type: "container", system: { quantity: 1, contents: { size: docs[id] } } } : fromPacks(id));
+  const packs = async () => [{ uuid: uuid("Explorer's Pack") }, { uuid: "old", rules: "2014" }, { uuid: "full", rules: undefined }];
+  const actor = hero();
+  await addLibraryItem(actor, { uuid: uuid("Explorer's Pack") }, {}, { find, copies: packs });
+  assert.equal(actor.created[0].data[0]._stats.compendiumSource, "full");
 });
 
 test("search matches every word in any order, with the type and rarity filters", () => {

@@ -16,7 +16,9 @@ export function withWorkingHitDice(Base) {
     // The sheet is covered while this dialog is open, so show what each roll healed here.
     async _onRender(context, options) {
       await super._onRender(context, options);
-      const fields = this.element?.querySelector?.('select[name="denom"]')?.closest(".form-fields");
+      // With the last die spent, dnd5e shows a note in place of the menu.
+      const fields = this.element?.querySelector?.('select[name="denom"]')?.closest(".form-fields")
+        ?? (context.hitDice && !context.hitDice.canRoll ? this.element?.querySelector?.(".note.warn") : null);
       const hp = this.actor?.system?.attributes?.hp;
       if (!fields || !Number.isFinite(hp?.value)) return;
       const line = fields.ownerDocument.createElement("p");

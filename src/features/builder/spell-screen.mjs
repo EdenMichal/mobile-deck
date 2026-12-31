@@ -131,7 +131,7 @@ export function spellScreen(model, ctx, scope) {
 
   // Counters
   const counters = node("div", { className: "ve-builder-spell-counters" });
-  const carried = owed.carriedOver ? node("p", { className: "ve-builder-hint", text: t("Spells.CarriedOver", "Prepared includes {count} from earlier levels.", { count: owed.carriedOver }) }) : null;
+  const carried = owed.carriedOver ? node("p", { className: "ve-builder-hint", text: t("Spells.CarriedOver", "{count} of your open picks are from earlier levels.", { count: owed.carriedOver }) }) : null;
   function renderCounters() {
     const totals = spellTotals(owed, data(), known);
     const tiles = [];
@@ -180,7 +180,7 @@ export function spellScreen(model, ctx, scope) {
     };
   };
 
-  // What the class has now. A Wizard's leveled spells are in the spellbook section below.
+  // What the class has now. A Wizard's leveled spells are in the spellbook card after it.
   const current = [...known.values()].filter(k => !book || k.level === 0).sort(byLevel);
   const currentCard = current.length ? sheetCard({ title: book ? t("Spells.CurrentCantrips", "Your cantrips") : t("Spells.Current", "Your spells"), iconName: "fa-book-sparkles",
     className: "ve-builder-spell-section ve-builder-spell-current", children: [
@@ -216,7 +216,7 @@ export function spellScreen(model, ctx, scope) {
       .map(({ option, picker }) => spellRow(option, picker, { register: false, owner: prepareScope }));
     prepareHost.replaceChildren(...prepareRows.map(r => r.el));
     prepareRows.forEach(paint);
-    if (!prepareRows.length) prepareHost.append(node("p", { className: "ve-builder-empty ve-sheet-empty", text: t("Spells.EmptyBook", "Add spells to your spellbook above, then prepare them here.") }));
+    if (!prepareRows.length) prepareHost.append(node("p", { className: "ve-builder-empty ve-sheet-empty", text: t("Spells.EmptyBook", "Add spells to your spellbook below, then prepare them here.") }));
   }
 
   // The 2024 rules replace one cantrip (and for some classes one spell) on a level-up. Say so past that, without blocking:
@@ -256,9 +256,9 @@ export function spellScreen(model, ctx, scope) {
       model.always?.length ? node("p", { className: "ve-builder-hint", text: t("Spells.Always", "Always prepared, and free: {names}.", { names: model.always.join(", ") }) }) : null,
       counters, carried, changeHint,
       currentCard,
+      prepareSection,
       mainOptions.length ? sheetCard({ className: "ve-builder-spell-card", children: [search,
         node("div", { className: "ve-builder-chips ve-builder-spell-filters", children: [...levelChips, ...toggles] }), mainList] }) : null,
-      prepareSection
     ] }),
     answer: () => {
       const answer = data();

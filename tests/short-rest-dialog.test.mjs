@@ -24,6 +24,21 @@ test("an NPC's own denomination and a dialog with no hit dice are left as they a
   assert.deepEqual(await new Fixed({ fields: [] })._prepareContext({}), { fields: [] });
 });
 
+test("the Hit Points line stays when the last die is spent", async () => {
+  const saved = globalThis.game;
+  globalThis.game = { i18n: { localize: () => "Hit Points" } };
+  try {
+    const dialog = new (withWorkingHitDice(Native))({});
+    const added = [];
+    const spot = { ownerDocument: { createElement: () => ({}) }, after: line => added.push(line.textContent) };
+    dialog.actor = { system: { attributes: { hp: { value: 26, max: 60 } } } };
+    dialog.element = { querySelector: selector => (selector === ".note.warn" ? spot : null) };
+    await dialog._onRender({ hitDice: { canRoll: false } }, {});
+    await dialog._onRender({}, {});
+    assert.deepEqual(added, ["Hit Points: 26 / 60"]);
+  } finally { globalThis.game = saved; }
+});
+
 test("every short rest gets the working dialog; another module's dialog is kept and the rest is never cancelled", () => {
   let listener;
   const id = registerShortRestDialog({ hooks: { on: (name, fn) => { assert.equal(name, "dnd5e.preShortRest"); listener = fn; return 4; } } });

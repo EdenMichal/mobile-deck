@@ -1,5 +1,12 @@
 # Changelog
 
+## Mobile Deck 1.15.0
+
+- **See your spells when you level up.** The Spells step now lists the cantrips and spells you already have, with the prepared ones ticked. Untick any you want to change and tick others in their place. A Wizard ticks and unticks from the spellbook. Other classes forget a spell they untick. The step tells you when you change more than the 2024 rules allow on a level-up but doesn't stop you, and your GM sees every change in Review.
+- **Warlock slots in the Spells tab.** Pact Magic has its own section with its slots, and you tap them to spend or restore one, as with other spell slots.
+- **Add items from the compendiums.** The "+" in the dnd5e Inventory heading now opens with Add from compendiums. Search or filter by type and rarity, read the item, pick a quantity and add it. The list follows the GM's allowed sources, so it holds D&D Beyond imports and homebrew as well as the SRD. More potions join the stack you have, an equipment pack comes with its contents, and the GMs get a whisper.
+- **Short rest Hit Dice work for multiclass characters.** When your first die size was used up, dnd5e's rest window kept choosing it and every roll failed. It now picks a size you have left, remembers your choice and shows your Hit Points after each roll.
+
 ## Mobile Deck 1.14.0
 
 - **Equip and attune from the Inventory tab.** Tap an item's shield to equip or unequip it, and its sun to attune or end attunement. The long-press menu still has both. A new Attunement strip under the weight shows the slots in use, such as 2 / 3, and changes colour when a character is over the limit. At the limit, Attune warns and changes nothing until you end attunement to another item. The GM can still raise the limit or attune past it from Foundry.

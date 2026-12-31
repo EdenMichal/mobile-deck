@@ -119,6 +119,10 @@ try {
   try {
     await pp.addStyleTag({ content: "#notifications { display: none !important; }" });
     await pp.waitForTimeout(2500);
+    // Another module's window can open over the sheet; close it on this page only.
+    await pp.evaluate(async () => {
+      for (const app of [...foundry.applications.instances.values()]) if (app.rendered && app.hasFrame) await app.close().catch(() => {});
+    });
     const pNotNow = pp.getByRole("button", { name: "Not now" });
     if (await pNotNow.count()) await pNotNow.first().click().catch(() => {});
     const pRoute = pp.locator('[data-route="characters"]');

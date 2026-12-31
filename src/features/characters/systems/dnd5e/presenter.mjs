@@ -1695,7 +1695,7 @@ function spellsPanel(actor, commands, openItem, expandedItemId, openSectionIds, 
     renderScope?.dispose();
     renderScope = scope.child("spell-list");
     const visibleSpells = filterSpellsByAvailability(actor.spells, filterMode === "prepared");
-    const sections = groupSpells(visibleSpells, sortMode, commands.localize);
+    const sections = groupSpells(visibleSpells, sortMode, commands.localize, actor.resources);
     if (commands.claimDefaultCharacterSection?.(sections[0]?.key)) openSections.add(sections[0].key);
     const hasSpellcasting = actor.spellcasting?.attackBonus != null || actor.spellcasting?.saveDC != null
       || groupSpells(actor.spells, sortMode, commands.localize).some((section) => section.group === "spellcasting");
@@ -1709,7 +1709,7 @@ function spellsPanel(actor, commands, openItem, expandedItemId, openSectionIds, 
           children.push(section.group === "spellcasting" ? castingHeading() : spellGroupDivider(localizedText(commands.localize, "VEMOBILE.Character.Collections.Spells.Other", "Other Spells")));
           priorGroup = section.group;
         }
-        const slots = section.level > 0 ? actor.resources?.find((resource) => resource.id === `spell-slot:spell${section.level}`) : null;
+        const slots = section.slotId ? actor.resources?.find((resource) => resource.id === section.slotId) : null;
         const heading = slots ? node("span", { className: "ve-sheet-collection-heading", children: [
           node("span", { text: section.label }),
           spellSlotTrigger(slots, actor, commands, renderScope)

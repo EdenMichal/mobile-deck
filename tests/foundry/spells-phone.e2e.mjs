@@ -98,12 +98,12 @@ try {
   await page.waitForSelector('.ve-builder-layer[data-screen="Spells"]');
   await shot("step");
   const counters = await layer.locator(".ve-builder-spell-counter").allInnerTexts();
-  check("counters: Cantrips 0/1, Spellbook 0/2, Prepared 0/1", counters.join("|").replace(/\s+/g, " ") === "Cantrips 0 / 1|Spellbook 0 / 2|Prepared 0 / 1", counters);
+  check("counters: Cantrips 3/4, New in spellbook 0/2, Prepared 6/7", counters.join("|").replace(/\s+/g, " ") === "Cantrips 3 / 4|New in spellbook 0 / 2|Prepared 6 / 7", counters);
 
   // Filter to level 2, search Misty, open the details window
   await layer.locator(".ve-builder-spell-filters .ve-builder-chip", { hasText: "Level 2" }).click();
   await layer.locator(".ve-builder-search").fill("Misty");
-  await layer.locator(".ve-builder-spell-row:not([hidden]) .ve-builder-spell-open", { hasText: "Misty Step" }).click();
+  await layer.locator(".ve-builder-spell-card .ve-builder-spell-row:not([hidden]) .ve-builder-spell-open", { hasText: "Misty Step" }).click();
   const modal = page.locator(".ve-builder-layer .ve-item-modal");
   await modal.waitFor();
   const modalText = await modal.innerText();
@@ -114,7 +114,7 @@ try {
   await modal.evaluate(el => el.dispatchEvent(new Event("ve-close")));
   check("VE Back closes the details window, not the builder", (await modal.count()) === 0 && (await layer.getAttribute("data-screen")) === "Spells");
   // Reopen and Pick from the window
-  await layer.locator(".ve-builder-spell-row:not([hidden]) .ve-builder-spell-open", { hasText: "Misty Step" }).click();
+  await layer.locator(".ve-builder-spell-card .ve-builder-spell-row:not([hidden]) .ve-builder-spell-open", { hasText: "Misty Step" }).click();
   await modal.waitFor();
   await modal.locator(".ve-builder-spell-pick").click();
   check("Pick in the window selects Misty Step", (await layer.locator(".ve-builder-spell-row.is-selected", { hasText: "Misty Step" }).count()) >= 1);
@@ -122,12 +122,12 @@ try {
   // One more spellbook spell, one cantrip, prepare Misty Step
   await layer.locator(".ve-builder-search").fill("");
   await layer.locator(".ve-builder-spell-filters .ve-builder-chip", { hasText: "Level 1" }).click();
-  await layer.locator(".ve-builder-spell-row:not([hidden]):not(.is-selected) .ve-builder-spell-check:not([disabled])").first().click();
+  await layer.locator(".ve-builder-spell-card .ve-builder-spell-row:not([hidden]):not(.is-selected) .ve-builder-spell-check:not([disabled])").first().click();
   await layer.locator(".ve-builder-spell-filters .ve-builder-chip", { hasText: "Cantrip" }).click();
-  await layer.locator(".ve-builder-spell-row:not([hidden]):not(.is-selected) .ve-builder-spell-check:not([disabled])").first().click();
+  await layer.locator(".ve-builder-spell-card .ve-builder-spell-row:not([hidden]):not(.is-selected) .ve-builder-spell-check:not([disabled])").first().click();
   await layer.locator(".ve-builder-spell-section .ve-builder-spell-row", { hasText: "Misty Step" }).locator(".ve-builder-spell-check").click();
   const done = await layer.locator(".ve-builder-spell-counter").allInnerTexts();
-  check("counters full: 1/1, 2/2, 1/1", done.join("|").replace(/\s+/g, " ") === "Cantrips 1 / 1|Spellbook 2 / 2|Prepared 1 / 1", done);
+  check("counters full: 4/4, 2/2, 7/7", done.join("|").replace(/\s+/g, " ") === "Cantrips 4 / 4|New in spellbook 2 / 2|Prepared 7 / 7", done);
   await layer.locator(".ve-builder-spell-filters .ve-builder-chip", { hasText: "All" }).click();
   await shot("picked");
   check("no swap sections for a Wizard level-up (cantrips swap on a Long Rest)", (await layer.locator(".ve-builder-spell-swap").count()) === 0);

@@ -161,9 +161,9 @@ test("whisper: nothing is sent in a world without a GM", async () => {
 // Localization: every key the feature uses exists in en, en-AU and ru, and the code's English fallback matches en.json.
 test("every item-creation string is in all three locales, with matching English fallbacks", () => {
   const read = path => fs.readFileSync(new URL(path, import.meta.url), "utf8");
-  const ui = read("../src/features/characters/systems/dnd5e/item-create.mjs");
+  const ui = read("../src/features/characters/systems/dnd5e/item-create.mjs") + read("../src/features/characters/systems/dnd5e/item-library.mjs");
   const foundry = read("../src/foundry/systems/dnd5e/item-create-actions.mjs") + read("../src/foundry/systems/dnd5e/actor-actions.mjs")
-    + read("../src/foundry/command-gateway.mjs");
+    + read("../src/foundry/command-gateway.mjs") + read("../src/foundry/systems/dnd5e/item-library.mjs");
   const used = new Map();
   for (const [, key, fallback] of ui.matchAll(/text\("([A-Za-z.]+)", "((?:[^"\\]|\\.)*)"/gu)) used.set(`VEMOBILE.ItemCreate.${key}`, fallback);
   for (const [, key, fallback] of foundry.matchAll(/"(VEMOBILE\.ItemCreate\.[A-Za-z.]+)", "((?:[^"\\]|\\.)*)"/gu)) used.set(key, fallback);

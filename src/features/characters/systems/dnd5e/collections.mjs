@@ -54,10 +54,13 @@ export function groupInventory(items = [], sortMode = "manual", localize = null)
   })).filter((group) => group.nodes.length);
 }
 
-// Group spells by their casting entry and rank for sheet presentation.
-export function groupSpells(spells = [], sortMode = "manual", localize = null) {
+// Group spells by their casting entry and rank for sheet presentation. Sections cast with spell slots name
+// their pool in `slotId`; Pact Magic is one section, since all its slots share one level.
+export function groupSpells(spells = [], sortMode = "manual", localize = null, resources = []) {
   const sections = new Map();
   const sourceOrder = new Map(spells.map((spell, index) => [spell.id, index]));
+  const pactPool = resources.find((resource) => resource.id === "spell-slot:pact" && exactSpellSlotResource(resource)) ?? null;
+  const pactSection = (firstIndex) => ({ ...pactHeading(pactPool, localize), key: "method:pact", group: "spellcasting", level: PACT_SECTION_LEVEL, slotId: "spell-slot:pact", order: 0, firstIndex, spells: [] });
   for (const [index, spell] of spells.entries()) {
     const source = spell.sourceItem;
     const method = spell.spellcastingMethod;
@@ -65,18 +68,35 @@ export function groupSpells(spells = [], sortMode = "manual", localize = null) {
     const sourceType = String(source?.type ?? "").trim().toLowerCase();
     const isItemSpell = Boolean(sourceName && sourceType !== "class");
     const level = Math.max(0, Number(spell.level) || 0);
-    const methodKey = String(method?.key ?? "other").trim().toLowerCase() || "other";
+    const rawMethod = String(method?.key ?? "other").trim().toLowerCase() || "other";
+    const isPact = !isItemSpell && rawMethod === "pact";
+    // Cantrips use no slots, so a Warlock's sit with everyone else's.
+    const methodKey = isPact && level === 0 ? "spell" : rawMethod;
     const levelSection = !isItemSpell && ["spell", "spellcasting"].includes(methodKey);
     const key = isItemSpell ? `source:${source.id || `${sourceType}:${sourceName.toLowerCase()}`}` : levelSection ? `method:${methodKey}:level:${level}` : `method:${methodKey}`;
+    if (!sections.has(key) && isPact && level > 0) sections.set(key, pactSection(index));
     const label = isItemSpell ? sourceName : levelSection ? (level === 0 ? collectionText(localize, "Spells.Cantrips", "Cantrips") : collectionText(localize, "Spells.Level", "Level {ordinal}", { ordinal: String(level) })) : String(method?.label ?? "").trim() || collectionText(localize, "Spells.Other", "Other Spells");
     const group = levelSection ? "spellcasting" : "other";
-    const current = sections.get(key) ?? { key, label, group, level: levelSection ? level : undefined, order: isItemSpell ? 1000 : Number.isFinite(Number(method?.order)) ? Number(method.order) : 100, firstIndex: index, spells: [] };
+    const current = sections.get(key) ?? { key, label, group, level: levelSection ? level : undefined, slotId: levelSection && level > 0 ? `spell-slot:spell${level}` : "", order: isItemSpell ? 1000 : Number.isFinite(Number(method?.order)) ? Number(method.order) : 100, firstIndex: index, spells: [] };
     current.spells.push(spell);
     sections.set(key, current);
   }
+  // A Warlock's slots stay visible even when no spell is marked as Pact Magic (some imports store them as ordinary spells).
+  if (pactPool && spells.length && !sections.has("method:pact")) sections.set("method:pact", pactSection(spells.length));
+  // Pact Magic mixes spell levels in one section, so keep them in level order.
+  const byLevel = (section, first, second) => section.key === "method:pact" && sortMode !== "alphabetical" ? (Number(first.level) || 0) - (Number(second.level) || 0) : 0;
   return Array.from(sections.values())
     .sort((first, second) => compareSpellSections(first, second, sortMode))
-    .map((section) => ({ ...section, spells: [...section.spells].sort((first, second) => compareItems(first, second, sourceOrder, sortMode)) }));
+    .map((section) => ({ ...section, spells: [...section.spells].sort((first, second) => byLevel(section, first, second) || compareItems(first, second, sourceOrder, sortMode)) }));
+}
+
+// Pact Magic comes after every ordinary spell level.
+const PACT_SECTION_LEVEL = 10;
+
+// Name the Pact Magic section after the one level its slots are cast at.
+function pactHeading(pool, localize) {
+  const level = Math.max(0, Math.trunc(Number(pool?.slotLevel) || 0));
+  return { label: level ? collectionText(localize, "Spells.PactLevel", "Pact Magic · Level {ordinal}", { ordinal: String(level) }) : collectionText(localize, "Spells.Pact", "Pact Magic") };
 }
 
 // Identify spells known by the Actor but not assigned to a prepared slot.
@@ -198,9 +218,8 @@ function favouriteSpellSections(spells, resources, compare, localize) {
     if (methodKey === "pact") {
       const pactPool = resourceById.get("spell-slot:pact") ?? null;
       resource = !spell.linked && (!spell.sourceItem || spell.sourceItem.type === "class") ? pactPool : null;
-      const pactLevel = Math.max(0, Math.trunc(Number(pactPool?.slotLevel) || 0));
       key = "spells:pact";
-      label = pactLevel ? collectionText(localize, "Spells.PactLevel", "Pact Magic · Level {ordinal}", { ordinal: String(pactLevel) }) : collectionText(localize, "Spells.Pact", "Pact Magic");
+      ({ label } = pactHeading(pactPool, localize));
       icon = "fa-moon-stars";
     } else if (!level) {
       key = "spells:cantrips";

@@ -17,7 +17,9 @@ const GATED_BEFORE = [
 // Daggerheart's own sheet edits, added with its integration.
 const GATED_DAGGERHEART = ["actor.set-daggerheart-resource", "actor.move-daggerheart-domain-card", "actor.set-daggerheart-item-quantity",
   "actor.set-daggerheart-condition", "actor.take-daggerheart-death-move", "actor.settle-daggerheart-risk"];
-const GATED = [...GATED_BEFORE, ...GATED_DAGGERHEART];
+// Add from compendiums (dnd5e).
+const GATED_LIBRARY = ["actor.add-library-item"];
+const GATED = [...GATED_BEFORE, ...GATED_DAGGERHEART, ...GATED_LIBRARY];
 // The gated names that also needed one tab showing.
 const TABS_BEFORE = {
   "actor.update-biography-section": "biography",

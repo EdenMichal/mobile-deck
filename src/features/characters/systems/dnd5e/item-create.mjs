@@ -1,7 +1,7 @@
 /**
  * Player feedback (fork), spec 2026-11-13 §2: "Create item" on the dnd5e inventory.
- * A bottom sheet in VE's editor style (the currency editor's layer and frame): pick one of six types, fill a short
- * form, Create. The form's choices come from commands.readCharacterItemCreator (CONFIG.DND5E via the command
+ * A bottom sheet in VE's editor style (the currency editor's layer and frame): add an existing item from the
+ * compendiums (item-library.mjs), or pick one of six types, fill a short form, Create. The form's choices come from commands.readCharacterItemCreator (CONFIG.DND5E via the command
  * gateway) and Create runs ACTOR_COMMANDS.CREATE_ITEM, which re-validates the draft and creates the item directly.
  * The UI never touches Foundry documents.
  *
@@ -13,6 +13,7 @@ import { icon, node } from "../../../../ui/dom.mjs";
 import { localizedText } from "../../../../ui/localized-text.mjs";
 import { ACTOR_COMMANDS } from "../../../../kernel/command-names.mjs";
 import { characterErrorMessage, notifyCharacter } from "../../notifications.mjs";
+import { libraryStep } from "./item-library.mjs";
 import { emptyItemDraft, iconChoices, itemCreateErrorMessage, itemDataFromDraft, showsArmorValue } from "../../../../foundry/systems/dnd5e/item-create-rules.mjs";
 
 const STYLESHEET = new URL("../../../../../assets/ve-item-create.css", import.meta.url).href;
@@ -76,6 +77,7 @@ export function openItemCreator(anchor, actor, commands, scope) {
   let pending = false;
   let confirming = null;
   let stepScope = null;
+  let library = null;
   const close = () => sheetScope.dispose();
   const creator = { sourceUuid, close };
   openCreator = creator;
@@ -105,6 +107,7 @@ export function openItemCreator(anchor, actor, commands, scope) {
     stepScope?.dispose();
     stepScope = sheetScope.child("item-creator-types");
     draft = null;
+    library = null;
     pristine = "";
     form.dataset.step = "type";
     delete form.dataset.itemType;
@@ -125,9 +128,34 @@ export function openItemCreator(anchor, actor, commands, scope) {
         ] })
       ]
     }, stepScope));
-    body.replaceChildren(node("div", { className: "ve-item-create-types", attrs: { role: "list" }, children: tiles.map(tile => node("div", { attrs: { role: "listitem" }, children: [tile] })) }));
+    const fromLibrary = typeof commands.readCharacterItemLibrary === "function" ? node("button", {
+      className: "ve-item-library-open", attrs: { type: "button" }, on: { click: () => showLibrary() },
+      children: [
+        icon("fa-book-open"),
+        node("span", { className: "ve-item-create-type-copy", children: [
+          node("strong", { text: text("Library.Open", "Add from compendiums") }),
+          node("small", { text: text("Library.OpenHint", "Potions, gear, magic items and homebrew") })
+        ] }),
+        icon("fa-chevron-right")
+      ]
+    }, stepScope) : null;
+    const ownHeading = fromLibrary ? node("p", { className: "ve-item-library-or", text: text("Library.OrCreate", "Or make your own") }) : null;
+    body.replaceChildren(...[fromLibrary, ownHeading].filter(Boolean), node("div", { className: "ve-item-create-types", attrs: { role: "list" }, children: tiles.map(tile => node("div", { attrs: { role: "listitem" }, children: [tile] })) }));
     // Focus the dialog itself: screen readers announce it, and a touch open shows no focus ring on a tile.
     queueMicrotask(() => { if (!stepScope.disposed) form.focus({ preventScroll: true }); });
+  }
+
+  // Or: the compendium list, instead of a form.
+  function showLibrary() {
+    stepScope?.dispose();
+    stepScope = sheetScope.child("item-library");
+    form.dataset.step = "library";
+    title.textContent = text("Library.Title", "Add an item");
+    backButton.hidden = false;
+    headerArt.hidden = true;
+    library = libraryStep({ actor, sourceUuid, commands, types: options.types, text, scope: stepScope, layer, form });
+    body.replaceChildren(library.element);
+    library.focus();
   }
 
   // Step 2: the short form for one type.
@@ -154,6 +182,7 @@ export function openItemCreator(anchor, actor, commands, scope) {
   function leave(kind) {
     if (pending) return;
     if (confirming) return dismissConfirm();
+    if (library?.closeDetails()) return;
     const act = () => (kind === "back" ? showTypes() : close());
     if (!draft || !dirty()) return act();
     askDiscard(act);
@@ -247,10 +276,10 @@ export function openItemCreator(anchor, actor, commands, scope) {
 
   host?.append(layer);
   // Back (gesture or hardware) steps out of the form first, then closes.
-  sheetScope.listen(layer, "ve-close", () => leave(draft ? "back" : "close"));
+  sheetScope.listen(layer, "ve-close", () => leave(draft || library ? "back" : "close"));
   sheetScope.listen(layer, "pointerdown", event => { if (event.target === layer) leave("close"); });
   // Stop Escape here: Foundry would also take it, open its main menu and pull focus out of the sheet.
-  sheetScope.listen(layer, "keydown", event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); leave(draft ? "back" : "close"); } });
+  sheetScope.listen(layer, "keydown", event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); leave(draft || library ? "back" : "close"); } });
   sheetScope.own(() => {
     layer.remove();
     const button = host?.querySelector?.(".ve-item-create-open") ?? (anchor?.isConnected ? anchor : null);

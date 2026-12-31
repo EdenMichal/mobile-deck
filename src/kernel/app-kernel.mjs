@@ -425,6 +425,15 @@ export function createAppKernel({ store, session, commandGateway, biographyGatew
       requireCharacterView(sourceUuid);
       return commandGateway.readItemCreator({ actorSourceUuid: sourceUuid }, expectedSession());
     },
+    // Add from compendiums: the items on offer, and one item's details.
+    readCharacterItemLibrary: async sourceUuid => {
+      requireCharacterView(sourceUuid);
+      return commandGateway.readItemLibrary({ actorSourceUuid: sourceUuid }, expectedSession());
+    },
+    readCharacterLibraryItem: async (sourceUuid, uuid) => {
+      requireCharacterView(sourceUuid);
+      return commandGateway.readItemLibrary({ actorSourceUuid: sourceUuid, uuid }, expectedSession());
+    },
     readCharacterDefenseEditor: sourceUuid => {
       requireCharacterView(sourceUuid);
       return commandGateway.readDefenseEditor({ actorSourceUuid: sourceUuid }, expectedSession());

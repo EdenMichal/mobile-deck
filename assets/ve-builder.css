@@ -760,10 +760,6 @@
 .ve-builder-spell-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; }
 .ve-builder-spell-tags:empty { display: none; }
 .ve-builder .ve-builder-tag { padding: 0 6px; border: 1px solid var(--ve-border); border-radius: 6px; color: var(--ve-subtle); background: var(--ve-surface-up); font-size: 0.58rem; font-weight: 750; }
-/* Swaps: VE's collapsible group in a card. */
-.ve-builder .ve-builder-spell-swap { border-top: 1px solid var(--ve-border); }
-.ve-builder .ve-builder-spell-swap > summary > b { color: var(--ve-character-accent); background: transparent; }
-.ve-builder-spell-swap > .ve-builder-spell-list { border-top: 1px solid var(--ve-border); }
 /* The Pick / Unpick bar at the bottom of VE's item window. */
 .ve-builder-spell-pick-bar { position: sticky; z-index: 2; bottom: 0; display: flex; margin-top: 12px; padding: 12px 0 max(12px, var(--ve-safe-bottom, 0px)); border-top: 1px solid var(--ve-border); background: var(--ve-bg); }
 
@@ -907,7 +903,8 @@
 /* Player feedback (fork): Manage spells. */
 .ve-builder .ve-builder-spell-counter.is-over strong { color: var(--ve-red-bright, var(--ve-red)); font-weight: 700; }
 .ve-spell-manager-card .ve-builder-spell-counters { margin: 0 12px; }
-.ve-spell-manager-card > .ve-builder-hint { margin: 8px 13px; }
+.ve-spell-manager-card > .ve-builder-hint,
+.ve-builder-spell-section > .ve-builder-hint { margin: 8px 13px; }
 .ve-spell-manager-card > .ve-builder-empty { margin: 8px 13px 12px; }
 .ve-spell-manager-card .ve-builder-card-actions { padding-top: 12px; }
 .ve-spell-manager-fixed { display: grid; place-items: center; color: var(--ve-subtle); font-size: 0.8rem; }

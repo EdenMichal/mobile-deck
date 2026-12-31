@@ -11,6 +11,8 @@ const INDEX_FIELDS = [
   // Spells (Phase 3): level, school, components / ritual / concentration, material text
   "system.level", "system.school", "system.properties", "system.materials",
   "system.rarity", "system.price",
+  // An item stored inside another one (item-library.mjs leaves it out of the list)
+  "system.container",
   // DDB Importer's edition flags: its species have no source.rules (source-filter.mjs entryRules)
   "flags.ddbimporter.is2024", "flags.ddbimporter.is2014",
   // …and its species' base and lineage ("High Elf": base "Elf"), for grouping lineages (creation-tabs.mjs groupSpecies)
@@ -98,6 +100,12 @@ export async function findEntries(filter, game = globalThis.game) {
     // The row's tag: "5.5e Core", "5e Expanded", "3rd party", "Homebrew"… (content-tier.mjs)
     tier: contentTier(entry, pack, { book })
   }; }).sort((a, b) => a.name.localeCompare(b.name, game.i18n?.lang));
+}
+
+/** Every allowed copy of one item (same type and name), best source first, as { uuid, rules }. */
+export async function findCopies({ type, name }, game = globalThis.game) {
+  return (await allowedCandidates(e => e.type === type && e.name === name, game)).sort((a, b) => b.pack.priority - a.pack.priority)
+    .map(({ entry, pack }) => ({ uuid: uuidOf(entry, pack), rules: entryRules(entry, pack) }));
 }
 
 /** The book a whole pack holds, as dnd5e flags its own ("SRD 5.2"), or "". */

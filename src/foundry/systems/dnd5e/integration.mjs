@@ -3,6 +3,7 @@ import { collectiveReferenceUuids } from "./collective-actor-view.mjs";
 import { dnd5eActorActions } from "./actor-actions.mjs";
 import { partyReferenceUuids, registerPartyRelay } from "./party-stash.mjs";
 import { registerTurnEconomyTracking } from "./turn-economy-tracking.mjs";
+import { registerShortRestDialog } from "./short-rest-dialog.mjs";
 import { dnd5eActionMessages } from "./action-messages.mjs";
 import { createArmorClassGateway } from "./armor-class-gateway.mjs";
 import { createFoundryActiveEffectContextGateway } from "./active-effect-context-gateway.mjs";
@@ -71,6 +72,8 @@ export const dnd5eIntegration = Object.freeze({
     // Party inventory: every client registers the GM-side query; only the active GM is asked.
     partyRelay: registerPartyRelay,
     // Actions tab turn tracker: every client marks the Activities it uses, desktop sheets included.
-    turnEconomy: registerTurnEconomyTracking
+    turnEconomy: registerTurnEconomyTracking,
+    // Short Rest: D&D5e's dialog gets stuck on an empty first hit-die size for multiclass characters.
+    shortRest: registerShortRestDialog
   })
 });

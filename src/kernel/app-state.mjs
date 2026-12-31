@@ -214,7 +214,7 @@ function reduceState(state, event) {
     case "open-spell-slot-editor": {
       const resourceId = String(event.resourceId ?? "");
       const actorSourceUuid = String(event.actorSourceUuid ?? "");
-      if (!/^spell-slot:spell[1-9]$/u.test(resourceId) || !actorSourceUuid) return state;
+      if (!/^spell-slot:(?:spell[1-9]|pact)$/u.test(resourceId) || !actorSourceUuid) return state;
       const spellSlotEditor = Object.freeze({ resourceId, actorSourceUuid, connectionGeneration: Number(event.connectionGeneration) || 0 });
       return { ...state, spellSlotEditor, hitPointEditor: "", restEditor: false, xpEditor: false, partySheet: null, portraitImage: null, rollResult: null };
     }

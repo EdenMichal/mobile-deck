@@ -392,11 +392,14 @@ function availableTools(actor) {
   return tools;
 }
 
+// The slots a player can edit: levels 1-9, and the Warlock's Pact Magic pool.
+const SPELL_SLOT_KEY = /^(?:spell[1-9]|pact)$/u;
+
 // List only spell-slot keys that exist on an Actor with an update API.
 function editableSpellSlotKeys(actor) {
   if (typeof actor?.update !== "function") return Object.freeze([]);
   return Object.freeze(Object.entries(actor.system?.spells ?? {})
-    .filter(([key, slot]) => /^spell[1-9]$/u.test(key) && Number.isSafeInteger(Number(slot?.max)) && Number(slot.max) > 0)
+    .filter(([key, slot]) => SPELL_SLOT_KEY.test(key) && Number.isSafeInteger(Number(slot?.max)) && Number(slot.max) > 0)
     .map(([key]) => key)
     .sort());
 }
@@ -427,7 +430,7 @@ function validKey(value) {
 // Validate a requested spell-slot identifier before using it in a system path.
 function spellSlotKey(value) {
   const key = String(value ?? "").trim();
-  if (!/^spell[1-9]$/u.test(key)) throw new CommandError("INVALID_INPUT", localizeFoundry("VEMOBILE.Character.CommandGateway.ChooseADisplayedLevelSpellSlotResource", "Choose a displayed level spell-slot resource."));
+  if (!SPELL_SLOT_KEY.test(key)) throw new CommandError("INVALID_INPUT", localizeFoundry("VEMOBILE.Character.CommandGateway.ChooseADisplayedLevelSpellSlotResource", "Choose a displayed level spell-slot resource."));
   return key;
 }
 

@@ -1,10 +1,10 @@
 /**
- * Spells step (Phase 3 spec §2): counters, filter chips, the class's allowed spells, optional
- * swaps and, for Wizards, preparing from the spellbook. Tapping a spell opens Mobile Deck's own
+ * Spells step (Phase 3 spec §2): counters, the spells the class already has (ticked; untick one to
+ * pick another), filter chips, the class's allowed spells and, for Wizards, preparing from the spellbook. Tapping a spell opens Mobile Deck's own
  * item detail window, with a Pick / Unpick button added at the bottom.
  */
 import { icon, node } from "../../ui/dom.mjs";
-import { spellProgress, spellWarnings } from "../../foundry/systems/dnd5e/builder/spell-rules.mjs";
+import { extraChanges, spellProgress, spellTotals, spellWarnings, startsTicked } from "../../foundry/systems/dnd5e/builder/spell-rules.mjs";
 import { itemDetailModal, spellSubtitleLine, spellTagBadges } from "../characters/systems/dnd5e/presenter.mjs";
 import { emptyCard, rowArt, rowCopy, sheetCard, tierChip } from "./ve-parts.mjs";
 
@@ -33,7 +33,8 @@ export function spellScreen(model, ctx, scope) {
   const t = ctx.t;
   const owed = model.owed;
   const book = owed.spellbookClass;
-  const emptyAnswer = () => ({ data: { cantrips: [], spells: [], prepare: [], swaps: [] }, meta: { kind: "spells", warnings: spellWarnings(owed, {}) } });
+  const known = new Map((model.known ?? []).map(k => [k.id, k]));
+  const emptyAnswer = () => ({ data: { cantrips: [], spells: [], prepare: [], drop: [], swaps: [] }, meta: { kind: "spells", warnings: spellWarnings(owed, {}) } });
 
   if (model.loadError) {
     ctx.validChanged(true);
@@ -46,32 +47,31 @@ export function spellScreen(model, ctx, scope) {
 
   const prior = model.answer ?? {};
   const byUuid = new Map(model.options.map(o => [o.uuid, o]));
-  const knownById = new Map(model.known.map(k => [k.id, k]));
-  const priorSwap = cantrip => {
-    const s = (prior.swaps ?? []).find(swap => knownById.has(swap.out) && (knownById.get(swap.out).level === 0) === cantrip && byUuid.has(swap.in));
-    return s ? { out: s.out, in: s.in } : null;
-  };
+  // A swap saved before 1.15 is the same as unticking one spell and ticking another.
+  const priorSwaps = (prior.swaps ?? []).filter(swap => startsTicked(known.get(swap?.out)) && byUuid.has(swap?.in));
+  const swappedIn = cantrip => priorSwaps.filter(swap => (byUuid.get(swap.in).level === 0) === cantrip).map(swap => swap.in);
   const state = {
-    cantrips: new Set((prior.cantrips ?? []).filter(u => byUuid.get(u)?.level === 0).slice(0, owed.cantrips)),
-    spells: new Set((prior.spells ?? []).filter(u => byUuid.get(u)?.level > 0).slice(0, book ? owed.spellbook : owed.prepared)),
-    prepare: new Set((prior.prepare ?? []).slice(0, book ? owed.prepared : 0)),
-    swaps: { cantrip: priorSwap(true), spell: priorSwap(false) }
+    cantrips: new Set([...(prior.cantrips ?? []), ...swappedIn(true)].filter(u => byUuid.get(u)?.level === 0)),
+    spells: new Set([...(prior.spells ?? []), ...swappedIn(false)].filter(u => byUuid.get(u)?.level > 0)),
+    prepare: new Set(prior.prepare ?? []),
+    drop: new Set([...(prior.drop ?? []), ...priorSwaps.map(swap => swap.out)].filter(id => startsTicked(known.get(id))))
   };
-  const swapIns = () => new Set(Object.values(state.swaps).map(s => s?.in).filter(Boolean));
-  const swapOuts = () => new Set(Object.values(state.swaps).map(s => s?.out).filter(Boolean));
   const data = () => ({
     cantrips: [...state.cantrips],
     spells: [...state.spells],
-    prepare: book ? [...state.prepare].filter(ref => (ref.startsWith("item:") ? knownById.has(ref.slice(5)) && !swapOuts().has(ref.slice(5)) : state.spells.has(ref))) : [],
-    swaps: Object.values(state.swaps).filter(s => s?.out && s?.in)
+    prepare: [...state.prepare].filter(ref => (ref.startsWith("item:") ? known.get(ref.slice(5))?.prepared === 0 : book && state.spells.has(ref))),
+    drop: [...state.drop],
+    swaps: []
   });
+  /** Whether one more cantrip, prepared spell or spellbook spell fits. */
+  const room = kind => { const c = spellProgress(owed, data(), known)[kind]; return c.done < c.owed; };
+  const flip = (set, value, kind) => { if (set.has(value)) set.delete(value); else if (room(kind)) set.add(value); };
 
   const filter = { level: "all", ritual: false, concentration: false, query: "" };
-  const rows = [];          // filterable rows (main list and swap lists)
-  const swapChipSets = [];
+  const rows = [];          // every row to repaint; the search and filters apply only to the main list
 
   /** One spell: tap the row for details, the check button to pick. */
-  function spellRow(option, picker, { register = true, owner = scope } = {}) {
+  function spellRow(option, picker, { register = true, filterable = false, owner = scope } = {}) {
     const check = node("button", { className: "ve-builder-spell-check", attrs: { type: "button", "aria-pressed": "false", "aria-label": t("Spells.PickName", "Pick {name}", option) },
       children: [icon("fa-check")], on: { click: () => { picker.toggle(); refresh(); } } }, owner);
     const open = node("button", { className: "ve-builder-spell-open ve-sheet-item-row", attrs: { type: "button" },
@@ -86,7 +86,7 @@ export function spellScreen(model, ctx, scope) {
         icon("fa-chevron-right")
       ] }, owner);
     const el = node("div", { className: "ve-builder-spell-row", children: [open, check] });
-    const row = { option, el, check, picker };
+    const row = { option, el, check, picker, filterable };
     if (register) rows.push(row);
     return row;
   }
@@ -133,20 +133,19 @@ export function spellScreen(model, ctx, scope) {
   const counters = node("div", { className: "ve-builder-spell-counters" });
   const carried = owed.carriedOver ? node("p", { className: "ve-builder-hint", text: t("Spells.CarriedOver", "Prepared includes {count} from earlier levels.", { count: owed.carriedOver }) }) : null;
   function renderCounters() {
-    const progress = spellProgress(owed, data());
+    const totals = spellTotals(owed, data(), known);
     const tiles = [];
-    if (owed.cantrips) tiles.push([t("Spells.Cantrips", "Cantrips"), progress.cantrips]);
-    if (book && owed.spellbook) tiles.push([t("Spells.Spellbook", "Spellbook"), progress.spellbook]);
-    if (owed.prepared) tiles.push([t("Spells.Prepared", "Prepared"), progress.prepared]);
-    counters.replaceChildren(...tiles.map(([label, c]) => node("div", { className: `ve-builder-spell-counter${c.done >= c.owed ? " is-done" : ""}`,
+    if (owed.limit.cantrips) tiles.push([t("Spells.Cantrips", "Cantrips"), totals.cantrips]);
+    if (book && owed.spellbook) tiles.push([t("Spells.NewInBook", "New in spellbook"), totals.spellbook]);
+    if (owed.limit.prepared) tiles.push([t("Spells.Prepared", "Prepared"), totals.prepared]);
+    counters.replaceChildren(...tiles.map(([label, c]) => node("div", { className: `ve-builder-spell-counter${c.done > c.owed ? " is-over" : c.done === c.owed ? " is-done" : ""}`,
       children: [node("small", { text: label }), node("strong", { text: `${c.done} / ${c.owed}` })] })));
     counters.dataset.count = String(tiles.length);
     counters.hidden = !tiles.length;
   }
 
   // Filters: one level chip at a time, Ritual and Concentration as toggles, and search
-  const spellCap = book ? owed.spellbook : owed.prepared;
-  const mainOptions = model.options.filter(o => (o.level === 0 ? owed.cantrips > 0 : spellCap > 0));
+  const mainOptions = model.options.filter(o => (o.level === 0 ? owed.limit.cantrips > 0 : book ? owed.spellbook > 0 : owed.limit.prepared > 0));
   const levels = [...new Set(mainOptions.map(o => o.level))].sort((a, b) => a - b);
   const levelChips = ["all", ...levels].map(level => node("button", { className: "ve-builder-chip", attrs: { type: "button", "aria-pressed": "false" },
     dataset: { level: String(level) }, text: level === "all" ? t("Spells.All", "All") : levelLabel(t, level),
@@ -159,87 +158,82 @@ export function spellScreen(model, ctx, scope) {
   function applyFilter() {
     for (const chip of levelChips) { const on = chip.dataset.level === filter.level; chip.classList.toggle("is-selected", on); chip.setAttribute("aria-pressed", String(on)); }
     for (const chip of toggles) { const on = filter[chip.dataset.toggle]; chip.classList.toggle("is-selected", on); chip.setAttribute("aria-pressed", String(on)); }
-    for (const { option, el } of rows) {
+    for (const { option, el } of rows.filter(row => row.filterable)) {
       el.hidden = (filter.level !== "all" && String(option.level) !== filter.level) || (filter.ritual && !option.ritual)
         || (filter.concentration && !option.concentration) || (Boolean(filter.query) && !option.name.toLowerCase().includes(filter.query));
     }
   }
 
+  const byLevel = (a, b) => a.level - b.level || a.name.localeCompare(b.name);
+  /** A spell already on the sheet: ticked if it is known or prepared. Unticking it makes room for another. */
+  const knownPicker = spell => {
+    const kind = spell.level === 0 ? "cantrips" : "prepared";
+    if (!startsTicked(spell)) {
+      const ref = `item:${spell.id}`;
+      return { isOn: () => state.prepare.has(ref), canTurnOn: () => room(kind), toggle: () => flip(state.prepare, ref, kind) };
+    }
+    return {
+      isOn: () => !state.drop.has(spell.id),
+      // Ticking it again takes its pick back, so it needs room like any other.
+      canTurnOn: () => room(kind),
+      toggle: () => { if (!state.drop.has(spell.id)) state.drop.add(spell.id); else if (room(kind)) state.drop.delete(spell.id); }
+    };
+  };
+
+  // What the class has now. A Wizard's leveled spells are in the spellbook section below.
+  const current = [...known.values()].filter(k => !book || k.level === 0).sort(byLevel);
+  const currentCard = current.length ? sheetCard({ title: book ? t("Spells.CurrentCantrips", "Your cantrips") : t("Spells.Current", "Your spells"), iconName: "fa-book-sparkles",
+    className: "ve-builder-spell-section ve-builder-spell-current", children: [
+      node("p", { className: "ve-builder-hint", text: t("Spells.CurrentHint", "Ticked spells are the ones you have. Untick any you want to change, then pick others below.") }),
+      node("div", { className: "ve-builder-spell-list", children: current.map(spell => spellRow(spell, knownPicker(spell)).el) })
+    ] }) : null;
+
   // Main list: new cantrips, and new spells (prepared, or added to a Wizard's spellbook)
   const mainList = node("div", { className: "ve-builder-spell-list", children: mainOptions.map(option => {
-    const set = option.level === 0 ? state.cantrips : state.spells;
-    const cap = option.level === 0 ? owed.cantrips : spellCap;
+    const cantrip = option.level === 0;
+    const set = cantrip ? state.cantrips : state.spells;
+    const kind = cantrip ? "cantrips" : book ? "spellbook" : "prepared";
     return spellRow(option, {
       isOn: () => set.has(option.uuid),
-      canTurnOn: () => set.size < cap && !swapIns().has(option.uuid),
-      toggle: () => {
-        if (set.has(option.uuid)) { set.delete(option.uuid); state.prepare.delete(option.uuid); }
-        else if (set.size < cap && !swapIns().has(option.uuid)) set.add(option.uuid);
-      }
-    }).el;
+      canTurnOn: () => room(kind),
+      toggle: () => { flip(set, option.uuid, kind); if (!set.has(option.uuid)) state.prepare.delete(option.uuid); }
+    }, { filterable: true }).el;
   }) });
 
-  // Wizard: prepare from the spellbook (known unprepared spells plus this level's additions)
+  // Wizard: prepare from the spellbook (every spell in it, the prepared ones ticked, plus this level's additions)
   const prepareHost = node("div", { className: "ve-builder-spell-list" });
-  const prepareSection = book && owed.prepared ? sheetCard({ title: t("Spells.PrepareHeading", "Prepare from your spellbook"), iconName: "fa-book-open",
+  const prepareSection = book && owed.limit.prepared ? sheetCard({ title: t("Spells.PrepareHeading", "Prepare from your spellbook"), iconName: "fa-book-open",
     className: "ve-builder-spell-section", children: [prepareHost] }) : null;
   let prepareScope = null;
   function renderPrepare() {
     if (!prepareSection) return;
     prepareScope?.dispose();
     prepareScope = childScope(scope);
-    const entries = [
-      ...model.known.filter(k => k.level > 0 && k.prepared === 0 && !swapOuts().has(k.id)).map(k => ({ ref: `item:${k.id}`, option: k })),
-      ...[...state.spells].map(uuid => ({ ref: uuid, option: byUuid.get(uuid) })).filter(e => e.option)
-    ];
-    const prepareRows = entries.map(({ ref, option }) => spellRow(option, {
-      isOn: () => state.prepare.has(ref),
-      canTurnOn: () => data().prepare.length < owed.prepared,
-      toggle: () => { if (state.prepare.has(ref)) state.prepare.delete(ref); else if (data().prepare.length < owed.prepared) state.prepare.add(ref); }
-    }, { register: false, owner: prepareScope }));
+    const added = [...state.spells].map(uuid => byUuid.get(uuid)).filter(Boolean).map(option => ({ option,
+      picker: { isOn: () => state.prepare.has(option.uuid), canTurnOn: () => room("prepared"), toggle: () => flip(state.prepare, option.uuid, "prepared") } }));
+    const inBook = [...known.values()].filter(k => k.level > 0).map(option => ({ option, picker: knownPicker(option) }));
+    const prepareRows = [...added, ...inBook].sort((a, b) => byLevel(a.option, b.option))
+      .map(({ option, picker }) => spellRow(option, picker, { register: false, owner: prepareScope }));
     prepareHost.replaceChildren(...prepareRows.map(r => r.el));
     prepareRows.forEach(paint);
     if (!prepareRows.length) prepareHost.append(node("p", { className: "ve-builder-empty ve-sheet-empty", text: t("Spells.EmptyBook", "Add spells to your spellbook above, then prepare them here.") }));
   }
 
-  // Optional swaps on gaining a level (SRD 5.2): one cantrip (not Wizards: Long Rest), one spell (Bard, Sorcerer, Warlock, Eldritch Knight, Arcane Trickster)
-  function swapSection(kind) {
-    const cantrip = kind === "cantrip";
-    if (cantrip ? !owed.swapCantrip : !owed.swapSpell) return null;
-    const outs = model.known.filter(k => (cantrip ? k.level === 0 : k.level > 0) && k.prepared !== 2);
-    if (!outs.length) return null;
-    const ins = model.options.filter(o => (cantrip ? o.level === 0 : o.level > 0));
-    const outChips = outs.map(k => node("button", { className: "ve-builder-chip", attrs: { type: "button", "aria-pressed": "false" }, dataset: { out: k.id }, text: k.name,
-      on: { click: () => { const cur = state.swaps[kind]; state.swaps[kind] = cur?.out === k.id ? null : { out: k.id, in: cur?.in ?? null }; refresh(); } } }, scope));
-    swapChipSets.push({ kind, chips: outChips });
-    const inList = node("div", { className: "ve-builder-spell-list", children: ins.map(option => spellRow(option, {
-      isOn: () => state.swaps[kind]?.in === option.uuid,
-      canTurnOn: () => Boolean(state.swaps[kind]?.out) && !state.cantrips.has(option.uuid) && !state.spells.has(option.uuid) && !swapIns().has(option.uuid),
-      toggle: () => { const s = state.swaps[kind]; if (s?.out) s.in = s.in === option.uuid ? null : option.uuid; }
-    }).el) });
-    const section = node("details", { className: "ve-builder-spell-swap ve-sheet-card ve-sheet-collection-section", children: [
-      node("summary", { children: [icon("fa-chevron-right"), node("span", { text: cantrip ? t("Spells.SwapCantrip", "Replace a cantrip (optional)") : t("Spells.SwapSpell", "Replace a spell (optional)") }),
-        node("b", { children: [icon("fa-right-left")] })] }),
-      node("div", { className: "ve-builder-fields", children: [
-        node("span", { className: "ve-builder-field-label", text: t("Spells.SwapOut", "Choose one to forget:") }),
-        node("div", { className: "ve-builder-chips", children: outChips }),
-        node("span", { className: "ve-builder-field-label", text: t("Spells.SwapIn", "Then choose its replacement:") })] }),
-      inList
-    ] });
-    if (state.swaps[kind]) section.open = true;
-    return section;
+  // The 2024 rules replace one cantrip (and for some classes one spell) on a level-up. Say so past that, without blocking:
+  // the table may allow more, and the GM sees every change in Review.
+  const changeHint = node("p", { className: "ve-builder-warning", attrs: { role: "status" } });
+  function renderChangeHint() {
+    const extra = extraChanges(owed, data(), known);
+    changeHint.textContent = extra.prepared ? t("Spells.ExtraSpells", "The rules let a {className} replace one spell when gaining a level. Check with your GM before changing more.", { className: model.className })
+      : extra.cantrips ? t("Spells.ExtraCantrips", "The rules let a {className} replace one cantrip when gaining a level. Check with your GM before changing more.", { className: model.className }) : "";
+    changeHint.hidden = !changeHint.textContent;
   }
-  const swaps = [swapSection("cantrip"), swapSection("spell")];
 
   function refresh() {
     for (const row of rows) paint(row);
-    for (const { kind, chips } of swapChipSets) for (const chip of chips) {
-      const on = state.swaps[kind]?.out === chip.dataset.out;
-      chip.classList.toggle("is-selected", on);
-      chip.setAttribute("aria-pressed", String(on));
-    }
     renderPrepare();
     renderCounters();
+    renderChangeHint();
     ctx.validChanged(true); // Next always works; unfilled picks become warnings in Review
   }
   refresh();
@@ -257,17 +251,18 @@ export function spellScreen(model, ctx, scope) {
       ...(model.fixed ?? []).map(f => node("p", { className: "ve-builder-hint", text: t("Spells.Fixed", "{name} is one of your cantrips: it is added for you.", f) })),
       ...(model.freed ?? []).map(name => node("p", { className: "ve-builder-hint", text: t("Spells.Freed", "{name} is now always prepared, so your earlier pick of it is free for another spell.", { name }) })),
       model.restSwap ? node("p", { className: "ve-builder-hint", text: book
-        ? t("Spells.RestSwapBook", "You change which spellbook spells are prepared when you finish a Long Rest, not when you gain a level.")
-        : t("Spells.RestSwap", "{className}s change their prepared spells when they finish a Long Rest, not when they gain a level.", { className: model.className }) }) : null,
-      counters, carried,
+        ? t("Spells.RestSwapBook", "By the rules, a Wizard changes cantrips and prepared spells after a Long Rest. If you've just had one, change them here.")
+        : t("Spells.RestSwap", "By the rules, a {className} changes prepared spells after a Long Rest. If you've just had one, change them here.", { className: model.className }) }) : null,
+      model.always?.length ? node("p", { className: "ve-builder-hint", text: t("Spells.Always", "Always prepared, and free: {names}.", { names: model.always.join(", ") }) }) : null,
+      counters, carried, changeHint,
+      currentCard,
       mainOptions.length ? sheetCard({ className: "ve-builder-spell-card", children: [search,
         node("div", { className: "ve-builder-chips ve-builder-spell-filters", children: [...levelChips, ...toggles] }), mainList] }) : null,
-      prepareSection,
-      ...swaps
+      prepareSection
     ] }),
     answer: () => {
       const answer = data();
-      return { data: answer, meta: { kind: "spells", warnings: spellWarnings(owed, answer) } };
+      return { data: answer, meta: { kind: "spells", warnings: spellWarnings(owed, answer, known) } };
     }
   };
 }

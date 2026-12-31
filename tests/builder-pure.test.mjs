@@ -185,3 +185,12 @@ test("change log: an edit's label is kept and becomes its title; level-ups fall 
   assert.equal(changeLogTitle(buildChangeLogEntry({ kind: "edit", user, date: 1, before: {}, after: {}, groups: [] })), "edit", "nothing to show: the kind");
   assert.equal(buildChangeLogEntry({ kind: "edit", user, date: 1, label: 42, before: {}, after: {}, groups: [] }).label, "42", "stored as a string");
 });
+
+test("review: a spellbook spell the player unprepared is named", () => {
+  const before = base();
+  before.items.push({ id: "k1", name: "Sleep", type: "spell", level: 1, prepared: 1, source: "Compendium.x.sleep" });
+  const after = structuredClone(before);
+  after.items.find(i => i.id === "k1").prepared = 0;
+  const lines = reviewChanges(before, after, { spells: { step: 5, spellbookClass: true, swaps: [], warnings: [] } }).find(g => g.id === "spells").lines;
+  assert.deepEqual(lines.map(l => [l.text, l.kind, l.step]), [["No longer prepared: Sleep", "loss", 5]]);
+});

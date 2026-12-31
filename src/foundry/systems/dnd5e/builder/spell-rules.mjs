@@ -164,25 +164,45 @@ export function owedSpells({ identifier, subclass = "", levelsBefore = 0, levels
     ? (levelsBefore === 0 ? rules.spellbook.first + rules.spellbook.perLevel * (gained - 1) : rules.spellbook.perLevel * gained)
     : 0;
   const swapCantrip = !rules.cantripSwapOnRest && cantripsKnown > 0 && haveCantrips > 0;
-  const swapSpell = Boolean(rules.swapSpell) && (Number(current.leveled) || 0) > 0;
+  const haveLeveled = Number(current.leveled) || 0;
+  const swapSpell = Boolean(rules.swapSpell) && haveLeveled > 0;
   return {
     cantrips, prepared, carriedOver, spellbook, spellbookClass, swapCantrip, swapSpell,
     maxSpellLevel: Number(after.maxSpellLevel) || 0,
-    hasStep: Boolean(cantrips || prepared || spellbook || swapCantrip || swapSpell)
+    // What the class has now and may have, for the "7 / 9" counters.
+    have: { cantrips: haveCantrips, prepared: havePrepared },
+    limit: { cantrips: cantripsKnown, prepared: Number(after.maxPrepared) || 0 },
+    // A caster who already has spells always gets the step, to look them over and change them.
+    hasStep: Boolean(cantrips || prepared || spellbook || haveCantrips || haveLeveled)
   };
 }
 
 const list = value => (Array.isArray(value) ? value : []);
 
 /**
- * Keep only picks that still fit: offered, right level, within the owed counts, no duplicates,
- * at most one cantrip swap and one spell swap, never swapping out an always-prepared spell.
- * @param {{ cantrips?: string[], spells?: string[], prepare?: string[], swaps?: Array<{ out: string, in: string }> }} answer
+ * Whether a spell the class already has starts ticked, so it can be unticked: its cantrips and prepared spells.
+ * Unticking a leveled Wizard spell only unprepares it (it stays in the spellbook); any other spell is forgotten.
+ */
+export const startsTicked = spell => Boolean(spell) && spell.prepared !== 2 && (spell.level === 0 || spell.prepared === 1);
+
+/** Cantrips and prepared spells the player unticked: each frees one pick. */
+function droppedCounts(drop, known) {
+  const spells = [...new Set(list(drop))].map(id => known?.get?.(id)).filter(startsTicked);
+  return { cantrips: spells.filter(s => s.level === 0).length, prepared: spells.filter(s => s.level > 0).length };
+}
+
+/**
+ * Keep only picks that still fit: offered, right level, within the owed counts plus what was unticked, no duplicates,
+ * at most one cantrip swap and one spell swap, never dropping or swapping out an always-prepared spell.
+ * `drop` holds the known spells the player unticked. `swaps` pairs are only in answers saved before 1.15.
+ * @param {{ cantrips?: string[], spells?: string[], prepare?: string[], drop?: string[], swaps?: Array<{ out: string, in: string }> }} answer
  * @param {ReturnType<typeof owedSpells>} owed
  * @param {{ options: Map<string, { level: number }>, known: Map<string, { level: number, prepared: number }> }} pools
  *   options: offered compendium spells by UUID. known: the class's spells on the copy by item id.
  */
 export function sanitizeSpellAnswer(answer, owed, { options, known }) {
+  const drop = [...new Set(list(answer?.drop))].filter(id => startsTicked(known.get(id)));
+  const freed = droppedCounts(drop, known);
   const seen = new Set();
   const take = (values, ok, max) => {
     const out = [];
@@ -194,29 +214,30 @@ export function sanitizeSpellAnswer(answer, owed, { options, known }) {
     }
     return out;
   };
-  const cantrips = take(answer?.cantrips, uuid => options.get(uuid)?.level === 0, owed.cantrips);
+  const cantrips = take(answer?.cantrips, uuid => options.get(uuid)?.level === 0, owed.cantrips + freed.cantrips);
   const spells = take(answer?.spells, uuid => {
     const level = options.get(uuid)?.level;
     return level > 0 && level <= owed.maxSpellLevel;
-  }, owed.spellbookClass ? owed.spellbook : owed.prepared);
+  }, owed.spellbookClass ? owed.spellbook : owed.prepared + freed.prepared);
   const prepareSeen = new Set();
   const prepare = [];
-  if (owed.spellbookClass) {
-    for (const ref of list(answer?.prepare)) {
-      if (prepare.length >= owed.prepared) break;
-      if (typeof ref !== "string" || prepareSeen.has(ref)) continue;
-      const entry = ref.startsWith("item:") ? known.get(ref.slice(5)) : null;
-      const ok = ref.startsWith("item:") ? Boolean(entry && entry.level > 0 && entry.prepared === 0) : spells.includes(ref);
-      if (!ok) continue;
-      prepareSeen.add(ref);
-      prepare.push(ref);
-    }
+  // A Wizard prepares from the spellbook, new spells included. Anyone else's new spells are prepared as they are
+  // learned, so `prepare` only holds unprepared spells already on the sheet, and shares the same limit.
+  const prepareCap = owed.prepared + freed.prepared - (owed.spellbookClass ? 0 : spells.length);
+  for (const ref of list(answer?.prepare)) {
+    if (prepare.length >= prepareCap) break;
+    if (typeof ref !== "string" || prepareSeen.has(ref)) continue;
+    const entry = ref.startsWith("item:") ? known.get(ref.slice(5)) : null;
+    const ok = ref.startsWith("item:") ? Boolean(entry && entry.level > 0 && entry.prepared === 0) : owed.spellbookClass && spells.includes(ref);
+    if (!ok) continue;
+    prepareSeen.add(ref);
+    prepare.push(ref);
   }
   const swaps = [];
   for (const swap of list(answer?.swaps)) {
     const out = known.get(swap?.out);
     const incoming = options.get(swap?.in);
-    if (!out || !incoming || out.prepared === 2 || seen.has(swap.in)) continue;
+    if (!out || !incoming || out.prepared === 2 || seen.has(swap.in) || drop.includes(swap.out)) continue;
     const cantrip = out.level === 0;
     if (swaps.some(s => (known.get(s.out).level === 0) === cantrip)) continue;
     const allowed = cantrip ? owed.swapCantrip && incoming.level === 0
@@ -225,23 +246,41 @@ export function sanitizeSpellAnswer(answer, owed, { options, known }) {
     seen.add(swap.in);
     swaps.push({ out: swap.out, in: swap.in });
   }
-  return { cantrips, spells, prepare, swaps };
+  return { cantrips, spells, prepare, drop, swaps };
 }
 
-/** Picked / owed for each counter on the screen. Non-Wizards prepare their new spells directly. */
-export function spellProgress(owed, answer = {}) {
+/** Picked / owed for each counter. Unticking a known spell (`answer.drop`) opens one more pick. Non-Wizards prepare new spells directly. */
+export function spellProgress(owed, answer = {}, known = null) {
   const n = value => list(value).length;
+  const freed = droppedCounts(answer.drop, known);
   return {
-    cantrips: { done: n(answer.cantrips), owed: owed.cantrips || 0 },
-    prepared: { done: owed.spellbookClass ? n(answer.prepare) : n(answer.spells), owed: owed.prepared || 0 },
+    cantrips: { done: n(answer.cantrips), owed: (owed.cantrips || 0) + freed.cantrips },
+    prepared: { done: (owed.spellbookClass ? 0 : n(answer.spells)) + n(answer.prepare), owed: (owed.prepared || 0) + freed.prepared },
     spellbook: { done: owed.spellbookClass ? n(answer.spells) : 0, owed: owed.spellbook || 0 }
   };
 }
 
+/** Everything ticked / the class's limit, for the counters on the screen: known spells count until they are unticked. */
+export function spellTotals(owed, answer = {}, known = null) {
+  const progress = spellProgress(owed, answer, known);
+  const total = kind => ({ done: owed.have[kind] + (owed[kind] || 0) - progress[kind].owed + progress[kind].done, owed: owed.limit[kind] });
+  return { cantrips: total("cantrips"), prepared: total("prepared"), spellbook: progress.spellbook };
+}
+
 /** Unfilled counters, for the warning lines in Review changes. */
-export function spellWarnings(owed, answer = {}) {
-  const progress = spellProgress(owed, answer);
+export function spellWarnings(owed, answer = {}, known = null) {
+  const progress = spellProgress(owed, answer, known);
   return ["cantrips", "prepared", "spellbook"]
     .map(kind => ({ kind, missing: Math.max(0, progress[kind].owed - progress[kind].done) }))
     .filter(w => w.missing > 0);
+}
+
+/**
+ * How many known spells the player unticked beyond the one of each kind the 2024 rules let the class replace on a
+ * level-up, for the hint on the screen. Classes that change spells on a Long Rest instead always get 0: the player
+ * may well have just finished one.
+ */
+export function extraChanges(owed, answer = {}, known = null) {
+  const freed = droppedCounts(answer.drop, known);
+  return { cantrips: owed.swapCantrip ? Math.max(0, freed.cantrips - 1) : 0, prepared: owed.swapSpell ? Math.max(0, freed.prepared - 1) : 0 };
 }

@@ -1,6 +1,7 @@
 /**
- * Character Builder Phase 3: the spell step that follows dnd5e's advancement steps. It appears only when a level
- * changes something spell-related (cantrips, prepared spells, Wizard spellbook additions, an allowed swap).
+ * Character Builder Phase 3: the spell step that follows dnd5e's advancement steps. It appears for any level
+ * a class can cast at: new cantrips, prepared spells and spellbook additions, and the spells the class already has,
+ * ticked, so the player sees them and can untick any to pick others.
  * Limits come from the advanced copy (dnd5e's own preparation.max and the class's
  * cantrips-known scale value). Picks are applied to the copy, so Review and Commit see them.
  */
@@ -144,13 +145,17 @@ export async function spellSteps(manager, actor) {
   if (!owed.hasStep && !fixedCantrips.length && !freed.length && !shared.length) return [];
 
   const lists = spellListKeys({ identifier: id, subclass, levels: cls.system.levels });
-  // Spells the player may swap out or prepare: this class's own, cast the class's way, within its levels.
-  // A fixed cantrip (the Arcane Trickster's Mage Hand) can't be swapped out, so it isn't offered for a swap.
+  // Spells the player may untick or prepare: this class's own, cast from its slots, within its levels. Imports may store a
+  // Warlock's as ordinary spells, so any method dnd5e prepares counts. A fixed cantrip (the Arcane Trickster's Mage Hand) stays.
   const fixedKeys = new Set(FIXED_CANTRIPS[subclass] ?? []);
-  const known = new Map(own.filter(s => s.system.method === (after.type || "spell") && s.system.level <= owed.maxSpellLevel
+  const prepares = method => method === (after.type || "spell") || Boolean(globalThis.CONFIG?.DND5E?.spellcasting?.[method]?.prepares);
+  const known = new Map(own.filter(s => prepares(s.system.method) && s.system.level <= owed.maxSpellLevel
     && !(s.system.level === 0 && keysOf(s).some(k => fixedKeys.has(k))))
     .map(s => [s.id, { id: s.id, uuid: s._stats?.compendiumSource ?? "", prepared: Number(s.system.prepared) || 0, ...spellFacts(s.name, s.img, s.system) }]));
   const spellItems = clone.items.filter(i => i.type === "spell");
+  // Always prepared by a subclass, feat or species: shown by name, never ticked or unticked here.
+  const always = clone.items.filter(i => i.type === "spell" && i.system.level > 0 && Number(i.system.prepared) === 2 && i.system.classIdentifier === id)
+    .map(i => i.name).sort((x, y) => x.localeCompare(y));
   const haveKeys = new Set(spellItems.map(i => spellKey(i.system, i.name)));
   const haveSources = new Set(spellItems.map(i => i._stats?.compendiumSource).filter(Boolean));
   let pool = null;
@@ -206,7 +211,7 @@ export async function spellSteps(manager, actor) {
     conflicts: [],
     async model(answer = null) {
       const conflicts = conflictsOf(answer);
-      const base = { className: cls.name, classIdentifier: id, owed, known: [...known.values()], conflicts,
+      const base = { className: cls.name, classIdentifier: id, owed, known: [...known.values()], always, conflicts,
         // Fix 14: classes that change prepared spells on a Long Rest only (the screen says so), and the lists offered.
         restSwap: swapsOnRest(id), lists, freed: freed.map(f => f.name), fallback: after.fallback };
       try {
@@ -231,7 +236,7 @@ export async function spellSteps(manager, actor) {
       const options = new Map(spells.map(s => [s.uuid, { level: Number(s.system?.level) || 0 }]));
       step.conflicts = conflictsOf(data);
       const clean = sanitizeSpellAnswer(data, owed, { options, known });
-      const applied = { cantrips: [], spells: [], prepare: [], swaps: [] };
+      const applied = { cantrips: [], spells: [], prepare: [], drop: clean.drop, swaps: [] };
       // One pick at a time: a spell that can't load or validate is skipped, not fatal.
       const create = async (uuid, prepared) => {
         try {
@@ -256,7 +261,11 @@ export async function spellSteps(manager, actor) {
       }
       applied.prepare = clean.prepare.filter(ref => ref.startsWith("item:") || applied.spells.includes(ref));
       const fromBook = applied.prepare.filter(ref => ref.startsWith("item:")).map(ref => ({ _id: ref.slice(5), system: { prepared: PREPARED } }));
+      // Unticked: a Wizard's spell stays in the spellbook, unprepared; any other spell is forgotten.
+      const staysInBook = ref => owed.spellbookClass && known.get(ref).level > 0;
+      fromBook.push(...clean.drop.filter(staysInBook).map(ref => ({ _id: ref, system: { prepared: 0 } })));
       if (fromBook.length) clone.updateSource({ items: fromBook });
+      for (const ref of clean.drop) if (!staysInBook(ref)) clone.items.delete(ref);
       // Add the replacement first; forget the old spell only if the new one arrived.
       for (const swap of clean.swaps) {
         if (!(await create(swap.in, PREPARED))) continue;
@@ -269,8 +278,9 @@ export async function spellSteps(manager, actor) {
       // can still offer, so Review doesn't warn at every level about picks that can't be made.
       const offered = { cantrips: spells.filter(sp => !(Number(sp.system?.level) || 0)).length, leveled: spells.filter(sp => (Number(sp.system?.level) || 0) > 0).length };
       const possible = { ...owed, cantrips: Math.min(owed.cantrips, offered.cantrips),
-        ...(owed.spellbookClass ? { spellbook: Math.min(owed.spellbook, offered.leveled) } : { prepared: Math.min(owed.prepared, offered.leveled) }) };
-      step.warnings = [...spellWarnings(possible, applied), ...(dropped ? [{ kind: "failed", missing: dropped }] : [])];
+        ...(owed.spellbookClass ? { spellbook: Math.min(owed.spellbook, offered.leveled) }
+          : { prepared: Math.min(owed.prepared, offered.leveled + [...known.values()].filter(k => k.level > 0 && k.prepared === 0).length) }) };
+      step.warnings = [...spellWarnings(possible, applied, known), ...(dropped ? [{ kind: "failed", missing: dropped }] : [])];
       step.freed = freed;
     }
   };

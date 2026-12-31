@@ -144,6 +144,7 @@ export function reviewChanges(before, after, { hp = null, stepOf = {}, t = defau
     const prior = beforeSpells.get(id);
     if (prior) {
       if (!prior.prepared && s.prepared === 1) spellLine(`spell:${id}`, id, t("Review.SpellPrepared", "Prepared {name}", s), "gain");
+      else if (prior.prepared === 1 && !s.prepared && s.level > 0) spellLine(`spell:${id}`, id, t("Review.SpellUnprepared", "No longer prepared: {name}", s), "loss");
       continue;
     }
     if (s.prepared === 2) spellLine(`spell:${id}`, id, t("Review.SpellAlways", "Always prepared: {name}", s), "gain");
